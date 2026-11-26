@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-26
+
+- **Probe `ticketkauf` prüft die Maussperre (#132):** Der Schritt am Fahrkartenautomaten schickt jetzt einen echten `mousedown` auf das Ziel und zählt Aufrufe von `requestPointerLock`; schon einer macht die Probe rot. Das ist genau der Weg, der vor PR #131 die Maus fing und das Spiel hinter die Liste legte. Headless-Chrome kann die Sperre nicht ausführen, den Aufruf aber zählen. Am Spiel nichts geändert.
+
 ## 2026-11-16
 
 - **Podcast-Sender (#284):** Eigene NotebookLM-Folgen als MP3 in `audio/podcast/` ablegen, `python3 tools/podcast.py` schreibt `data/podcast.json`. Im Auto ist „Podcast“ der vierte Sender (Taste U, Klang wie Autolautsprecher); auf Rad, Lastenrad, Motorrad, Roller und zu Fuß läuft er trocken als Headset weiter (Taste J an/aus). Handy-App „Podcast“ und Pausenmenü (Ton & HUD): Pause, nächste Folge, Lautstärke. Stelle je Folge in localStorage. Gestreamt ohne Vorladen, `sw.js` cacht `audio/` nicht. Ohne Folgen bleibt der Sender verborgen. `tools/podcast.py --pruefen` (Spieltest und Ausrollen) lehnt Dateien über 30 MB und zusammen über 400 MB ab. Probe `podcast` mit stummer Test-MP3 unter `tools/proben/` (wird nicht ausgeliefert).
