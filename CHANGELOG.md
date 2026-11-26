@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-26 (Zweig kampagne-bilder)
+
+- **Probe `kampagne`: Hubschrauber und U-Bahn (#293):** zwei neue Szenen in allen drei Formaten (16:9, 1:1, 9:16). `heli_unfallklinik_*`: Christoph 2 auf dem Dachlandeplatz der BG Unfallklinik (heli.js, Gebäude um −35/−1767), seitlich vom Landeplatz aus gesehen, 17 Uhr. `ubahn_bornheim_*`: U4 von der Konstablerwache nach Bornheim Mitte, Zug steht am Bahnsteig. Am Spiel nichts geändert.
+
 ## 2026-11-16
 
 - **Probe `skyline` zeigt mehr:** Dämmerung jetzt um 20:00 (das Spiel hat seinen Dämmerungsgipfel um 19:30, `applyTime` in game.js; um 18:36 war noch Tag). Drei neue Bilder von oben (`skyline_hoch_*`, Tag/Dämmerung/Nacht): Kreativmodus schweben 55 m über der Berger Straße, Blick zum Commerzbank Tower, die Skyline steht frei im Bild. Am Spiel nichts geändert; ein tieferer Turmfuß im Dunst brachte im Bild keinen sichtbaren Gewinn und blieb draußen.

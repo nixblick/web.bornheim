@@ -81,6 +81,36 @@
   "js": "(() => { const G = window.G; if (G.creative.on) G.toggleCreative(); return 'ok'; })()"
  },
  {
+  "n": "heli_unfallklinik_16x9",
+  "fenster": [
+   1920,
+   1080
+  ],
+  "x": -250,
+  "z": -1710,
+  "hour": 17,
+  "wait": 3000,
+  "js": "(async () => { const G = window.G; for (let i = 0; i < 40 && !(G.HELI.site && G.HELI.heli); i++) await new Promise(r => setTimeout(r, 500)); const S = G.HELI.site; if (!S || !G.HELI.heli) return 'kein heli'; const [px, pz, py] = S.pad; const gx = S.ground[0] - px, gz = S.ground[1] - pz, L = Math.hypot(gx, gz) || 1; const d = Math.max(6, Math.min(13, S.clear - 1.5)); const x = px - gx / L * d, z = pz - gz / L * d; G.player.pos.set(x, py + 0.05, z); G.player.vy = 0; if (G.player.mesh) G.player.mesh.position.copy(G.player.pos); G.camYaw.v = Math.atan2(px - x, pz - z); G.camPitch.v = 0.15; await new Promise(r => setTimeout(r, 2500)); (() => { const c = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0]; c.id = c.id || 'kmain'; if (!document.getElementById('kstil')) { const st = document.createElement('style'); st.id = 'kstil'; st.textContent = '* { visibility: hidden !important; } #' + c.id + ' { visibility: visible !important; }'; document.head.appendChild(st); } return 'hud aus ' + c.id; })(); await new Promise(r => setTimeout(r, 800)); return 'pad ' + [px, pz, py].map(v => Math.round(v)).join(',') + ' stand ' + Math.round(x) + ',' + Math.round(z); })()",
+  "expect": "!!window.G.HELI.heli && Math.hypot(window.G.player.pos.x - window.G.HELI.site.pad[0], window.G.player.pos.z - window.G.HELI.site.pad[1]) < 20"
+ },
+ {
+  "n": "ubahn_bornheim_16x9",
+  "fenster": [
+   1920,
+   1080
+  ],
+  "x": -138,
+  "z": 372,
+  "hour": 13,
+  "ride": [
+   "konstablerwache",
+   "bornheim mitte"
+  ],
+  "wait": 1000,
+  "js": "(async () => { const G = window.G, R = G.INTERIORS.inside; if (!R || !R.trains) return 'nicht im bahnhof'; R.trains[0].state = 'dwell'; R.trains[0].x = 0; R.trains[0].t = 999; R.trains[1].state = 'away'; R.trains[1].t = 999; const x = 60000 - 24, z = -2.4; G.player.pos.x = x; G.player.pos.z = z; if (G.player.mesh) G.player.mesh.position.copy(G.player.pos); G.camYaw.v = Math.atan2(60000 + 30 - x, -6.5 - z); G.camPitch.v = 0.05; await new Promise(r => setTimeout(r, 2000)); (() => { const c = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0]; c.id = c.id || 'kmain'; if (!document.getElementById('kstil')) { const st = document.createElement('style'); st.id = 'kstil'; st.textContent = '* { visibility: hidden !important; } #' + c.id + ' { visibility: visible !important; }'; document.head.appendChild(st); } return 'hud aus ' + c.id; })(); await new Promise(r => setTimeout(r, 800)); return 'bahnsteig ' + R.label; })()",
+  "expect": "!!window.G.INTERIORS.inside && !!window.G.INTERIORS.inside.trains"
+ },
+ {
   "n": "skyline_tag_1x1",
   "fenster": [
    1080,
@@ -162,6 +192,36 @@
   "js": "(() => { const G = window.G; if (G.creative.on) G.toggleCreative(); return 'ok'; })()"
  },
  {
+  "n": "heli_unfallklinik_1x1",
+  "fenster": [
+   1080,
+   1080
+  ],
+  "x": -250,
+  "z": -1710,
+  "hour": 17,
+  "wait": 3000,
+  "js": "(async () => { const G = window.G; for (let i = 0; i < 40 && !(G.HELI.site && G.HELI.heli); i++) await new Promise(r => setTimeout(r, 500)); const S = G.HELI.site; if (!S || !G.HELI.heli) return 'kein heli'; const [px, pz, py] = S.pad; const gx = S.ground[0] - px, gz = S.ground[1] - pz, L = Math.hypot(gx, gz) || 1; const d = Math.max(6, Math.min(13, S.clear - 1.5)); const x = px - gx / L * d, z = pz - gz / L * d; G.player.pos.set(x, py + 0.05, z); G.player.vy = 0; if (G.player.mesh) G.player.mesh.position.copy(G.player.pos); G.camYaw.v = Math.atan2(px - x, pz - z); G.camPitch.v = 0.15; await new Promise(r => setTimeout(r, 2500)); (() => { const c = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0]; c.id = c.id || 'kmain'; if (!document.getElementById('kstil')) { const st = document.createElement('style'); st.id = 'kstil'; st.textContent = '* { visibility: hidden !important; } #' + c.id + ' { visibility: visible !important; }'; document.head.appendChild(st); } return 'hud aus ' + c.id; })(); await new Promise(r => setTimeout(r, 800)); return 'pad ' + [px, pz, py].map(v => Math.round(v)).join(',') + ' stand ' + Math.round(x) + ',' + Math.round(z); })()",
+  "expect": "!!window.G.HELI.heli && Math.hypot(window.G.player.pos.x - window.G.HELI.site.pad[0], window.G.player.pos.z - window.G.HELI.site.pad[1]) < 20"
+ },
+ {
+  "n": "ubahn_bornheim_1x1",
+  "fenster": [
+   1080,
+   1080
+  ],
+  "x": -138,
+  "z": 372,
+  "hour": 13,
+  "ride": [
+   "konstablerwache",
+   "bornheim mitte"
+  ],
+  "wait": 1000,
+  "js": "(async () => { const G = window.G, R = G.INTERIORS.inside; if (!R || !R.trains) return 'nicht im bahnhof'; R.trains[0].state = 'dwell'; R.trains[0].x = 0; R.trains[0].t = 999; R.trains[1].state = 'away'; R.trains[1].t = 999; const x = 60000 - 24, z = -2.4; G.player.pos.x = x; G.player.pos.z = z; if (G.player.mesh) G.player.mesh.position.copy(G.player.pos); G.camYaw.v = Math.atan2(60000 + 30 - x, -6.5 - z); G.camPitch.v = 0.05; await new Promise(r => setTimeout(r, 2000)); (() => { const c = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0]; c.id = c.id || 'kmain'; if (!document.getElementById('kstil')) { const st = document.createElement('style'); st.id = 'kstil'; st.textContent = '* { visibility: hidden !important; } #' + c.id + ' { visibility: visible !important; }'; document.head.appendChild(st); } return 'hud aus ' + c.id; })(); await new Promise(r => setTimeout(r, 800)); return 'bahnsteig ' + R.label; })()",
+  "expect": "!!window.G.INTERIORS.inside && !!window.G.INTERIORS.inside.trains"
+ },
+ {
   "n": "skyline_tag_9x16",
   "fenster": [
    1080,
@@ -241,5 +301,35 @@
   "shot": false,
   "wait": 500,
   "js": "(() => { const G = window.G; if (G.creative.on) G.toggleCreative(); return 'ok'; })()"
+ },
+ {
+  "n": "heli_unfallklinik_9x16",
+  "fenster": [
+   1080,
+   1920
+  ],
+  "x": -250,
+  "z": -1710,
+  "hour": 17,
+  "wait": 3000,
+  "js": "(async () => { const G = window.G; for (let i = 0; i < 40 && !(G.HELI.site && G.HELI.heli); i++) await new Promise(r => setTimeout(r, 500)); const S = G.HELI.site; if (!S || !G.HELI.heli) return 'kein heli'; const [px, pz, py] = S.pad; const gx = S.ground[0] - px, gz = S.ground[1] - pz, L = Math.hypot(gx, gz) || 1; const d = Math.max(6, Math.min(13, S.clear - 1.5)); const x = px - gx / L * d, z = pz - gz / L * d; G.player.pos.set(x, py + 0.05, z); G.player.vy = 0; if (G.player.mesh) G.player.mesh.position.copy(G.player.pos); G.camYaw.v = Math.atan2(px - x, pz - z); G.camPitch.v = 0.15; await new Promise(r => setTimeout(r, 2500)); (() => { const c = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0]; c.id = c.id || 'kmain'; if (!document.getElementById('kstil')) { const st = document.createElement('style'); st.id = 'kstil'; st.textContent = '* { visibility: hidden !important; } #' + c.id + ' { visibility: visible !important; }'; document.head.appendChild(st); } return 'hud aus ' + c.id; })(); await new Promise(r => setTimeout(r, 800)); return 'pad ' + [px, pz, py].map(v => Math.round(v)).join(',') + ' stand ' + Math.round(x) + ',' + Math.round(z); })()",
+  "expect": "!!window.G.HELI.heli && Math.hypot(window.G.player.pos.x - window.G.HELI.site.pad[0], window.G.player.pos.z - window.G.HELI.site.pad[1]) < 20"
+ },
+ {
+  "n": "ubahn_bornheim_9x16",
+  "fenster": [
+   1080,
+   1920
+  ],
+  "x": -138,
+  "z": 372,
+  "hour": 13,
+  "ride": [
+   "konstablerwache",
+   "bornheim mitte"
+  ],
+  "wait": 1000,
+  "js": "(async () => { const G = window.G, R = G.INTERIORS.inside; if (!R || !R.trains) return 'nicht im bahnhof'; R.trains[0].state = 'dwell'; R.trains[0].x = 0; R.trains[0].t = 999; R.trains[1].state = 'away'; R.trains[1].t = 999; const x = 60000 - 24, z = -2.4; G.player.pos.x = x; G.player.pos.z = z; if (G.player.mesh) G.player.mesh.position.copy(G.player.pos); G.camYaw.v = Math.atan2(60000 + 30 - x, -6.5 - z); G.camPitch.v = 0.05; await new Promise(r => setTimeout(r, 2000)); (() => { const c = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0]; c.id = c.id || 'kmain'; if (!document.getElementById('kstil')) { const st = document.createElement('style'); st.id = 'kstil'; st.textContent = '* { visibility: hidden !important; } #' + c.id + ' { visibility: visible !important; }'; document.head.appendChild(st); } return 'hud aus ' + c.id; })(); await new Promise(r => setTimeout(r, 800)); return 'bahnsteig ' + R.label; })()",
+  "expect": "!!window.G.INTERIORS.inside && !!window.G.INTERIORS.inside.trains"
  }
 ]
