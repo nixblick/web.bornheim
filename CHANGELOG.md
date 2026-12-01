@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-01
+
+- **Prüfkommando `tools/verify.sh`** (creaVisions Hausregel 4): Es führt nur leichte Prüfungen ohne Browser aus und ist damit auch tagsüber erlaubt. Es ruft `node --check` auf alle 59 JS-Dateien auf und führt `tools/podcast.py --pruefen` aus. ESLint, tsc und die Browser-Proben bleiben im Workflow „Spieltest“ auf GitHub. Die letzte Zeile lautet `VERIFY GRUEN` oder `VERIFY ROT`. Am Spiel ist nichts geändert. Zurück: `git revert` dieses Commits.
+
 ## 2026-11-26
 
 - **Probe `ticketkauf` prüft die Maussperre (#132):** Der Schritt am Fahrkartenautomaten schickt jetzt einen echten `mousedown` auf das Ziel und zählt Aufrufe von `requestPointerLock`; schon einer macht die Probe rot. Eine Gegenprobe vorher (`mousedown` ohne offenes Menü muss die Sperre anfordern) belegt, dass der Mausweg im Lauf überhaupt aktiv ist. Das ist genau der Weg, der vor PR #131 die Maus fing und das Spiel hinter die Liste legte. Headless-Chrome kann die Sperre nicht ausführen, den Aufruf aber zählen. Am Spiel nichts geändert. Lokal im Nachtfenster am 27.11.2026 gefahren: auf `main` 4 ok (Gegenprobe 1, Sperraufrufe 0); auf dem Stand vor dem Fix (`ffe86d7~1`) rot bei `ticket_klick_bockenheimer` (Gegenprobe 1, Sperraufrufe 1).

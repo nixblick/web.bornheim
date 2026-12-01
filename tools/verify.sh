@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# verify.sh -- das eine Pruefkommando des Repos (creaVisions Hausregel 4). Nur leichte Pruefungen ohne
+# Browser, also tagsueber erlaubt (CLAUDE.md "Spieltests nur nachts"):
+#   1. node --check auf jede JS-Datei (Spiel und tools/)
+#   2. python3 tools/podcast.py --pruefen (Folgen hoechstens 30 MB, #284)
+# ESLint/tsc und die Browser-Proben laufen im Workflow "Spieltest" auf GitHub.
+# Letzte Zeile: VERIFY GRUEN oder VERIFY ROT, Rueckgabe 0 nur bei gruen.
+set -uo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
+
+rot=0; n=0
+for j in *.js tools/*.js tools/*.mjs; do
+  [ -f "$j" ] || continue
+  n=$((n+1))
+  if ! out=$(node --check "$j" 2>&1); then
+    echo "SYNTAX ROT: $j"; echo "$out" | head -n 5; rot=1
+  fi
+done
+echo "node --check: $n Dateien"
+
+python3 tools/podcast.py --pruefen || rot=1
+
+if [ "$rot" = 0 ]; then echo "VERIFY GRUEN"; else echo "VERIFY ROT"; fi
+exit $rot
