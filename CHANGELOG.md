@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-03
+
+- **Taxi, Bus, U-Bahn, Kartensprung: Stadt ist am Ziel da (#269, „Karte lädt nicht“):** Während `streamInit` die Kacheln am Ziel lud, lud und entlud die Spielschleife weiter um den alten Standort und gab das Ziel sofort wieder frei. Die Figur kam auf leerem Boden an und stand nach dem Nachladen in einem Haus. Jetzt richtet sich das Nachladen bis zum Ende von `streamInit` nach dem Ziel; die U-Bahn-Fahrt stellt das Ziel nach der Fahrtanzeige noch einmal sicher. Probe `taxi` (Schritt `taxi_fern`).
+
 ## 2026-12-01
 
 - **Prüfkommando `tools/verify.sh`** (creaVisions Hausregel 4): Es führt nur leichte Prüfungen ohne Browser aus und ist damit auch tagsüber erlaubt. Es ruft `node --check` auf alle 59 JS-Dateien auf und führt `tools/podcast.py --pruefen` aus. ESLint, tsc und die Browser-Proben bleiben im Workflow „Spieltest“ auf GitHub. Die letzte Zeile lautet `VERIFY GRUEN` oder `VERIFY ROT`. Am Spiel ist nichts geändert. Zurück: `git revert` dieses Commits.

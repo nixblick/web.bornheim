@@ -23,5 +23,17 @@
   "shot": false,
   "js": "(async () => { const G = window.G; G.player.wanted = 2; const m0 = G.player.money; const ok = await window.TAXI.buchen(G.player.pos.x + 500, G.player.pos.z); G.player.wanted = 0; window.__tf = { ok, diff: m0 - G.player.money }; return JSON.stringify(window.__tf); })()",
   "expect": "window.__tf && window.__tf.ok === false && window.__tf.diff === 0"
+ },
+ {
+  "n": "taxi_fern_start",
+  "x": -138,
+  "z": 372,
+  "shot": false
+ },
+ {
+  "n": "taxi_fern",
+  "wait": 500,
+  "js": "(async () => { const G = window.G, p = G.player; const x = -3358, z = 2455; const kachel = () => G.TILES.get(Math.floor(p.pos.x / G.TS) + '_' + Math.floor(p.pos.z / G.TS)); const weit = Math.max(Math.abs(Math.floor(x / G.TS) - Math.floor(p.pos.x / G.TS)), Math.abs(Math.floor(z / G.TS) - Math.floor(p.pos.z / G.TS))); p.wanted = 0; p.money = 500; const ok = await window.TAXI.buchen(x, z); const t = kachel(); const sofort = !!(t && t.built); await new Promise(r => setTimeout(r, 15000)); window.__tw = { ok, weit, rdata: G.R_DATA, sofort, solid: G.solidAt(p.pos.x, p.pos.z), x: Math.round(p.pos.x), z: Math.round(p.pos.z) }; return JSON.stringify(window.__tw); })()",
+  "expect": "window.__tw && window.__tw.ok === true && window.__tw.weit > window.__tw.rdata + 2 && window.__tw.sofort === true && !(window.__tw.solid >= 0)"
  }
 ]
