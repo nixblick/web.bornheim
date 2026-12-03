@@ -1286,23 +1286,25 @@ function deckAt(x, z, y = 1e9, reach = 1.0) { const c = deckGrid.get(Math.floor(
     const h = s.ya + (s.yb - s.ya) * t; if (h <= y + reach && (best === null || h > best)) best = h; }
   return best; }
 function surfAt(x, z, y) { const t = TH(x, z); const d = deckAt(x, z, y, 1.0); return d !== null && d > t ? d : t; }
+// Höhe eines Gleises im Abschnitt i bei Anteil t: auf Eisenbahnbrücken (#226, tools/railbridges.py) das Deck, sonst das Gelände bei (x,z)
+function railH(r, i, t, x, z) { return r.ry && (r.el[i] || r.el[i + 1]) ? Math.max(TH(x, z), r.ry[i] + (r.ry[i + 1] - r.ry[i]) * t) : TH(x, z); }
 function buildBridges() {
   const deck = [], walls = [], pil = []; const box = (arr, cx, cy, cz, sx, sy, sz, rotY) => { const g = new THREE.BoxGeometry(sx, sy, sz); g.rotateY(rotY); g.translate(cx, cy, cz); arr.push(g); };
   const quad = (arr, P) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...P[0], ...P[1], ...P[2], ...P[0], ...P[2], ...P[3]], 3)); g.computeVertexNormals(); arr.push(g); };
-  for (const r of CITY.roads) { if (!r.ry) continue; const hw = r.w / 2 + (r.mw ? 0.8 : 2.5); let run = 0;
+  for (const r of CITY.roads.concat(CITY.rails.filter(r => r.k !== 'subway'))) { if (!r.ry) continue; const rail = r.w === undefined; const hw = deckHalf(r); let run = 0;
     for (let i = 0; i < r.p.length - 1; i++) { if (!r.el[i] && !r.el[i + 1]) continue; const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1]; const ya = r.el[i] ? r.ry[i] : TH(ax, az), yb = r.el[i + 1] ? r.ry[i + 1] : TH(bx, bz);
       const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, rot = Math.atan2(dx, dz);
       const n = Math.max(1, Math.ceil(l / 4));
       for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n; const p0 = [ax + dx * t0, az + dz * t0], p1 = [ax + dx * t1, az + dz * t1]; const y0 = ya + (yb - ya) * t0, y1 = ya + (yb - ya) * t1;
         const g0 = TH(p0[0], p0[1]), g1 = TH(p1[0], p1[1]); const hi = Math.min(y0 - g0, y1 - g1); if (Math.max(y0 - g0, y1 - g1) < 0.15) continue;
         for (const sd of [1, -1]) { const ox = nx * hw * sd, oz = nz * hw * sd; const L0 = [p0[0] + ox, p0[1] + oz], L1 = [p1[0] + ox, p1[1] + oz];
-          const P = sd > 0 ? [[L0[0], y0 + 0.02, L0[1]], [L1[0], y1 + 0.02, L1[1]], [L1[0], y1 + 1.0, L1[1]], [L0[0], y0 + 1.0, L0[1]]] : [[L1[0], y1 + 0.02, L1[1]], [L0[0], y0 + 0.02, L0[1]], [L0[0], y0 + 1.0, L0[1]], [L1[0], y1 + 1.0, L1[1]]]; quad(walls, P);
+          const P = sd > 0 ? [[L0[0], y0 + 0.02, L0[1]], [L1[0], y1 + 0.02, L1[1]], [L1[0], y1 + 1.0, L1[1]], [L0[0], y0 + 1.0, L0[1]]] : [[L1[0], y1 + 0.02, L1[1]], [L0[0], y0 + 0.02, L0[1]], [L0[0], y0 + 1.0, L0[1]], [L1[0], y1 + 1.0, L1[1]]]; if (!rail) quad(walls, P); /* Gleise liegen dicht nebeneinander: keine Brüstung zwischen ihnen */
           const underR = onOtherRoad((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, r, 1.5);
           const b0 = hi < 3.2 && !underR ? TH(L0[0], L0[1]) - 0.3 : y0 - 1.2, b1 = hi < 3.2 && !underR ? TH(L1[0], L1[1]) - 0.3 : y1 - 1.2;
           const S = sd > 0 ? [[L0[0], b0, L0[1]], [L1[0], b1, L1[1]], [L1[0], y1 + 0.02, L1[1]], [L0[0], y0 + 0.02, L0[1]]] : [[L1[0], b1, L1[1]], [L0[0], b0, L0[1]], [L0[0], y0 + 0.02, L0[1]], [L1[0], y1 + 0.02, L1[1]]]; quad(deck, S); }
         if (hi >= 3.2 || onOtherRoad((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, r, 1.5)) { const A = [p0[0] + nx * hw, y0 - 1.2, p0[1] + nz * hw], B = [p1[0] + nx * hw, y1 - 1.2, p1[1] + nz * hw], C = [p1[0] - nx * hw, y1 - 1.2, p1[1] - nz * hw], D = [p0[0] - nx * hw, y0 - 1.2, p0[1] - nz * hw]; quad(deck, [A, D, C, B]); }
         run += l / n; const mid = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2]; const my = (y0 + y1) / 2, mg = TH(mid[0], mid[1]);
-        if (hi >= 3.2 && run >= 22 && !onOtherRoad(mid[0], mid[1], r, 0.8)) { run = 0; const ph = my - 1.2 - mg + 0.3; for (const sd of [0.55, -0.55]) box(pil, mid[0] + nx * hw * sd, mg - 0.3 + ph / 2, mid[1] + nz * hw * sd, 1.0, ph, 1.4, rot); box(pil, mid[0], my - 1.5, mid[1], 1.6, 0.6, hw * 2 * 0.8 + 1, rot + Math.PI / 2); } } } }
+        if (!rail && hi >= 3.2 && run >= 22 && !onOtherRoad(mid[0], mid[1], r, 0.8)) { run = 0; const ph = my - 1.2 - mg + 0.3; for (const sd of [0.55, -0.55]) box(pil, mid[0] + nx * hw * sd, mg - 0.3 + ph / 2, mid[1] + nz * hw * sd, 1.0, ph, 1.4, rot); box(pil, mid[0], my - 1.5, mid[1], 1.6, 0.6, hw * 2 * 0.8 + 1, rot + Math.PI / 2); } } } }
   const mat = shLambert(0xb9b5ad, THREE.DoubleSide);
   for (const arr of [deck, walls, pil]) if (arr.length) { const geos = arr.map(g => { const gg = g.index ? g.toNonIndexed() : g; for (const a of Object.keys(gg.attributes)) if (a !== 'position' && a !== 'normal') gg.deleteAttribute(a); return gg; }); const m = new THREE.Mesh(mergeGeometries(geos), mat); m.castShadow = true; m.receiveShadow = true; scene.add(m); rayTargets.push(m); }
 }
@@ -1621,7 +1623,7 @@ function* buildCity() { CITY_PART = 'c0';
   // Schienen in Stücken von höchstens 4 m, je Stück eigene Geländehöhe: vorher ein Balken je OSM-Abschnitt auf Höhe der Mitte,
   // auf welligem Gelände tauchte er stellenweise in den Boden und die Gleise wirkten unterbrochen (André 12.11.2026)
   yield; CITY_PART = 'c22'; for (const r of SURF_RAILS) for (const off of [-0.72, 0.72]) for (let i = 0; i < r.p.length - 1; i++) { const [ax0, az0] = r.p[i], [bx0, bz0] = r.p[i + 1]; const L = Math.hypot(bx0 - ax0, bz0 - az0) || 1; const nseg = Math.max(1, Math.ceil(L / 4));
-    for (let k = 0; k < nseg; k++) { const ax = ax0 + (bx0 - ax0) * k / nseg, az = az0 + (bz0 - az0) * k / nseg, bx = ax0 + (bx0 - ax0) * (k + 1) / nseg, bz = az0 + (bz0 - az0) * (k + 1) / nseg; const l = L / nseg; const nx = -(bz0 - az0) / L * off, nz = (bx0 - ax0) / L * off; const ya = TH(ax + nx, az + nz), yb = TH(bx + nx, bz + nz); const g = new THREE.BoxGeometry(0.08, 0.1, l + 0.04); g.rotateX(Math.atan2(ya - yb, l)); g.rotateY(Math.atan2(bx - ax, bz - az)); g.translate((ax + bx) / 2 + nx, 0.1 + (ya + yb) / 2, (az + bz) / 2 + nz); railLines.push(g); } }
+    for (let k = 0; k < nseg; k++) { const ax = ax0 + (bx0 - ax0) * k / nseg, az = az0 + (bz0 - az0) * k / nseg, bx = ax0 + (bx0 - ax0) * (k + 1) / nseg, bz = az0 + (bz0 - az0) * (k + 1) / nseg; const l = L / nseg; const nx = -(bz0 - az0) / L * off, nz = (bx0 - ax0) / L * off; const ya = railH(r, i, k / nseg, ax + nx, az + nz), yb = railH(r, i, (k + 1) / nseg, bx + nx, bz + nz); const g = new THREE.BoxGeometry(0.08, 0.1, l + 0.04); g.rotateX(Math.atan2(ya - yb, l)); g.rotateY(Math.atan2(bx - ax, bz - az)); g.translate((ax + bx) / 2 + nx, 0.1 + (ya + yb) / 2, (az + bz) / 2 + nz); railLines.push(g); } }
   if (railLines.length) scene.add(new THREE.Mesh(mergeGeometries(railLines), shLambert(0x9a9a9a)));
   // Ampeln
   const sigSpots = [], sigLight = [];
@@ -2246,7 +2248,7 @@ function makeTram() {
 function spawnTrams(n) {
   const all = CITY.rails.filter(r => r.p.length >= 4 && r.k !== 'platform'), tr = all.filter(r => r.k === 'tram'); // Straßenbahn auf Tramgleise, ersatzweise Stadtbahn, nie auf Eisenbahn oder U-Bahn
   const lines = (tr.length ? tr : all.filter(r => r.k !== 'rail' && r.k !== 'subway')).sort((a, b) => b.p.length - a.p.length).slice(0, 12); if (!lines.length) return;
-  for (let i = 0; i < n; i++) { const r = lines[i % lines.length]; const t = makeTram(); const seg = Math.floor(Math.random() * (r.p.length - 1)); const [ax, az] = r.p[seg]; t.position.set(ax, TH(ax, az), az); Object.assign(t.userData, { road: r, seg, dir: Math.random() < 0.5 ? 1 : -1, speed: 6 }); scene.add(t); trams.push(t); shootables.push(t); }
+  for (let i = 0; i < n; i++) { const r = lines[i % lines.length]; const t = makeTram(); const seg = Math.floor(Math.random() * (r.p.length - 1)); const [ax, az] = r.p[seg]; t.position.set(ax, roadY(r, ax, az), az); Object.assign(t.userData, { road: r, seg, dir: Math.random() < 0.5 ? 1 : -1, speed: 6 }); scene.add(t); trams.push(t); shootables.push(t); }
 }
 function updateTrams(dt) {
   for (const t of trams) { const u = t.userData; const d = t.position.distanceTo(player.pos); t.visible = d < 300; if (d > 500) continue;
@@ -2256,7 +2258,7 @@ function updateTrams(dt) {
     u.stopT -= dt; if (u.stopT > 0 || blocked) { u.speed = Math.max(0, u.speed - 3 * dt); } else u.speed = Math.min(u.speed + 1.5 * dt, 9);
     if (Math.random() < dt * 0.03) u.stopT = 6; // Haltestelle
     if (u.speed > 0.05) advanceAlongRoad(u, t.position, u.speed * dt, 0); t.rotation.y = u.heading;
-    const fx = Math.sin(u.heading), fz = Math.cos(u.heading); const hf = TH(t.position.x + fx * 8, t.position.z + fz * 8), hb = TH(t.position.x - fx * 8, t.position.z - fz * 8); t.position.y = (hf + hb) / 2; t.rotation.x = Math.atan2(hb - hf, 16);
+    const fx = Math.sin(u.heading), fz = Math.cos(u.heading); const hf = roadY(u.road, t.position.x + fx * 8, t.position.z + fz * 8), hb = roadY(u.road, t.position.x - fx * 8, t.position.z - fz * 8); t.position.y = (hf + hb) / 2; t.rotation.x = Math.atan2(hb - hf, 16);
     // Überfahren
     u.hitCD = Math.max(0, (u.hitCD || 0) - dt);
     if (u.speed > 2) { const rel = new THREE.Vector3().subVectors(player.pos, t.position); const along = rel.x * fx + rel.z * fz, side = Math.abs(rel.x * fz - rel.z * fx); if (!player.car && Math.abs(along) < 14.5 && side < 1.6 && (u.hitCD || 0) <= 0) { u.hitCD = 1.2; player.hp -= 40; moveWithCollision(player.pos, -fz * 3 * Math.sign(rel.x * fz - rel.z * fx || 1), fx * 3 * Math.sign(rel.x * fz - rel.z * fx || 1), 0.35); sfx('hit'); }
@@ -2813,12 +2815,17 @@ function nodesNear(x, z) { const out = []; const cx = Math.round(x / 2), cz = Ma
 const SIGGRID = new Map();
 const _sigOut = []; /* wiederverwendet: der Aufrufer liest das Ergebnis sofort aus und behält es nicht */ function signalsNear(x, z) { const out = _sigOut; out.length = 0; const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = SIGGRID.get(key(cx + a, cz + b)); if (l) for (let i = 0; i < l.length; i++) out.push(l[i]); } return out; }
 // Brücken/Rampen: Höhen kommen aus build_tiles.py, hier nur das Raster für deckAt
+const deckHalf = r => r.w === undefined ? 2.2 : r.w / 2 + (r.mw ? 0.8 : 2.5); // Gleise (ohne Breite) bekommen ein schmales Deck
 function deckAddRoad(r) {
   if (!r.ry) return;
   for (let i = 0; i < r.p.length - 1; i++) { if (!r.el[i] && !r.el[i + 1]) continue; const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1];
-    const seg = { ax, az, bx, bz, ya: r.el[i] ? r.ry[i] : TH(ax, az), yb: r.el[i + 1] ? r.ry[i + 1] : TH(bx, bz), w: r.w / 2 + (r.mw ? 0.8 : 2.5), r };
+    const seg = { ax, az, bx, bz, ya: r.el[i] ? r.ry[i] : TH(ax, az), yb: r.el[i + 1] ? r.ry[i + 1] : TH(bx, bz), w: deckHalf(r), r };
     const x0 = Math.floor((Math.min(ax, bx) - seg.w) / DCELL), x1 = Math.floor((Math.max(ax, bx) + seg.w) / DCELL), z0 = Math.floor((Math.min(az, bz) - seg.w) / DCELL), z1 = Math.floor((Math.max(az, bz) + seg.w) / DCELL);
     for (let gx = x0; gx <= x1; gx++) for (let gz = z0; gz <= z1; gz++) { const kk = gx + ',' + gz; if (!deckGrid.has(kk)) deckGrid.set(kk, []); deckGrid.get(kk).push(seg); } }
+}
+function deckDropRoad(r) {
+  if (!r.ry) return;
+  for (let i = 0; i < r.p.length - 1; i++) { if (!r.el[i] && !r.el[i + 1]) continue; const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1]; const w = deckHalf(r); for (let gx = Math.floor((Math.min(ax, bx) - w) / DCELL); gx <= Math.floor((Math.max(ax, bx) + w) / DCELL); gx++) for (let gz = Math.floor((Math.min(az, bz) - w) / DCELL); gz <= Math.floor((Math.max(az, bz) + w) / DCELL); gz++) gridDrop(deckGrid, gx + ',' + gz, s => s.r === r); }
 }
 // Ränder einer Fläche ohne die Schnittkanten an Kachelgrenzen (dort steht kein Zaun)
 function ringRuns(o) { const P = o.p.concat([o.p[0]]); if (!o.cut) return [P]; const onCut = (a, b) => { for (const i of [0, 1]) { const m = a[i] / TS; if (Math.abs(m - Math.round(m)) < 1e-4 && Math.abs(a[i] - b[i]) < 0.02) return true; } return false; };
@@ -2867,7 +2874,7 @@ function registerTile(t) {
   t.rd = []; t.rp = [];
   for (const r of d.roads || []) { const i = WORLD.roads.length; WORLD.roads.push(r); gridAddRoad(r, i); deckAddRoad(r); nodeAdd(r); if (r.w >= 5 && !r.ped) t.rd.push(r); if (!r.mw && !r.ry) t.rp.push(r); if (!r.mw) passageAdd(r); /* Weg durch ein Haus = Durchfahrt/Arkade, auch ohne OSM-Markierung */ }
   for (let bi = nb0; bi < WORLD.buildings.length; bi++) buildingPassages(bi); /* Haus lädt nach dem Weg (Nachbarkachel) */
-  for (const r of d.rails || []) { WORLD.rails.push(r); nodeAdd(r); pathAdd(r); }
+  for (const r of d.rails || []) { WORLD.rails.push(r); deckAddRoad(r); nodeAdd(r); pathAdd(r); }
   for (const p of d.paths || []) pathAdd(p);
   for (const w of d.water || []) waterAdd(w);
   for (const s of d.signals || []) { const k = key(Math.floor(s[0] / CELL), Math.floor(s[1] / CELL)); if (!SIGGRID.has(k)) SIGGRID.set(k, []); SIGGRID.get(k).push(s); }
@@ -2887,9 +2894,8 @@ function unregisterTile(t) {
     for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++) for (let cz = Math.floor(z0 / CELL); cz <= Math.floor(z1 / CELL); cz++) gridDrop(grid, key(cx, cz), v => v === i); WORLD.buildings[i] = null; }
   const g = getRoadGrid(); for (const r of d.roads || []) {
     for (let i = 0; i < r.p.length - 1; i++) { const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1]; const pad = r.w / 2 + 4; for (let cx = Math.floor((Math.min(ax, bx) - pad) / CELL); cx <= Math.floor((Math.max(ax, bx) + pad) / CELL); cx++) for (let cz = Math.floor((Math.min(az, bz) - pad) / CELL); cz <= Math.floor((Math.max(az, bz) + pad) / CELL); cz++) gridDrop(g, key(cx, cz), e => e[0] === r); }
-    if (r.ry) for (let i = 0; i < r.p.length - 1; i++) { if (!r.el[i] && !r.el[i + 1]) continue; const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1]; const w = r.w / 2 + (r.mw ? 0.8 : 2.5); for (let gx = Math.floor((Math.min(ax, bx) - w) / DCELL); gx <= Math.floor((Math.max(ax, bx) + w) / DCELL); gx++) for (let gz = Math.floor((Math.min(az, bz) - w) / DCELL); gz <= Math.floor((Math.max(az, bz) + w) / DCELL); gz++) gridDrop(deckGrid, gx + ',' + gz, s => s.r === r); }
-    nodeRemove(r); }
-  for (const r of d.rails || []) nodeRemove(r);
+    deckDropRoad(r); nodeRemove(r); }
+  for (const r of d.rails || []) { deckDropRoad(r); nodeRemove(r); }
   for (const r of (d.paths || []).concat(d.rails || [])) for (let i = 0; i < r.p.length - 1; i++) { const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1]; for (let cx = Math.floor((Math.min(ax, bx) - 3) / CELL); cx <= Math.floor((Math.max(ax, bx) + 3) / CELL); cx++) for (let cz = Math.floor((Math.min(az, bz) - 3) / CELL); cz <= Math.floor((Math.max(az, bz) + 3) / CELL); cz++) gridDrop(pathGrid, key(cx, cz), e => e[0] === r); }
   for (const w of d.water || []) if (w.x0 !== undefined) for (let cx = Math.floor(w.x0 / CELL); cx <= Math.floor(w.x1 / CELL); cx++) for (let cz = Math.floor(w.z0 / CELL); cz <= Math.floor(w.z1 / CELL); cz++) gridDrop(waterGrid, key(cx, cz), v => v === w);
   for (const s of d.signals || []) gridDrop(SIGGRID, key(Math.floor(s[0] / CELL), Math.floor(s[1] / CELL)), v => v === s);

@@ -7,6 +7,7 @@ import array, glob, gzip, json, math, os, struct, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_city import convert, xy
 from bridges import lift, water_test
+from railbridges import lift_rails
 
 TS = 500; DEM_N = 126; DEM_STEP = 4; BASE = 89.02
 RAW = "data/raw"; OUT = "data/tiles"; os.makedirs(OUT, exist_ok=True)
@@ -103,6 +104,8 @@ def process_block(BX, BZ, fn):
         ry = [round(H.get((p[0], p[1]), TH(*p)), 2) for p in r["p"]]; el = [1 if ry[a] > TH(*r["p"][a]) + 0.25 else 0 for a in range(len(ry))]
         if any(el): r["ry"] = ry; r["el"] = el; nel += 1
     log("erhöhte Straßen:", nel)
+
+    log("Eisenbahnbrücken:", lift_rails(ALL["rails"], roads, TH), "Gleisstücke")  # #226, tools/railbridges.py
 
     # ---------- Verteilen auf Kacheln ----------
     def T(tx, tz): return tiles.setdefault((tx, tz), {k: [] for k in ALL})

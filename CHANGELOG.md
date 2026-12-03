@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- **Eisenbahnbrücken (#226, Darmstädter Landstraße):** Gleise sacken an Unterführungen nicht mehr auf Straßenhöhe ab. Das Geländemodell kennt keine Brücken; `tools/railbridges.py` erkennt die Senke aus dem Gelände und legt ein Deck zwischen die Dammschultern (einmalig auf die fertigen Kacheln mit `tools/fix_railbridges.py`, 75 Kacheln in der ganzen Stadt; auch in `build_tiles.py`, dort mangels Rohdaten nicht gelaufen). Das Deck ist begehbar, Fahrzeuge auf Stadtbahngleisen folgen seiner Höhe (reine Tramgleise bleiben unverändert), Kachel-Cache `v5`. Prüfung `tools/gleisbruecke.test.mjs` in `tools/verify.sh`. ESLint und tsc grün, **im Spiel ungetestet**, Test: `gh workflow run spieltest.yml -R nixblick/web.bornheim -f ref=main -f proben="gleisbruecke bugs bugs2"`.
 - **Taxi, Bus, U-Bahn, Kartensprung: Stadt ist am Ziel da (#269, „Karte lädt nicht“):** Während `streamInit` die Kacheln am Ziel lud, lud und entlud die Spielschleife weiter um den alten Standort und gab das Ziel sofort wieder frei. Die Figur kam auf leerem Boden an und stand nach dem Nachladen in einem Haus. Jetzt richtet sich das Nachladen bis zum Ende von `streamInit` nach dem Ziel; die U-Bahn-Fahrt stellt das Ziel nach der Fahrtanzeige noch einmal sicher. Hängt eine Kachel, folgt das Nachladen nach 25 s wieder der Figur. Test `tools/streaming.test.mjs` (in `verify.sh`): auf dem alten Stand rot (alle 9 Zielkacheln fehlen), jetzt grün. Browser-Probe `taxi` (neuer Schritt `taxi_fern`) ungetestet, Test im Nachtfenster.
 
 ## 2026-12-01
