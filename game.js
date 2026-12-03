@@ -2972,8 +2972,10 @@ function refreshActive() { roadsDrivable.length = 0; pedRoads.length = 0; for (c
 function roadsNear(x, z, R, car) { const tx = Math.floor(x / TS), tz = Math.floor(z / TS); const out = []; for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) { const t = TILES.get(tkey(tx + a, tz + b)); if (t && t.rd) out.push(...(car ? t.rd : t.rp)); } return out.length ? out : (car ? roadsDrivable : pedRoads); }
 const neighborsReady = (tx, tz) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = tkey(tx + a, tz + b); if (WIDX.tiles[k] && !TILES.has(k)) return false; } return true; };
 let streamT = 0, buildT = 0;
+let ZIEL = null; // Ziel eines laufenden streamInit (Taxi, Bus, U-Bahn, Kartensprung): bis dahin um das Ziel laden, nicht um den Spieler, sonst gibt streamUpdate die Zielkacheln gleich wieder frei (#269)
 function streamUpdate(dt, force = false) {
-  const cx = POCKET ? POCKET.anchor[0] : player.car ? player.car.position.x : player.pos.x, cz = POCKET ? POCKET.anchor[1] : player.car ? player.car.position.z : player.pos.z;
+  if (ZIEL && performance.now() - ZIEL[2] > 25000) ZIEL = null; // hängt eine Kachel (fetch ohne Zeitgrenze), darf das Nachladen nicht stehen bleiben; Taxi und Bus geben nach 20 s auf
+  const cx = ZIEL ? ZIEL[0] : POCKET ? POCKET.anchor[0] : player.car ? player.car.position.x : player.pos.x, cz = ZIEL ? ZIEL[1] : POCKET ? POCKET.anchor[1] : player.car ? player.car.position.z : player.pos.z;
   // Im Innenraum (Taschenraum, Boden auf y = 0) keine Ersatz-Bodenplatte: sie lag auf Geländehöhe des Eingangs − 12 m und damit
   // überall über 12 m Gelände (Bornheim) hüfthoch im Raum wie Dreckwasser (André 12.11.2026)
   farPlane.visible = !POCKET; farPlane.position.set(camera.position.x, TH(cx, cz) - 12, camera.position.z);
@@ -2981,11 +2983,12 @@ function streamUpdate(dt, force = false) {
   R_MESH = (opts.view || 700) > 550 ? 2 : 1;
   streamT -= dt; if (streamT <= 0 || force) { streamT = 0.3;
     const want = []; for (let a = -R_DATA; a <= R_DATA; a++) for (let b = -R_DATA; b <= R_DATA; b++) { const k = tkey(ptx + a, ptz + b); if (WIDX.tiles[k] && !TILES.has(k) && !loadingTiles.has(k) && !tileWait(k)) want.push([a * a + b * b, ptx + a, ptz + b]); }
-    want.sort((p, q) => p[0] - q[0]); for (const [, tx, tz] of want) { if (loadingTiles.size >= 6) break; loadTile(tx, tz); }
+    want.sort((p, q) => p[0] - q[0]); for (const [, tx, tz] of want) { if (ZIEL || loadingTiles.size >= 6) break; /* am Ziel lädt streamInit selbst: laufende Kacheln überspränge es */ loadTile(tx, tz); }
     let changed = false; for (const [, t] of TILES) if (t.built && (Math.abs(t.tx - ptx) > R_MESH + 1 || Math.abs(t.tz - ptz) > R_MESH + 1)) { unbuildTile(t); changed = true; }
     for (const [, t] of TILES) if (!t.built && t !== (job && job.t) && (Math.abs(t.tx - ptx) > R_DATA + 2 || Math.abs(t.tz - ptz) > R_DATA + 2)) unregisterTile(t); // Daten ferner Kacheln freigeben
     if (changed) refreshActive(); }
-  if (job) { if (!job.upgrade && (Math.abs(job.t.tx - ptx) > R_MESH + 1 || Math.abs(job.t.tz - ptz) > R_MESH + 1)) cancelJob(); else { stepJob(); return; } }
+  if (job) { if (!job.upgrade && (Math.abs(job.t.tx - ptx) > R_MESH + 1 || Math.abs(job.t.tz - ptz) > R_MESH + 1)) cancelJob(); else if (!ZIEL) { stepJob(); return; } }
+  if (ZIEL) return; // am Ziel baut streamInit selbst, sonst entstünde eine Kachel doppelt
   buildT -= dt; if (buildT > 0 && !force) return;
   let best = null, bd = 1e9; for (let a = -R_MESH; a <= R_MESH; a++) for (let b = -R_MESH; b <= R_MESH; b++) { const t = TILES.get(tkey(ptx + a, ptz + b)); if (!t || t.built || !neighborsReady(t.tx, t.tz)) continue; const d = a * a + b * b; if (d < bd) { bd = d; best = t; } }
   const lod = opts.lod !== false;
@@ -2998,10 +3001,13 @@ function showBuild(on) { if (!buildEl) return; if (!on) { buildEl.style.display 
 // Spieler steht auf noch nicht gebautem Boden?
 const hereReady = () => { if (inPocket(player.pos.x, player.pos.z)) return true; const x = player.car ? player.car.position.x : player.pos.x, z = player.car ? player.car.position.z : player.pos.z; const t = TILES.get(tkey(Math.floor(x / TS), Math.floor(z / TS))); return !t ? !inWorld(x, z) : t.built; };
 async function streamInit(sx = player.pos.x, sz = player.pos.z) {
+ const ziel = ZIEL = [sx, sz, performance.now()]; try { await streamZiel(sx, sz); } finally { if (ZIEL === ziel) ZIEL = null; }
+}
+async function streamZiel(sx, sz) {
  const ptx = Math.floor(sx / TS), ptz = Math.floor(sz / TS); const el = $('loading');
   const need = []; for (let a = -R_DATA; a <= R_DATA; a++) for (let b = -R_DATA; b <= R_DATA; b++) if (WIDX.tiles[tkey(ptx + a, ptz + b)]) need.push([ptx + a, ptz + b]);
   for (let i = 0; i < need.length; i += 8) { await Promise.all(need.slice(i, i + 8).map(([tx, tz]) => loadTile(tx, tz))); const k = Math.min(need.length, i + 8); setLoading(`Lade Frankfurt … ${k} / ${need.length} Kacheln`, 0.3 + 0.5 * k / need.length); }
-  let n = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const t = TILES.get(tkey(ptx + a, ptz + b)); /* Rest baut sich beim Spielen */ if (t && !t.built) { setLoading(`Baue Stadt … ${n + 1} / 9`, 0.8 + 0.2 * n / 9); await new Promise(r => setTimeout(r, 0)); /* in der Pause kann das Spiel die Kachel entladen haben (data = null, Probe gelaende 13.11.) */ if (TILES.get(t.k) !== t || !t.data || t.built) continue; buildTileNow(t); n++; await new Promise(r => setTimeout(r, 0)); } }
+  let n = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const t = TILES.get(tkey(ptx + a, ptz + b)); /* Rest baut sich beim Spielen */ if (t && !t.built) { setLoading(`Baue Stadt … ${n + 1} / 9`, 0.8 + 0.2 * n / 9); await new Promise(r => setTimeout(r, 0)); /* in der Pause kann das Spiel die Kachel entladen haben (data = null, Probe gelaende 13.11.) */ if (TILES.get(t.k) !== t || !t.data || t.built) continue; if (job && job.t === t) cancelJob(); buildTileNow(t); n++; await new Promise(r => setTimeout(r, 0)); } }
   refreshActive();
 }
 // Automatische Auflösung: hält die Bildrate auf schwachen Grafikkarten, indem weniger Pixel gerendert werden

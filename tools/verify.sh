@@ -3,6 +3,7 @@
 # Browser, also tagsueber erlaubt (CLAUDE.md "Spieltests nur nachts"):
 #   1. node --check auf jede JS-Datei (Spiel und tools/)
 #   2. python3 tools/podcast.py --pruefen (Folgen hoechstens 30 MB, #284)
+#   3. node tools/streaming.test.mjs (Kachel-Streaming aus game.js mit Attrappen, #269)
 # ESLint/tsc und die Browser-Proben laufen im Workflow "Spieltest" auf GitHub.
 # Letzte Zeile: VERIFY GRUEN oder VERIFY ROT, Rueckgabe 0 nur bei gruen.
 set -uo pipefail
@@ -19,6 +20,7 @@ done
 echo "node --check: $n Dateien"
 
 python3 tools/podcast.py --pruefen || rot=1
+node tools/streaming.test.mjs || rot=1
 
 if [ "$rot" = 0 ]; then echo "VERIFY GRUEN"; else echo "VERIFY ROT"; fi
 exit $rot
