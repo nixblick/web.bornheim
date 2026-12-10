@@ -88,13 +88,11 @@ try {
   let ready = false; for (let i = 0; i < 150 && !ready; i++) { await sleep(1000); ready = await ev("document.body.innerText.includes('Frankfurt bereit')") === true; }
   if (!ready) throw new Error('Stadt nach 150 s nicht geladen');
   if (G0) await shot('start');
-  // Start (#272): „Rein da“ drücken, bis das Spiel läuft (vorher fest 12 s + 5 s mit zweitem Klick), dann warten, bis die
-  // Kachel unter dem Spieler gebaut ist (wie hereReady() in game.js). Danach Einschwingzeit für Bilder und Messungen.
-  const tStart = await bis("(() => { const b = [...document.querySelectorAll('button')].find(b => /Rein da/.test(b.textContent)); if (!window.__started && b) b.click(); return window.__started === true; })()", 60000);
-  if (tStart < 0) throw new Error('Spiel nach 60 s nicht gestartet');
-  const tKachel = await bis("(() => { const G = window.G, p = G && G.player; if (!p || !G.TILES) return false; const t = G.TILES.get(Math.floor(p.pos.x / G.TS) + '_' + Math.floor(p.pos.z / G.TS)); return !t || !!t.built; })()", 60000);
-  await sleep(12000);
-  log(`geladen: ${URL} (Start ${tStart} ms, Kachel ${tKachel < 0 ? 'nach 60 s nicht fertig' : tKachel + ' ms'})`);
+  // Start wie bisher: „Rein da“ zweimal (12 s, 5 s). Der zweite Klick löst den Start-Handler ein zweites Mal aus; ohne ihn
+  // endeten in der CI alle Clip-Aufnahmen nach 0,7 s (#272, Läufe 48666592412 und 48670850569). Ursache noch offen, daher unverändert.
+  for (let i = 0; i < 2; i++) { await ev("[...document.querySelectorAll('button')].find(b => /Rein da/.test(b.textContent))?.click()"); await sleep(i ? 5000 : 12000); }
+  if (await ev('window.__started === true') !== true) throw new Error('Spiel nach „Rein da“ nicht gestartet');
+  log('geladen: ' + URL);
   const pos = "(() => { const G = window.G, p = G.player.pos; return JSON.stringify({ x: Math.round(p.x), y: +p.y.toFixed(2), z: Math.round(p.z), drin: !!G.INTERIORS.inside }); })()";
   for (const s of steps) {
     if (s.geraet && s !== steps[0]) { await geraet(s.geraet); await sleep(1500); }
