@@ -2,6 +2,11 @@
 import json, math, sys
 lat0, lon0 = 50.129441, 8.7096938  # fester Ursprung (dem.json ist darauf bezogen)
 R = 6371000.0
+_NOHTML = str.maketrans("", "", '<>"')
+def clean_name(t):
+    """Namen aus OSM landen im Spiel teils in HTML: spitze Klammern und Anführungszeichen entfernen (& bleibt, z. B. H&M)."""
+    if isinstance(t.get("name"), str): t["name"] = t["name"].translate(_NOHTML)
+    return t
 def xy(lat, lon):
     x = math.radians(lon-lon0)*R*math.cos(math.radians(lat0))
     z = -math.radians(lat-lat0)*R   # Norden = -z (three.js: Kamera schaut nach -z)
@@ -57,7 +62,7 @@ def convert(elements, nodes=None):
     out = {"origin":[lat0,lon0],"buildings":[],"roads":[],"paths":[],"rails":[],"water":[],"green":[],
            "trees":[],"signals":[],"pois":[],"barriers":[],"stops":[],"furniture":[],"areas":[],"crossings":[]}
     for w in ways:
-        t = w.get("tags",{}); pts=[xy(*nodes[n]) for n in w["nodes"] if n in nodes]
+        t = clean_name(w.get("tags",{})); pts=[xy(*nodes[n]) for n in w["nodes"] if n in nodes]
         if len(pts)<2: continue
         if "building" in t:
             if len(pts)>=4 and pts[0]==pts[-1]: pts=pts[:-1]
@@ -153,7 +158,7 @@ def convert(elements, nodes=None):
             out["green"].append({"p":pts[:-1],"k":"parking"})
     for e in src["elements"]:
         if e["type"]!="node": continue
-        t=e.get("tags",{})
+        t=clean_name(e.get("tags",{}))
         if t.get("natural")=="tree": out["trees"].append(xy(e["lat"],e["lon"]))
         if t.get("highway")=="traffic_signals": out["signals"].append(xy(e["lat"],e["lon"]))
         x,z=xy(e["lat"],e["lon"])
