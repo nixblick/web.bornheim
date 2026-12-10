@@ -23,7 +23,11 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      # Actions auf Commit-SHA gepinnt (#295): ein umgehängter Tag kann so keinen fremden Code mit pages/id-token-Rechten ausführen.
+      # Kein Push nötig, deshalb bleibt das Token nicht in .git/config liegen (persist-credentials: false).
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Startcheck (benutzte, aber nirgends definierte Namen)
         # Anlass 12.11.2026: „berger is not defined“ nach einem Commit, das Spiel startete nicht. Bricht das Ausrollen ab.
         run: |
@@ -72,12 +76,12 @@ jobs:
           done
           [ "$fehlt" = 0 ]
           du -sh _site
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: _site
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
 
   # Rundgang nach jedem Deploy (12.11.2026): echtes Spiel im Chrome des Runners starten, „Rein da“, Fehler sammeln.
   # Läuft auf GitHub, nicht auf Andrés Notebook (CLAUDE.md: lokale Browser-Tests nur nachts).
@@ -85,12 +89,14 @@ jobs:
     needs: deploy
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Spiel starten und auf Fehler prüfen
         run: |
           sleep 60
           mkdir -p rg && node tools/rundgang.mjs rg "$(command -v google-chrome)" start
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: rundgang
