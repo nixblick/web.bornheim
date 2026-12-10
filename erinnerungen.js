@@ -664,6 +664,7 @@ export function initErinnerungen(X) {
     clipFavorit, clipLoeschen,
     /** Testhilfe: fertiges Video ohne Aufnahme ablegen (dieselben Grenzen); Metadaten oder null */ _clipSpeichern: (blob, m) => clipSpeichern(blob, m).then(r => (r && !r.fehler ? r : null)),
     get clipLaeuft() { return !!auf && !auf.aus; },
+    /** Bilder der laufenden Aufnahme bisher (0 ohne Aufnahme); Proben warten darauf statt auf eine feste Zeit (#272) */ get clipBilder() { return auf && !auf.aus ? auf.bilder : 0; },
     /** Fernseher im Zimmer: { da, clipId, textur, b, h, farbraum } */
     get fernseher() { const t = raumJetzt && raumJetzt.tv, m = t && t.mesh, x = m && m.material.map; return { da: !!m, clipId: t ? t.clipId : 0, textur: !!(x && x.isTexture), b: x ? x.image.width : 0, h: x ? x.image.height : 0, farbraum: x ? x.colorSpace : '' }; },
     raum, wand, wandZu, app,
