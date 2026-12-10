@@ -3,6 +3,7 @@
 // rechts daneben ein kompakter Statusblock (Uhrzeit, Wetter, Ziel, Gesundheit, Fahndung, Geld, Waffe, Stufe) und die Spiel-Knöpfe.
 // Die vorhandenen Knöpfe und Seiten aus play.html werden nur umgehängt (game.js bindet per id); game.js schaltet weiter über data-tab.
 import { missionList } from './missionen.js';
+import { VERSION_TEXT } from './version.js';
 /** @param {import('./types').Ctx} X @param {any} S */
 export function initMenuNeu(X, S) {
   const { player, world, weather } = X;
@@ -49,13 +50,15 @@ export function initMenuNeu(X, S) {
   const kp = opts.querySelector('.pane[data-tab=karte]'); if (kp) kp.after(status); else opts.append(status);
   side.remove();
   box.prepend(top);
-  box.append(el('footer', 'mn-foot', '<span><kbd>ESC</kbd> Weiter</span><span><kbd>F1</kbd> Hilfe</span><span><kbd>H</kbd> Handy</span><span>Karte: Klick springt hin, Mausrad zoomt, Ziehen verschiebt</span>'));
+  box.append(el('footer', 'mn-foot', '<span><kbd>ESC</kbd> Weiter</span><span><kbd>F1</kbd> Hilfe</span><span><kbd>H</kbd> Handy</span><span>Karte: Klick springt hin, Mausrad zoomt, Ziehen verschiebt</span><span id="mn_version" title="Bei Rückmeldungen bitte mit angeben">Version ' + esc(VERSION_TEXT) + '</span>'));
   // Quellenangabe (#276): Karte © OpenStreetMap (ODbL) und Credits unten im Hilfe-Reiter (die Fußzeile fehlt auf kleinen Schirmen)
   const hilfe = opts.querySelector('.pane[data-tab=hilfe]');
   if (hilfe && !hilfe.querySelector('a[href="credits.html"]')) {
     const q = el('p', null, 'Karte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:inherit">OpenStreetMap-Mitwirkende</a> (ODbL) · <a href="credits.html" target="_blank" rel="noopener" style="color:inherit">Credits &amp; Quellen</a>');
     q.style.cssText = 'font-size:13px;line-height:1.6;margin:12px 0 0;opacity:.75'; hilfe.append(q);
   }
+  // Versionsnummer (#275): auch unten in der Hilfe, weil die Fußzeile auf kleinen Schirmen fehlt
+  if (hilfe) { const v = el('p', 'mn-version', 'Version ' + esc(VERSION_TEXT)); v.style.cssText = 'font-size:12px;margin:6px 0 0;opacity:.6'; hilfe.append(v); }
 
   // Hervorhebung: Hauptpunkt nach sichtbarer Seite, Reiterzeile nur unter Einstellungen
   function sync() {

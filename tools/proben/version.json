@@ -1,0 +1,18 @@
+[
+ {
+  "n": "ver_1_menue",
+  "x": -138,
+  "z": 372,
+  "hour": 13,
+  "wait": 8000,
+  "js": "(async () => { const G = window.G, w = ms => new Promise(r => setTimeout(r, ms)), V = await import(new URL('version.js', location.href).href); if (G.player.car) G.toggleCar(); G.player.wanted = 0; dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' })); await w(800); const fuss = document.getElementById('mn_version'), hilfe = document.querySelector('#menu .pane[data-tab=hilfe] .mn-version'); window.__v1 = { version: V.VERSION, text: V.VERSION_TEXT, fuss: fuss ? fuss.textContent : null, fussSichtbar: !!(fuss && fuss.offsetWidth), hilfe: hilfe ? hilfe.textContent : null, menu: document.getElementById('menu').style.display }; return JSON.stringify(window.__v1); })()",
+  "expect": "(r => !!r && /^(dev|v[0-9]{4}[.][0-9]{2}[.][0-9]{2}-[0-9a-f]{7})$/.test(r.version) && r.text.startsWith(r.version) && r.fuss === 'Version ' + r.text && r.fussSichtbar && r.hilfe === 'Version ' + r.text && r.menu === 'flex')(window.__v1)"
+ },
+ {
+  "n": "ver_2_rueckmeldung",
+  "wait": 1000,
+  "shot": false,
+  "js": "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), V = await import(new URL('version.js', location.href).href), $ = id => document.getElementById(id); if (document.getElementById('menu').style.display === 'flex') { dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' })); await w(600); } const echt = window.fetch, gesendet = []; window.fetch = async (u, o) => { if (String(u).includes('/feedback')) { gesendet.push(JSON.parse(o.body)); return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } }); } return echt(u, o); }; try { window.openFeedback(); await w(600); $('fb_title').value = 'Probe Version'; $('fb_text').value = 'mit Infos'; $('fb_info').checked = true; $('fb_send').click(); await w(800); $('fb_title').value = 'Probe Version'; $('fb_text').value = 'ohne Infos'; $('fb_info').checked = false; $('fb_send').click(); await w(800); } finally { window.fetch = echt; $('fb_info').checked = true; if ($('fb').style.display === 'flex') $('fb_close').click(); await w(300); } window.__v2 = { text: V.VERSION_TEXT, n: gesendet.length, mit: gesendet[0] ? gesendet[0].zustand.split('\\n').slice(0, 2) : null, ohne: gesendet[1] ? gesendet[1].zustand : null }; return JSON.stringify(window.__v2); })()",
+  "expect": "(r => !!r && r.n === 2 && r.mit[0] === '- Version: ' + r.text && r.ohne === '- Version: ' + r.text)(window.__v2)"
+ }
+]

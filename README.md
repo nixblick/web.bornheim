@@ -111,3 +111,33 @@ Ganz Frankfurt in Kacheln zu 500 m (Ursprung bleibt Bornheim, 50.129441 N / 8.70
 Jeder Push auf `main` baut die Seite über `.github/workflows/pages.yml` und
 veröffentlicht sie auf GitHub Pages. Auf die Seite kommen nur die Dateien, die der
 Browser braucht. Lokal testen geht mit jedem statischen Webserver.
+
+Jede Veröffentlichung bekommt eine Versionsnummer aus Commit-Datum und Commit, z. B.
+`v2026.12.10-60e5386`. Sie steht im Spiel (Pausenmenü unten und unter Hilfe, in jeder
+Rückmeldung) und als Git-Tag im Repo. Lokal zeigt das Spiel `dev`.
+
+### Zurück auf den letzten guten Stand
+
+1. Gute Version finden: die Nummer aus einer Rückmeldung, oder die letzten Veröffentlichungen
+   ansehen (neueste oben):
+
+   ```
+   git fetch --tags origin
+   git tag -l "v*" --sort=-creatordate | head
+   ```
+
+2. Diesen Stand als neuen Commit auf `main` legen. Der Push veröffentlicht ihn wie jeden anderen
+   Stand, die Geschichte bleibt erhalten (`v2026.12.09-abc1234` durch die gewählte Nummer ersetzen):
+
+   ```
+   git switch main && git pull --ff-only && git read-tree -u --reset v2026.12.09-abc1234 && git commit -m "Zurück auf v2026.12.09-abc1234" && git push
+   ```
+
+   Die Commit-Nachricht darf kein `[skip ci]` enthalten, sonst wird nichts veröffentlicht.
+   Spielstände der Spieler liegen im Browser und bleiben, wo sie sind. Die ältere Version liest
+   davon, was sie kennt. Was erst die neuere Version eingeführt hat, kann verloren gehen, sobald
+   die ältere Version speichert.
+   Spielstand-Formate und ihre Umrechnung: #274.
+
+3. Den Fehler danach in Ruhe auf einem Zweig beheben. Der nächste Merge auf `main` bringt den
+   neuen Stand zurück.

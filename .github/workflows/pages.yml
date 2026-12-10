@@ -19,6 +19,8 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}   # für den Job „tag“ (#275)
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -32,6 +34,14 @@ jobs:
       - name: Typprüfung (unbekannte Eigenschaften am Kontext X und an Kachel-Daten, #119)
         # jsconfig.json + types.d.ts; noch nicht geprüft: game.js, feedback.js, sw.js, touch.js (Liste im Ticket #119)
         run: npx -y -p typescript@5 tsc -p jsconfig.json
+      - name: Versionsnummer (#275)
+        # v<Datum des Commits, deutsche Zeit>-<Commit kurz>, z. B. v2026.12.10-60e5386: hängt nur am Commit, nicht an der Uhrzeit
+        # des Laufs. Dieselbe Nummer steht im Spiel (version.js, Menü und Rückmeldung) und als Git-Tag (Job „tag“ unten).
+        id: version
+        run: |
+          VER="v$(TZ=Europe/Berlin git log -1 --format=%cd --date=format-local:%Y.%m.%d)-${GITHUB_SHA::7}"
+          [[ "$VER" =~ ^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}-[0-9a-f]{7}$ ]] || { echo "Versionsnummer unbrauchbar: $VER"; exit 1; }
+          echo "version=$VER" >> "$GITHUB_OUTPUT"; echo "VER=$VER" >> "$GITHUB_ENV"; echo "Version $VER"
       - name: Spieldateien zusammenstellen
         run: |
           mkdir _site
@@ -41,6 +51,8 @@ jobs:
           mkdir -p _site/audio/podcast && cp audio/podcast/*.mp3 _site/audio/podcast/ 2>/dev/null || true   # Podcast-Folgen, sw.js cacht sie nicht
           cp *.js _site/   # alle Spielmodule im Wurzelverzeichnis (tools/ bleibt draußen); eine feste Liste hat story3.js vergessen und die Seite hing bei „Lade Stadt“
           V="${GITHUB_SHA::7}"
+          sed -i "s/^export const VERSION = 'dev';/export const VERSION = '$VER';/" _site/version.js   # #275: Versionsnummer ins Spiel
+          grep -qF "export const VERSION = '$VER';" _site/version.js || { echo "Versionsnummer in version.js nicht eingesetzt"; exit 1; }
           sed -i "s/game.js?v=[0-9a-z]*/game.js?v=$V/" _site/play.html
           [ "$(grep -c "game.js?v=$V" _site/play.html)" = 2 ] && grep -q -- "-->" _site/play.html || { echo "game.js-Version in play.html nicht sauber ersetzt"; exit 1; }
           sed -i -E "s/from '\.\/([a-z0-9_-]+\.js)'/from '.\/\1?v=$V'/g" _site/*.js
@@ -95,3 +107,22 @@ jobs:
         with:
           name: rundgang
           path: rg/*.png
+
+  # Git-Tag je Veröffentlichung (#275): jeder ausgerollte Stand heißt wie die Versionsnummer im Spiel, z. B. v2026.12.10-60e5386.
+  # Zurück auf einen früheren Stand ist damit ein Befehl (README, „Zurück auf den letzten guten Stand“). Nur dieser Job darf
+  # schreiben (contents: write, sonst nichts); er braucht keinen Checkout, der Tag entsteht über die GitHub-API.
+  tag:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Tag setzen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ needs.deploy.outputs.version }}
+        run: |
+          [[ "$VER" =~ ^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}-[0-9a-f]{7}$ ]] || { echo "::error::Versionsnummer unbrauchbar: $VER"; exit 1; }
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VER" > /dev/null 2>&1; then echo "Tag $VER gibt es schon (derselbe Commit noch einmal ausgerollt)"; exit 0; fi
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$VER" -f sha="$GITHUB_SHA" > /dev/null
+          echo "Tag $VER -> $GITHUB_SHA"; echo "### Veröffentlicht als \`$VER\`" >> "$GITHUB_STEP_SUMMARY"
