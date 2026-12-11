@@ -15,7 +15,7 @@
   "n": "quer_stick",
   "wait": 500,
   "shot": false,
-  "js": "(async () => { const G = window.G, c = G.renderer.domElement, w = ms => new Promise(q => setTimeout(q, ms)); const tip = (typ, x, y, ziel) => { const t = new Touch({ identifier: 7, target: ziel, clientX: x, clientY: y }); ziel.dispatchEvent(new TouchEvent(typ, { bubbles: true, cancelable: true, touches: typ === 'touchend' ? [] : [t], changedTouches: [t] })); }; const z0 = G.player.pos.clone(); tip('touchstart', 150, 300, c); tip('touchmove', 150, 230, c); const vor = !!G.keys.KeyW; await w(2500); const weg = +G.player.pos.distanceTo(z0).toFixed(2); tip('touchend', 150, 230, c); const y0 = G.camYaw.v; tip('touchstart', 600, 150, c); tip('touchmove', 520, 150, c); tip('touchend', 520, 150, c); window.__m2 = { vor, weg, nach: !!G.keys.KeyW, dreh: +(G.camYaw.v - y0).toFixed(3) }; return JSON.stringify(window.__m2); })()",
+  "js": "(async () => { const G = window.G, c = G.renderer.domElement, w = ms => new Promise(q => setTimeout(q, ms)); const tip = (typ, x, y, ziel) => { const t = new Touch({ identifier: 7, target: ziel, clientX: x, clientY: y }); ziel.dispatchEvent(new TouchEvent(typ, { bubbles: true, cancelable: true, touches: typ === 'touchend' ? [] : [t], changedTouches: [t] })); }; const z0 = G.player.pos.clone(); tip('touchstart', 150, 300, c); tip('touchmove', 150, 230, c); const vor = !!G.keys.KeyW; /* #272: laufen, bis sich die Figur bewegt hat, statt fest 2,5 s */ await warteBis(() => G.player.pos.distanceTo(z0) > 0.6, 20000); const weg = +G.player.pos.distanceTo(z0).toFixed(2); tip('touchend', 150, 230, c); const y0 = G.camYaw.v; tip('touchstart', 600, 150, c); tip('touchmove', 520, 150, c); tip('touchend', 520, 150, c); window.__m2 = { vor, weg, nach: !!G.keys.KeyW, dreh: +(G.camYaw.v - y0).toFixed(3) }; return JSON.stringify(window.__m2); })()",
   "expect": "window.__m2.vor && !window.__m2.nach && window.__m2.weg > 0.3 && Math.abs(window.__m2.dreh) > 0.1"
  },
  {
@@ -53,7 +53,7 @@
   "n": "hoch_stick",
   "wait": 500,
   "shot": false,
-  "js": "(async () => { const G = window.G, c = G.renderer.domElement, w = ms => new Promise(q => setTimeout(q, ms)); const tip = (typ, x, y, ziel) => { const t = new Touch({ identifier: 7, target: ziel, clientX: x, clientY: y }); ziel.dispatchEvent(new TouchEvent(typ, { bubbles: true, cancelable: true, touches: typ === 'touchend' ? [] : [t], changedTouches: [t] })); }; const z0 = G.player.pos.clone(); tip('touchstart', 120, 650, c); tip('touchmove', 120, 590, c); await w(2500); const weg = +G.player.pos.distanceTo(z0).toFixed(2); tip('touchend', 120, 590, c); window.__m6 = { weg, nach: !!G.keys.KeyW }; return JSON.stringify(window.__m6); })()",
+  "js": "(async () => { const G = window.G, c = G.renderer.domElement, w = ms => new Promise(q => setTimeout(q, ms)); const tip = (typ, x, y, ziel) => { const t = new Touch({ identifier: 7, target: ziel, clientX: x, clientY: y }); ziel.dispatchEvent(new TouchEvent(typ, { bubbles: true, cancelable: true, touches: typ === 'touchend' ? [] : [t], changedTouches: [t] })); }; const z0 = G.player.pos.clone(); tip('touchstart', 120, 650, c); tip('touchmove', 120, 590, c); await warteBis(() => G.player.pos.distanceTo(z0) > 0.6, 20000); const weg = +G.player.pos.distanceTo(z0).toFixed(2); tip('touchend', 120, 590, c); window.__m6 = { weg, nach: !!G.keys.KeyW }; return JSON.stringify(window.__m6); })()",
   "expect": "window.__m6.weg > 0.3 && !window.__m6.nach"
  },
  {

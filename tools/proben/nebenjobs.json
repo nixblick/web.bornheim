@@ -23,13 +23,13 @@
  {
   "n": "kurier_start",
   "wait": 2500,
-  "js": "(async () => { const G = window.G, N = G.NEBENJOBS; window.__geld0 = G.player.money || 0; window.__fit0 = G.PROGRESS.P.fit || 0; window.__sch0 = N.stats.schichten; const ok = N.start('kurier'); await new Promise(r => setTimeout(r, 300)); const v = N.job && N.job.veh; if (v) { G.player.pos.set(v.position.x + 1, v.position.y, v.position.z); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE' })); } return JSON.stringify({ ok, rad: !!(G.player.car && G.player.car.userData.bike), pts: N.job && N.job.auftrag && N.job.auftrag.pts.length }); })()",
+  "js": "(async () => { const G = window.G, N = G.NEBENJOBS; window.__geld0 = G.player.money || 0; window.__fit0 = G.PROGRESS.P.fit || 0; window.__sch0 = N.stats.schichten; const ok = N.start('kurier'); await warteBis(() => N.job && N.job.veh, 10000); const v = N.job && N.job.veh; if (v) { G.player.pos.set(v.position.x + 1, v.position.y, v.position.z); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE' })); } return JSON.stringify({ ok, rad: !!(G.player.car && G.player.car.userData.bike), pts: N.job && N.job.auftrag && N.job.auftrag.pts.length }); })()",
   "expect": "!!window.G.NEBENJOBS.job && window.G.NEBENJOBS.job.id === 'kurier' && !!window.G.player.car && window.G.player.car.userData.bike && window.G.NEBENJOBS.weg.beam.visible"
  },
  {
   "n": "kurier_auftrag",
   "wait": 2500,
-  "js": "(async () => { const G = window.G, N = G.NEBENJOBS, A = N.job.auftrag; for (const p of A.pts.slice()) { const c = G.player.car; const i0 = (N.job && N.job.auftrag) ? N.job.auftrag.i : -1, d0 = N.job ? N.job.done : -1; for (let k = 0; k < 40; k++) { c.position.set(p[0], G.TH(p[0], p[1]), p[1]); await new Promise(r => setTimeout(r, 400)); if (!N.job || N.job.done !== d0 || (N.job.auftrag && N.job.auftrag.i !== i0)) break; } } return JSON.stringify({ geld: G.player.money - window.__geld0, fit: (G.PROGRESS.P.fit || 0) - window.__fit0, done: N.job ? N.job.done : -1 }); })()",
+  "js": "(async () => { const G = window.G, N = G.NEBENJOBS, A = N.job.auftrag; const ende = performance.now() + 55000; for (const p of A.pts.slice()) { const c = G.player.car; const i0 = (N.job && N.job.auftrag) ? N.job.auftrag.i : -1, d0 = N.job ? N.job.done : -1; /* #272: hinstellen, bis der Punkt zählt; die Spielschleife wartet am neuen Ort erst auf die Kachel */ await warteBis(() => { if (!N.job || N.job.done !== d0 || (N.job.auftrag && N.job.auftrag.i !== i0)) return true; c.position.set(p[0], G.TH(p[0], p[1]), p[1]); return false; }, Math.max(0, ende - performance.now()), 400); } return JSON.stringify({ geld: G.player.money - window.__geld0, fit: (G.PROGRESS.P.fit || 0) - window.__fit0, done: N.job ? N.job.done : -1 }); })()",
   "expect": "window.G.player.money - window.__geld0 >= 35 && (window.G.PROGRESS.P.fit || 0) > window.__fit0"
  },
  {
@@ -44,13 +44,13 @@
   "x": -138,
   "z": 372,
   "wait": 2500,
-  "js": "(async () => { const G = window.G, N = G.NEBENJOBS; window.__geld0 = G.player.money || 0; const ok = N.start('rettung'); await new Promise(r => setTimeout(r, 300)); const v = N.job && N.job.veh; if (v) { G.player.pos.set(v.position.x + 1, v.position.y, v.position.z); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE' })); } return JSON.stringify({ ok, rtw: !!(G.player.car && G.player.car.userData.ambulance) }); })()",
+  "js": "(async () => { const G = window.G, N = G.NEBENJOBS; window.__geld0 = G.player.money || 0; const ok = N.start('rettung'); await warteBis(() => N.job && N.job.veh, 10000); const v = N.job && N.job.veh; if (v) { G.player.pos.set(v.position.x + 1, v.position.y, v.position.z); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE' })); } return JSON.stringify({ ok, rtw: !!(G.player.car && G.player.car.userData.ambulance) }); })()",
   "expect": "!!window.G.NEBENJOBS.job && window.G.NEBENJOBS.job.id === 'rettung' && !!window.G.player.car && window.G.player.car.userData.ambulance"
  },
  {
   "n": "rettung_auftrag",
   "wait": 2500,
-  "js": "(async () => { const G = window.G, N = G.NEBENJOBS, A = N.job.auftrag; for (const p of A.pts.slice()) { const c = G.player.car; const i0 = (N.job && N.job.auftrag) ? N.job.auftrag.i : -1, d0 = N.job ? N.job.done : -1; for (let k = 0; k < 40; k++) { c.position.set(p[0], G.TH(p[0], p[1]), p[1]); await new Promise(r => setTimeout(r, 400)); if (!N.job || N.job.done !== d0 || (N.job.auftrag && N.job.auftrag.i !== i0)) break; } } return JSON.stringify({ geld: G.player.money - window.__geld0, done: N.job ? N.job.done : -1 }); })()",
+  "js": "(async () => { const G = window.G, N = G.NEBENJOBS, A = N.job.auftrag; const ende = performance.now() + 55000; for (const p of A.pts.slice()) { const c = G.player.car; const i0 = (N.job && N.job.auftrag) ? N.job.auftrag.i : -1, d0 = N.job ? N.job.done : -1; /* #272: hinstellen, bis der Punkt zählt; die Spielschleife wartet am neuen Ort erst auf die Kachel */ await warteBis(() => { if (!N.job || N.job.done !== d0 || (N.job.auftrag && N.job.auftrag.i !== i0)) return true; c.position.set(p[0], G.TH(p[0], p[1]), p[1]); return false; }, Math.max(0, ende - performance.now()), 400); } return JSON.stringify({ geld: G.player.money - window.__geld0, done: N.job ? N.job.done : -1 }); })()",
   "expect": "window.G.player.money - window.__geld0 >= 120"
  },
  {
@@ -65,13 +65,13 @@
   "x": -138,
   "z": 372,
   "wait": 2500,
-  "js": "(async () => { const G = window.G, N = G.NEBENJOBS; window.__geld0 = G.player.money || 0; const ok = N.start('muell'); await new Promise(r => setTimeout(r, 300)); const v = N.job && N.job.veh; if (v) { G.player.pos.set(v.position.x + 1, v.position.y, v.position.z); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE' })); } return JSON.stringify({ ok, auto: !!G.player.car, tonnen: N.job && N.job.auftrag && N.job.auftrag.pts.length }); })()",
+  "js": "(async () => { const G = window.G, N = G.NEBENJOBS; window.__geld0 = G.player.money || 0; const ok = N.start('muell'); await warteBis(() => N.job && N.job.veh, 10000); const v = N.job && N.job.veh; if (v) { G.player.pos.set(v.position.x + 1, v.position.y, v.position.z); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE' })); } return JSON.stringify({ ok, auto: !!G.player.car, tonnen: N.job && N.job.auftrag && N.job.auftrag.pts.length }); })()",
   "expect": "!!window.G.NEBENJOBS.job && window.G.NEBENJOBS.job.id === 'muell' && !!window.G.player.car"
  },
  {
   "n": "muell_route",
   "wait": 2500,
-  "js": "(async () => { const G = window.G, N = G.NEBENJOBS, A = N.job.auftrag; for (const p of A.pts.slice()) { const c = G.player.car; c.userData.speed = 0; const i0 = (N.job && N.job.auftrag) ? N.job.auftrag.i : -1, d0 = N.job ? N.job.done : -1; for (let k = 0; k < 40; k++) { c.position.set(p[0], G.TH(p[0], p[1]), p[1]); await new Promise(r => setTimeout(r, 400)); if (!N.job || N.job.done !== d0 || (N.job.auftrag && N.job.auftrag.i !== i0)) break; } } return JSON.stringify({ geld: G.player.money - window.__geld0, job: !!N.job }); })()",
+  "js": "(async () => { const G = window.G, N = G.NEBENJOBS, A = N.job.auftrag; const ende = performance.now() + 55000; for (const p of A.pts.slice()) { const c = G.player.car; c.userData.speed = 0; const i0 = (N.job && N.job.auftrag) ? N.job.auftrag.i : -1, d0 = N.job ? N.job.done : -1; /* #272: hinstellen, bis der Punkt zählt; die Spielschleife wartet am neuen Ort erst auf die Kachel */ await warteBis(() => { if (!N.job || N.job.done !== d0 || (N.job.auftrag && N.job.auftrag.i !== i0)) return true; c.position.set(p[0], G.TH(p[0], p[1]), p[1]); return false; }, Math.max(0, ende - performance.now()), 400); } return JSON.stringify({ geld: G.player.money - window.__geld0, job: !!N.job }); })()",
   "expect": "window.G.player.money - window.__geld0 >= 90 && !window.G.NEBENJOBS.job && window.G.NEBENJOBS.stats.schichten === window.__sch0 + 3"
  }
 ]

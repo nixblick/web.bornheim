@@ -5,21 +5,21 @@
   "z": 372,
   "wait": 3000,
   "shot": false,
-  "js": "(async () => { const G = window.G, W = G.WPN, P = G.player, w = ms => new Promise(q => setTimeout(q, ms)); G.opts.ammo = false; if (G.creative.on) G.toggleCreative(); if (P.car) G.toggleCar(); P.aimHold = false; W.give('pistol', 48); W.select('pistol', true); await w(700); G.camPitch.v = 0.2; const p0 = G.camPitch.v; let p1 = p0; for (let i = 0; i < 150 && W.inv.pistol.mag === 12; i++) { G.camPitch.v = 0.2; W.press(true); W.press(false); p1 = G.camPitch.v; if (W.inv.pistol.mag === 12) await w(100); } let p2 = p1; for (let i = 0; i < 150 && !(p2 > p1 + 0.004); i++) { await w(100); p2 = G.camPitch.v; } P.wanted = 0; window.__wg1 = { p0, p1: +p1.toFixed(4), p2: +p2.toFixed(4), mag: W.inv.pistol.mag }; return JSON.stringify(window.__wg1); })()",
+  "js": "(async () => { const G = window.G, W = G.WPN, P = G.player, w = ms => new Promise(q => setTimeout(q, ms)); G.opts.ammo = false; if (G.creative.on) G.toggleCreative(); if (P.car) G.toggleCar(); P.aimHold = false; W.give('pistol', 48); W.select('pistol', true); await warteBilder(2); G.camPitch.v = 0.2; const p0 = G.camPitch.v; let p1 = p0; /* #272: abdrücken, bis der Schuss fällt (Wechselsperre läuft in Spielzeit), dann warten, bis die Kamera zurückkommt */ await warteBis(() => { G.camPitch.v = 0.2; W.press(true); W.press(false); p1 = G.camPitch.v; return W.inv.pistol.mag !== 12; }, 25000); let p2 = p1; await warteBis(() => (p2 = G.camPitch.v) > p1 + 0.004, 25000); P.wanted = 0; window.__wg1 = { p0, p1: +p1.toFixed(4), p2: +p2.toFixed(4), mag: W.inv.pistol.mag }; return JSON.stringify(window.__wg1); })()",
   "expect": "(() => { const r = window.__wg1; return !!r && r.mag === 11 && r.p1 < r.p0 - 0.006 && r.p2 > r.p1 + 0.004 && r.p2 <= r.p0 + 0.001; })()"
  },
  {
   "n": "nachladen_pistole",
   "wait": 300,
   "shot": false,
-  "js": "(async () => { const G = window.G, W = G.WPN, w = ms => new Promise(q => setTimeout(q, ms)); W.select('pistol', true); await w(500); const it = W.inv.pistol; it.mag = 0; it.res = 30; const t0 = performance.now(); W.reload(); const lief = W.reloading; let t1 = 0; for (let i = 0; i < 900 && !t1; i++) { await w(100); if (!W.reloading) t1 = performance.now(); } window.__wg2 = { lief, ms: Math.round(t1 - t0), mag: it.mag, res: it.res }; return JSON.stringify(window.__wg2); })()",
+  "js": "(async () => { const G = window.G, W = G.WPN, w = ms => new Promise(q => setTimeout(q, ms)); W.select('pistol', true); await warteBilder(1); const it = W.inv.pistol; it.mag = 0; it.res = 30; const t0 = performance.now(); W.reload(); const lief = W.reloading; let t1 = 0; if (await warteBis(() => !W.reloading, 55000)) t1 = performance.now(); window.__wg2 = { lief, ms: Math.round(t1 - t0), mag: it.mag, res: it.res }; return JSON.stringify(window.__wg2); })()",
   "expect": "(() => { const r = window.__wg2; return !!r && r.lief && r.ms > 1000 && r.mag === 12 && r.res === 18; })()"
  },
  {
   "n": "schrot_abbrechen",
   "wait": 300,
   "shot": false,
-  "js": "(async () => { const G = window.G, W = G.WPN, w = ms => new Promise(q => setTimeout(q, ms)); W.give('shotgun', 24); W.select('shotgun', true); await w(800); const it = W.inv.shotgun; it.mag = 0; it.res = 24; W.reload(); const t0 = performance.now(); while (it.mag < 2 && performance.now() - t0 < 30000) await w(40); const geladen = it.mag, lief = W.reloading; W.press(true); W.press(false); const nach = it.mag, laedt = W.reloading; await w(1500); G.player.wanted = 0; window.__wg3 = { geladen, lief, nach, laedt, mag2: it.mag }; return JSON.stringify(window.__wg3); })()",
+  "js": "(async () => { const G = window.G, W = G.WPN, w = ms => new Promise(q => setTimeout(q, ms)); W.give('shotgun', 24); W.select('shotgun', true); await warteBilder(2); const it = W.inv.shotgun; it.mag = 0; it.res = 24; W.reload(); /* #272: auf die zweite Patrone warten (Spielzeit) */ await warteBis(() => it.mag >= 2, 45000, 40); const geladen = it.mag, lief = W.reloading; W.press(true); W.press(false); const nach = it.mag, laedt = W.reloading; /* es darf nichts nachgeladen werden: 1,5 s und mindestens 3 Bilder Spielzeit abwarten */ await Promise.all([w(1500), warteBilder(3)]); G.player.wanted = 0; window.__wg3 = { geladen, lief, nach, laedt, mag2: it.mag }; return JSON.stringify(window.__wg3); })()",
   "expect": "(() => { const r = window.__wg3; return !!r && r.lief && r.geladen >= 2 && r.geladen < 6 && r.nach === r.geladen - 1 && !r.laedt && r.mag2 === r.nach; })()"
  },
  {
@@ -33,7 +33,7 @@
   "n": "wechsel_sperre",
   "wait": 300,
   "shot": false,
-  "js": "(async () => { const G = window.G, W = G.WPN, w = ms => new Promise(q => setTimeout(q, ms)); W.give('smg', 120); W.select('pistol', true); await w(700); W.select('smg', true); const it = W.inv.smg; it.mag = 30; W.press(true); W.press(false); const sofort = it.mag; for (let i = 0; i < 150 && it.mag === 30; i++) { await w(100); W.press(true); W.press(false); } const spaeter = it.mag; G.player.wanted = 0; window.__wg5 = { sofort, spaeter }; return JSON.stringify(window.__wg5); })()",
+  "js": "(async () => { const G = window.G, W = G.WPN, w = ms => new Promise(q => setTimeout(q, ms)); W.give('smg', 120); W.select('pistol', true); await warteBilder(2); W.select('smg', true); const it = W.inv.smg; it.mag = 30; W.press(true); W.press(false); const sofort = it.mag; await warteBis(() => { W.press(true); W.press(false); return it.mag !== 30; }, 25000); const spaeter = it.mag; G.player.wanted = 0; window.__wg5 = { sofort, spaeter }; return JSON.stringify(window.__wg5); })()",
   "expect": "(() => { const r = window.__wg5; return !!r && r.sofort === 30 && r.spaeter === 29; })()"
  },
  {
