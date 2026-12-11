@@ -18,14 +18,18 @@ on:
 permissions:
   contents: read
 
+# Sicherheit (#295): Actions auf Commit-SHA gepinnt, checkout ohne gespeichertes Token (das Repo ist öffentlich,
+# git fetch klappt auch ohne). Probennamen stammen bei PRs aus dem PR: nur ^[a-z0-9_-]+$ wird angenommen,
+# und sie gehen nur über env: in run:-Blöcke, nie als ${{ }} direkt in den Shell-Text.
 jobs:
   typen:
     # Startcheck und Typprüfung schon im PR, nicht erst beim Ausrollen (#119); gleiche Befehle wie in pages.yml
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.ref }}
+          persist-credentials: false
       - name: Startcheck (Syntaxfehler und nirgends definierte Namen, auch in game.js)
         run: |
           npm i --no-save --no-package-lock eslint@9.15.0 globals@15.12.0
@@ -39,9 +43,10 @@ jobs:
     outputs:
       proben: ${{ steps.l.outputs.proben }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.ref }}
+          persist-credentials: false
       - name: Proben aus dem Stand des Workflows (main oder --ref), Spielcode aus ref
         run: git fetch -q --depth 1 origin "$GITHUB_SHA" && git rm -rq --ignore-unmatch tools/proben && git checkout FETCH_HEAD -- tools/proben
       - id: l
@@ -49,7 +54,10 @@ jobs:
           WAHL: ${{ inputs.proben }}
         run: |
           if [ -n "$WAHL" ]; then set -- $WAHL; else set -- $(cd tools/proben && ls *.json); fi
-          printf '%s\n' "$@" | sed 's/\.json$//' | jq -R . | jq -sc . | sed 's/^/proben=/' >> "$GITHUB_OUTPUT"
+          L="$RUNNER_TEMP/proben.txt"; printf '%s\n' "$@" | sed 's/\.json$//' > "$L"
+          N="$(grep -cvE '^[a-z0-9_-]+$' "$L" || true)"
+          [ "$N" = 0 ] || echo "::warning::$N Probenname(n) verworfen: erlaubt sind nur a-z, 0-9, _ und - (#295)"
+          grep -E '^[a-z0-9_-]+$' "$L" | jq -R . | jq -sc . | sed 's/^/proben=/' >> "$GITHUB_OUTPUT"
 
   probe:
     needs: [liste, typen]
@@ -61,11 +69,14 @@ jobs:
       fail-fast: false
       matrix:
         probe: ${{ fromJson(needs.liste.outputs.proben) }}
+    env:
+      P: ${{ matrix.probe }}   # in run: nur als "$P", nie als ${{ matrix.probe }} (#295)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.ref }}
-      - uses: actions/setup-node@v4
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - name: Proben und Werkzeug aus dem Stand des Workflows (main oder --ref), Spielcode aus ref
@@ -76,7 +87,8 @@ jobs:
         # zweimal rot, gibt es eine Warnung und die Datei rot.txt im Artefakt. Der Job „befund“ sammelt die roten Proben
         # in einer Zeile. Wer mergt, liest vorher den Befund: gh run view <id> --log | grep BEFUND
         run: |
-          P="${{ matrix.probe }}"; C="$(command -v google-chrome)"
+          [[ "$P" =~ ^[a-z0-9_-]+$ ]] || { echo "::error::Ungültiger Probenname (erlaubt: a-z, 0-9, _ und -)"; exit 1; }
+          C="$(command -v google-chrome)"
           node tools/probe.mjs "tools/proben/$P.json" "out/$P" "$C" && exit 0
           echo "::notice::Probe $P: erster Lauf rot, zweiter Versuch"; rm -rf "out/$P-1"; mv "out/$P" "out/$P-1"
           node tools/probe.mjs "tools/proben/$P.json" "out/$P" "$C" && exit 0
@@ -84,17 +96,17 @@ jobs:
           echo "::warning::Probe $P war zweimal rot"; mkdir -p "out/$P"; echo "$P" > "out/$P/rot.txt"; exit 0
       - name: Stand
         if: always()
-        run: cat "out/${{ matrix.probe }}/stand.txt" || true
+        run: cat "out/$P/stand.txt" || true
       - name: Zusammenfassung ins Job-Summary
         if: always()
         run: |
-          f="out/${{ matrix.probe }}/ergebnis.json"
-          { echo "### Probe ${{ matrix.probe }}"
+          f="out/$P/ergebnis.json"
+          { echo "### Probe $P"
             if [ -f "$f" ]; then jq -r '"\(.passed) ok, \(.failed|length) rot, \(.harmlos) harmlose Meldungen gefiltert"' "$f"
               jq -r '.failed[] | "- **\(.step)**: \(.error|tostring|.[0:300]) `\(.pos|tostring)`"' "$f"
               echo '```json'; jq -c '.letzte // empty' "$f"; echo '```'
             else echo "kein ergebnis.json"; fi; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: probe-${{ matrix.probe }}
@@ -110,7 +122,7 @@ jobs:
     if: ${{ !cancelled() && needs.probe.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: probe-*
           path: art
