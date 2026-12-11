@@ -58,7 +58,7 @@ export function initWeapons(X) {
   const allowed = id => !lockMode || id === 'fists' || (lockMode === 'protest' && PROTEST.has(id));
   function lock(mode) { if (lockMode === (mode || null)) return; lockMode = mode || null; if (!allowed(cur)) select('fists', true); trigger = false; barT = 2.5; drawBar(); if (lockMode) showMsg(lockMode === 'all' ? 'WAFFEN WEGGESCHLOSSEN' : 'NUR FÄUSTE UND DEMO-ZUBEHÖR', 1800); }
   function save() { return { cur, inv: JSON.parse(JSON.stringify(inv)) }; }
-  function load(d) { if (!d || !d.inv) { reset(); return; } for (const k of Object.keys(inv)) delete inv[k]; for (const [k, v] of Object.entries(d.inv)) if (DEF[k]) inv[k] = { mag: +v.mag || 0, res: +v.res || 0 }; if (!inv.fists) give('fists'); select(inv[d.cur] ? d.cur : 'fists', true); }
+  function load(d) { if (!d || !d.inv) { reset(); return; } for (const k of Object.keys(inv)) delete inv[k]; for (const [k, v] of Object.entries(d.inv)) if (Object.prototype.hasOwnProperty.call(DEF, k) && v && typeof v === 'object') inv[k] = { mag: +v.mag || 0, res: +v.res || 0 }; if (!inv.fists) give('fists'); select(Object.prototype.hasOwnProperty.call(inv, d.cur) ? d.cur : 'fists', true); } /* eingelesene Dateien: nur echte Waffen-Schlüssel, kein Eintrag aus dem Prototyp (constructor, toString) */
   // Festnahme: Schusswaffen und Pyro weg, Fäuste und Schläger bleiben
   function confiscate() { for (const k of Object.keys(inv)) if (k !== 'fists' && k !== 'bat') delete inv[k]; select('fists', true); }
 
