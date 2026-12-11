@@ -1,0 +1,58 @@
+{
+ "_hinweis": "Spielstand im Format 1 (so, wie das Spiel ihn bis November 2026 in den Browser schrieb). Probe spielstand-update.json legt ihn in localStorage und IndexedDB ab, lädt die Seite neu (wie nach einem Update) und prüft jeden Wert. Nicht ändern: neue Formate bekommen eine eigene Datei, dieser Stand muss in jeder künftigen Version vollständig laden. pos[1] (Höhe) setzt die Probe auf das Gelände.",
+ "format": 1,
+ "localStorage": {
+  "notgta.save": {
+   "v": 1,
+   "pos": [-138, 0, 372],
+   "yaw": 1.2,
+   "hp": 73,
+   "inv": { "cur": "pistol", "inv": { "fists": { "mag": 0, "res": 0 }, "bat": { "mag": 0, "res": 0 }, "pistol": { "mag": 9, "res": 48 }, "spray": { "mag": 30, "res": 60 } } },
+   "story": "s1",
+   "money": 48250,
+   "score": 1375,
+   "wanted": 0,
+   "female": true,
+   "hour": 17.5,
+   "tag": 23,
+   "car": null,
+   "when": 1794700800000
+  },
+  "notgta.progress": {
+   "xp": 340,
+   "lvl": 6,
+   "seen": { "Bornheim": 1, "Nordend Ost": 1, "Ostend": 1, "Altstadt": 1 },
+   "st": { "drive": 12345, "walk": 6789, "time": 7200, "metro": 4, "buy": 9, "demo": 2, "film": 1, "crash": 3, "schicht": 5 },
+   "karma": 12,
+   "fit": 18,
+   "medals": [{ "id": "marathon", "n": "Frankfurter Eulen-Marathon", "ms": 14400000, "at": 1794600000000 }]
+  },
+  "notgta.story": { "state": "paused", "chap": 2, "done": [0, 1], "endings": [], "flags": { "viaDemo": false } },
+  "notgta.rep": { "rep": { "kollektiv": 25, "polizei": -10, "anwohner": 15, "investor": -20 }, "stats": { "reach": 4200, "filmed": 3 } },
+  "notgta.wohnen": {
+   "v": 2,
+   "miete": null,
+   "zuletzt": "H1",
+   "kaution": 0,
+   "schuld": 0,
+   "stufe": 0,
+   "stufeTag": 0,
+   "monatBezahlt": 5,
+   "frei": false,
+   "geraeumt": false,
+   "eigentum": [
+    { "id": "W1", "preis": 262000, "rest": 205000, "stufe": 0, "stufeTag": 0, "schuld": 0, "monatBezahlt": 5 },
+    { "id": "H1", "preis": 560000, "rest": 440000, "stufe": 0, "stufeTag": 0, "schuld": 0, "monatBezahlt": 5 }
+   ],
+   "wohnsitz": "H1",
+   "bankschuld": 0,
+   "auf": {}
+  }
+ },
+ "tagebuch": [
+  { "id": 1794000000001, "zeit": 1794000000001, "tag": 2, "uhr": 9.5, "titel": "Gekauft", "text": "1-Zimmer-Altbau · Bornheim, Wochenmarkt. Im Grundbuch stehst du, an erster Stelle die Bank.", "ort": "Berger Straße", "art": "wohnen-kauf" },
+  { "id": 1794300000002, "zeit": 1794300000002, "tag": 9, "uhr": 14.25, "titel": "Kapitel geschafft", "text": "Bornheim bleibt · Kapitel 2", "ort": "Uhrtürmchen", "art": "kapitel" },
+  { "id": 1794600000003, "zeit": 1794600000003, "tag": 17, "uhr": 11, "titel": "Marathon geschafft", "text": "Frankfurter Eulen-Marathon", "ort": "Mainkai", "art": "medaille" },
+  { "id": 1794700000004, "zeit": 1794700000004, "tag": 21, "uhr": 18, "titel": "Gekauft", "text": "Reihenhaus · Riederwald. Im Grundbuch stehst du, an erster Stelle die Bank.", "ort": "Riederwald", "art": "wohnen-kauf" }
+ ]
+}

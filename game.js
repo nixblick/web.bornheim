@@ -9,6 +9,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { initSpielstaende } from './spielstaende.js'; // zuerst: schreibt einen vorgemerkten Spielstand zurück, bevor Fortschritt und Story lesen
+import { SPIELSTAND_FORMAT, umrechnen } from './spielformat.js'; // Formatnummer des Spielstands, alte Formate umrechnen statt verwerfen (#274)
 import { initWeapons } from './weapons.js';
 import { initDemo } from './demo.js';
 import { initStory } from './story.js';
@@ -2331,12 +2332,13 @@ function saveOpts() { try { localStorage.setItem('notgta.opts', JSON.stringify(o
 let saveLock = false;
 function saveGame(quiet, bewusst) {
   if (quiet && !bewusst && saveLock) return; if (!quiet || bewusst) saveLock = false;
-  const c = player.car; const data = { v: 1, pos: POCKET ? [POCKET.anchor[0], TH(POCKET.anchor[0], POCKET.anchor[1]), POCKET.anchor[1]] : [player.pos.x, player.pos.y, player.pos.z] /* im Innenraum den Ausgang speichern, nicht den Taschenraum bei x=60000 */, yaw: camYaw.v, hp: Math.max(1, player.hp), inv: WPN.save(), story: STORY ? STORY.sid : null /* nur die Kennung: der Story-Zustand enthält Figuren und Fahrzeuge, die sich nicht speichern lassen ("Speichern fehlgeschlagen"); die Story speichert sich selbst */, money: player.money, score: player.score, wanted: player.wanted, female: player.female, hour: world.hour, tag: world.tag, car: c ? { x: c.position.x, z: c.position.z, h: c.userData.heading, col: c.userData.col ?? 0xffffff, type: c.userData.type } : null, when: Date.now() };
+  const c = player.car; const data = { v: SPIELSTAND_FORMAT, pos: POCKET ? [POCKET.anchor[0], TH(POCKET.anchor[0], POCKET.anchor[1]), POCKET.anchor[1]] : [player.pos.x, player.pos.y, player.pos.z] /* im Innenraum den Ausgang speichern, nicht den Taschenraum bei x=60000 */, yaw: camYaw.v, hp: Math.max(1, player.hp), inv: WPN.save(), story: STORY ? STORY.sid : null /* nur die Kennung: der Story-Zustand enthält Figuren und Fahrzeuge, die sich nicht speichern lassen ("Speichern fehlgeschlagen"); die Story speichert sich selbst */, money: player.money, score: player.score, wanted: player.wanted, female: player.female, hour: world.hour, tag: world.tag, car: c ? { x: c.position.x, z: c.position.z, h: c.userData.heading, col: c.userData.col ?? 0xffffff, type: c.userData.type } : null, when: Date.now() };
   try { localStorage.setItem('notgta.save', JSON.stringify(data)); showMsg(quiet ? 'AUTOMATISCH GESPEICHERT' : 'GESPEICHERT', 900, 'ok'); if (!quiet) sfx('click'); } catch (e) { console.warn('Speichern', e); showMsg('SPEICHERN FEHLGESCHLAGEN', 1500); }
 }
 function hasSave() { try { return !!localStorage.getItem('notgta.save'); } catch (e) { return false; } }
 // Spielstand prüfen und Werte absichern (importierte oder von Hand geänderte Dateien); null = unbrauchbar. Liefert eine Kopie, das Original bleibt wie es ist
 function saneSave(d) {
+  d = umrechnen(d); /* #274: Stand auf das heutige Format bringen (spielformat.js); fehlende Nummer = Format 1, neuere Formate bleiben lesbar */
   if (!d || typeof d !== 'object' || !Array.isArray(d.pos) || d.pos.length !== 3 || !d.pos.every(Number.isFinite)) return null;
   const num = (x, f) => (typeof x === 'number' || (typeof x === 'string' && x !== '')) && Number.isFinite(+x) ? +x : f;
   const s = Object.assign({}, d); s.money = num(d.money, 0); s.score = num(d.score, 0); s.wanted = clamp(num(d.wanted, 0), 0, 5); s.hour = clamp(num(d.hour, 19.5), 0, 24); s.tag = Math.max(1, Math.floor(num(d.tag, 1))); /* Stände vor dem Kalender: Tag 1 */
