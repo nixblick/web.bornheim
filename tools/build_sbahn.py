@@ -6,7 +6,7 @@ LAT0, LON0, R = 50.129441, 8.7096938, 6371000.0
 def xy(lat, lon): return [round(math.radians(lon - LON0) * R * math.cos(math.radians(LAT0)), 1), round(-math.radians(lat - LAT0) * R, 1)]
 PFX = r"^(Frankfurt am Main|Frankfurt \(Main\)|Frankfurt)[ -]+"
 ALIAS = {"süd": "südbahnhof", "hauptbahnhof tief": "hauptbahnhof", "frankfurt hauptbahnhof": "hauptbahnhof"}
-def clean(s): return re.sub(PFX, "", (s or "").strip())
+def clean(s): return re.sub(PFX, "", re.sub(r'[<>"]', "", s or "").strip())  # Namen landen im Spiel teils in HTML
 def norm(s): k = re.sub(r"\s*\(.*?\)", "", clean(s)).strip().lower(); return ALIAS.get(k, k)
 IDX = json.load(open("data/tiles/index.json")); TS = IDX["ts"]; TILES = set(IDX["tiles"].keys())
 inworld = lambda p: f"{math.floor(p[0] / TS)}_{math.floor(p[1] / TS)}" in TILES
