@@ -1,6 +1,7 @@
 // Feedback: „Senden“ schickt Beschreibung, Spielzustand und optional ein Bildschirmfoto an unseren Dienst
 // (relay.geolage.de/bornheim, legt das GitHub-Issue an; kein Konto, keine Mail, kein Token im Client).
 // Geht das nicht (Netz, 429, Fehler), bleiben GitHub-Link, Teilen und E-Mail als Ausweich. Nichts geht ohne Klick raus.
+import { VERSION_TEXT } from './version.js'; // Versionsnummer im Bericht (#275): welcher Stand lief beim Spieler
 const REPO = 'https://github.com/nixblick/web.bornheim';
 const ENDPOINT = 'https://relay.geolage.de/bornheim/feedback';
 const MAX_BILD = 1400 * 1024; // Dienst nimmt bis 1,5 MB JPEG (dekodiert), etwas Luft
@@ -67,6 +68,7 @@ setInterval(() => { try {
 } catch (e) { /* Diagnose darf das Spiel nie stören */ } }, 1000);
 function info() {
   const G = window.G; const lines = [];
+  lines.push('- Version: ' + VERSION_TEXT);
   lines.push('- Seite: ' + location.href.split('?')[0]);
   lines.push('- Browser: ' + navigator.userAgent);
   try { if (G) { const gl = G.renderer.getContext(); const ext = gl.getExtension('WEBGL_debug_renderer_info'); lines.push('- Grafik: ' + (ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '?') + ', Stufe ' + G.opts.quality + ', ' + innerWidth + 'x' + innerHeight); } } catch (e) {}
@@ -79,7 +81,7 @@ function info() {
 }
 function compose() {
   const kind = $('fb_kind').value, title = ($('fb_title').value.trim() || (kind === 'Fehler' ? 'Fehler im Spiel' : 'Idee'));
-  const body = ($('fb_text').value.trim() || '(keine Beschreibung)') + ($('fb_info').checked ? '\n\n---\n' + info() : '');
+  const body = ($('fb_text').value.trim() || '(keine Beschreibung)') + ($('fb_info').checked ? '\n\n---\n' + info() : '\n\n---\n- Version: ' + VERSION_TEXT); /* die Version geht immer mit, sie verrät nichts über den Spieler */
   return { title: `[${kind}] ${title}`, body: body.slice(0, 5500), kind };
 }
 let wasLocked = false, shotBlob = null, shotCanvas = null;
@@ -130,7 +132,7 @@ $('fb_send').onclick = async ev => {
   delete el.dataset.gesendet;
   const kind = $('fb_kind').value;
   const payload = { kind: 'feedback', typ: kind === 'Fehler' ? 'bug' : 'idee', titel: ($('fb_title').value.trim() || (kind === 'Fehler' ? 'Fehler im Spiel' : 'Idee')).slice(0, 120),
-    text: ($('fb_text').value.trim() || '(keine Beschreibung)').slice(0, 5000), zustand: $('fb_info').checked ? info().slice(0, 4000) : '' };
+    text: ($('fb_text').value.trim() || '(keine Beschreibung)').slice(0, 5000), zustand: $('fb_info').checked ? info().slice(0, 4000) : '- Version: ' + VERSION_TEXT };
   const bild = shotDataUrl(); if (bild) payload.bild = bild;
   b.disabled = true; $('fb_hint').textContent = 'Wird gesendet …';
   let res, data = null;
