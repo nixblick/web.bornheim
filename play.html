@@ -81,7 +81,7 @@ if (!window.requestIdleCallback) { window.requestIdleCallback = function (f) { r
   #menu .sidehead{margin:16px 0 4px;font-size:11px;letter-spacing:2px;color:#8a93a8;text-transform:uppercase}
   #menu .sidetabs button{text-align:left;background:#202533}#menu .sidetabs button.on{background:#ffd84a;color:#111}
   #menu .tabs button{font-size:15px!important;padding:9px 16px!important}
-  #menu .quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}#menu .quick .qc{background:#202533;border-radius:10px;padding:10px 14px}#menu .quick .qc label{margin:0}#menu .quick .qh{grid-column:1/-1;font-size:11px;letter-spacing:2px;color:#8a93a8;text-transform:uppercase;margin-top:6px}
+  #menu .quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}#menu .quick .qc{background:#202533;border-radius:10px;padding:10px 14px}#menu .quick .qc label{margin:0}#menu .quick input[type=range]{width:100px}#menu .quick select{min-width:0;max-width:150px}#menu .quick .qc output{display:inline-block;min-width:42px;text-align:right}#menu .quick .qh{grid-column:1/-1;font-size:11px;letter-spacing:2px;color:#8a93a8;text-transform:uppercase;margin-top:6px}
   #menu .pmbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:8px}#menu .pmbar label{margin:0;gap:6px}#menu #pm_q{background:#2a3040;color:#eee;border:0;border-radius:6px;padding:6px 10px;width:220px}#menu .pmhint{font-size:12px;color:#8a93a8}
   #menu .pmlines summary{cursor:pointer;font-size:13px}#menu #pm_lines{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-width:640px}#menu #pm_lines label{margin:0;font-size:12px;gap:4px;padding:2px 8px;border-radius:12px;background:#202533}
   #menu #pmap{width:100%;height:calc(min(900px,94vh) - 150px);border-radius:10px;background:#111;cursor:crosshair;display:block;touch-action:none}
@@ -120,7 +120,7 @@ if (!window.requestIdleCallback) { window.requestIdleCallback = function (f) { r
   #wbar div{width:64px;height:58px;border:2px solid #444;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;font-size:9px;color:#ccc;text-align:center;line-height:1.1}
   #wbar div i{font-style:normal;font-size:20px;margin-bottom:3px}#wbar div small{position:absolute;left:4px;top:2px;color:#888}#wbar div.sel{border-color:#ffd84a;background:#2a2a1e;color:#fff}#wbar div.off{opacity:.25}
   #hotbar .slot i{font-style:normal;font-size:20px;background:none!important;width:auto;height:auto}#hotbar .slot.sp{border-color:#5a3d7a}#hotbar .slot.sp.sel{border-color:#c86bff;background:#2a1e33}#hotbar .slot{width:52px;height:56px}#hotbar{pointer-events:auto;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 32px);width:max-content;box-sizing:border-box}#hotbar .slot{cursor:pointer}#hotbar .slot b{color:#ffd84a;font-weight:700}
-  #obj{position:absolute;left:50%;top:40px;transform:translateX(-50%);display:none;background:#000a;padding:7px 16px;border-radius:10px;font-size:15px;max-width:70vw;text-align:center;border-left:3px solid #ffd84a}#obj b{color:#ffd84a}
+  #obj{position:absolute;left:50%;top:40px;transform:translateX(-50%);display:none;background:#000a;padding:7px 16px;border-radius:10px;font-size:15px;max-width:70vw;text-align:center;border-left:3px solid #ffd84a}#obj:empty{display:none!important}#obj b{color:#ffd84a}
   #sub{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);display:none;background:#000b;padding:8px 16px;border-radius:10px;font-size:16px;max-width:64vw;text-align:center;line-height:1.4}#sub b{color:#7dff9a;margin-right:6px}
   #feed{position:absolute;right:16px;top:86px;width:300px;display:flex;flex-direction:column;gap:6px}
   #feed div{background:#0b0d12d9;border-radius:10px;padding:7px 10px;font-size:12px;line-height:1.35;transition:opacity .4s;border:1px solid #ffffff14}#feed div b{margin-right:4px}#feed div i{display:block;font-style:normal;opacity:.45;font-size:10px;margin-top:2px}
@@ -135,6 +135,9 @@ if (!window.requestIdleCallback) { window.requestIdleCallback = function (f) { r
   #menu .story .chaps{display:flex;flex-wrap:wrap;gap:4px}#menu .story .chaps button{width:auto;flex:1 1 45%;font-size:12px;padding:7px;margin:0}
   #menu .rep{display:flex;align-items:center;gap:8px;font-size:12px;margin:4px 0}#menu .rep span{width:80px}#menu .rep i{flex:1;height:7px;background:#0006;border-radius:4px;overflow:hidden;display:block}#menu .rep i b{display:block;height:100%}#menu .rep em{width:34px;text-align:right;font-style:normal;opacity:.7}
   #msg{position:absolute;left:50%;top:38%;transform:translateX(-50%);font-size:44px;font-weight:800;color:#ff5b5b;text-shadow:0 3px 10px #000;display:none}
+  /* Karte (#card), Meldung (#msg) und Banner (#zoneban) teilen sich die Bildmitte: nie übereinander */
+  body:has(#zoneban[style*="opacity: 1"]) #msg{top:42%!important}body:has(#card[style*="block"]) #msg{top:64%!important}body:has(#card[style*="block"]) #zoneban{top:9%!important}body:has(#card[style*="block"]):has(#zoneban[style*="opacity: 1"]) #obj{visibility:hidden}
+  @media (max-height:520px){body:has(#card[style*="block"]) #zoneban{visibility:hidden}}
 </style>
 <!-- Ohne integrity (SRI): static.nixblick.de sendet kein Access-Control-Allow-Origin, mit crossorigin sperrt der Browser das Skript (#295) -->
 <script async src="https://static.nixblick.de/analytics/tracker.js?v=3" data-site="nixblick.github.io"></script>
