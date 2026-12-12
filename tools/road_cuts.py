@@ -6,7 +6,8 @@ Erkannt wird ein Höcker nur, wenn eine Autostraße auf BEIDEN Seiten steiler al
 Höhe zurückkommt. Das Gelände wird unter Fahrbahn und Gehweg auf die Gerade zwischen den beiden Fußpunkten abgesenkt,
 nie angehoben. Uferwege, Treppen, Fußgängerzonen, Rampen und Tunnelgruben bleiben, wie sie sind.
 Danach hebt railbridges.lift_rails die Gleise über dem Einschnitt an; bleibt ein Gleis im Einschnitt oder
-sackte ein Haus, ein Brückenkopf, eine Autobahn oder eine Fußgängerzone mit ab, wird der Einschnitt verworfen.
+sackte ein Haus, ein Brückenkopf, eine Autobahn oder eine Fußgängerzone mit ab, wird der Einschnitt
+erst schmaler und zuletzt verworfen. Mehrfach aufrufbar: schon durchstochene Dämme findet es nicht mehr.
 
 Aufruf im Repo: python3 -I tools/road_cuts.py [--dry]
 """
@@ -21,6 +22,8 @@ MIN_H = 1.0      # Mindesthöhe des Höckers über der Geraden
 MAX_H = 12.0     # höher ist kein Damm, sondern eine Lücke in den Höhendaten
 CHORD = 0.08     # Steigung der neuen Fahrbahn höchstens
 G = 50
+RAND = (4.5, 2.5, 1.2)  # Streifen neben der Fahrbahn (m): sackt etwas mit ab, wird schmaler geschnitten, erst zuletzt verworfen
+DIP = 1.0        # ab dieser Tiefe bekommt ein Gleis über einem Einschnitt eine Brücke
 
 
 class Dem:
@@ -142,11 +145,11 @@ def find(lines, quer, TH, nur_unter=None):
     return sorted(found.values(), key=lambda f: -f[0])
 
 
-def cut(dem, f):
-    """Senkt das Gelände unter Fahrbahn und Gehweg auf die Gerade. Liefert die alten Werte."""
+def cut(dem, f, rand=RAND[0]):
+    """Senkt das Gelände unter Fahrbahn und Gehweg auf die Gerade. Liefert die alten Werte; rand: Streifen neben der Fahrbahn."""
     _, part, s0, h0, s1, h1 = f; undo = []
     for p, q, a, b, w in part:
-        R = w / 2 + 4.5 if w > 0 else 4.0; L = math.dist(p, q)
+        R = w / 2 + rand if w > 0 else min(4.0, 1 + rand); L = math.dist(p, q)
         for gx in range(math.ceil((min(p[0], q[0]) - R) / STEP), math.floor((max(p[0], q[0]) + R) / STEP) + 1):
             for gz in range(math.ceil((min(p[1], q[1]) - R) / STEP), math.floor((max(p[1], q[1]) + R) / STEP) + 1):
                 x, z = gx * STEP, gz * STEP; t = min(1, max(0, ((x - p[0]) * (q[0] - p[0]) + (z - p[1]) * (q[1] - p[1])) / (L * L)))
@@ -154,6 +157,16 @@ def cut(dem, f):
                 if math.hypot(x - p[0] - (q[0] - p[0]) * t, z - p[1] - (q[1] - p[1]) * t) > R or not s0 <= s <= s1: continue
                 dem.lower(gx, gz, h0 + (h1 - h0) * (s - s0) / (s1 - s0), undo)
     return undo
+
+
+class Dem2(Dem):
+    """Wegwerf-Sicht auf ein Geländemodell: merkt sich, welche Rasterpunkte ein Einschnitt senken würde, ändert nichts."""
+    def __init__(self, dem): self.d = dem; self.dirty = set()
+    def tile(self, k): return self.d.tile(k)
+    def lower(self, gx, gz, y, undo):
+        v = max(0, round((y + 50) * 100))
+        for k, n in self.slots(gx, gz):
+            if self.tile(k)[n] > v: undo.append((k, n, None))
 
 
 def rail_h(r, i, t, TH, x, z):
@@ -187,32 +200,37 @@ def main(dry):
     files = sorted(glob.glob("data/tiles/*_*.json")); tiles = {f: json.load(open(f, encoding="utf-8")) for f in files}
     get = lambda k: [r for d in tiles.values() for r in d.get(k, [])]
     roads, paths, rails = get("roads"), get("paths"), get("rails"); autos = [r for r in roads if not r.get("ped")]; before = {f: json.dumps(d.get("rails")) for f, d in tiles.items()}
-    old = Dem(); dem = Dem(); ref = {}
-    for _, r, i, t, x, z in rail_samples(rails): ref[(round(x, 1), round(z, 1))] = rail_h(r, i, t, old.TH, x, z)
-    saved = [(r, copy.deepcopy(r)) for r in rails]; verworfen = set(); fest = list(zeugen(tiles)); bruecken = [r for r in rails if r.get("k") != "subway"] + [r for r in roads if r.get("br")]
-    todo = find(autos, autos, old.TH) + find(paths, autos, old.TH, bruecken); lift_rails(rails, roads, old.TH); basis = [json.dumps(r) for r in rails]; print(len(todo), "Höcker erkannt")
+    old = Dem(); dem = Dem(); alt = {}
+    for _, r, i, t, x, z in rail_samples(rails): alt[(round(x, 1), round(z, 1))] = rail_h(r, i, t, old.TH, x, z)
+    ref = lambda x, z: alt.get((round(x, 1), round(z, 1)), old.TH(x, z))  # bisherige Gleishöhe, auch auf vorhandenen Brücken
+    saved = [(r, copy.deepcopy(r)) for r in rails]; fest = list(zeugen(tiles)); bruecken = [r for r in rails if r.get("k") != "subway"] + [r for r in roads if r.get("br")]
+    # Straßenbahnen fahren mit der Straße unter der Eisenbahn durch (Lyoner Straße) und brauchen denselben Einschnitt
+    trams = [dict(r, w=3) for r in rails if r.get("k") == "tram"]; bahn = [r for r in bruecken if r.get("k") in ("rail", "light_rail")]
+    tf = find(trams, autos, old.TH, bahn); todo = find(autos, autos, old.TH) + find(paths, autos, old.TH, bruecken) + tf
+    unten = {frozenset((p, q)) for f in tf for p, q, *_ in f[1]}; quer = roads + trams; lift_rails(rails, quer, old.TH, DIP); basis = [json.dumps(r) for r in rails]; print(len(todo), "Höcker erkannt")
     kid = lambda f: (f[1][0][:2], f[1][-1][:2])
-    for runde in range(6):
+    stufe = {}
+    for runde in range(40):
         for r, c in saved: r.clear(); r.update(copy.deepcopy(c))
-        dem = Dem(); fs = [f for f in todo if kid(f) not in verworfen]
-        for f in fs: cut(dem, f)
-        lift_rails(rails, roads, dem.TH)
+        dem = Dem(); fs = [f for f in todo if stufe.get(kid(f), 0) < len(RAND)]; wer = {}
+        for f in fs:
+            for k, n, _ in cut(Dem2(old), f, RAND[stufe.get(kid(f), 0)]): wer.setdefault((k, n), set()).add(kid(f))
+            cut(dem, f, RAND[stufe.get(kid(f), 0)])
+        lift_rails(rails, quer, dem.TH, DIP)
         for (r, c), b in zip(saved, basis):  # lift_rails ändert auch ohne Einschnitt Einzelnes: nur Neues übernehmen
             if json.dumps(r) == b: r.clear(); r.update(copy.deepcopy(c))
-        schlecht = set(); grid = {}
-        for f in fs:
-            for p, q, *_ in f[1]:
-                for c in cells(p, q, 12): grid.setdefault(c, []).append((p, q, f))
         # Vergleich mit dem alten Gelände: Gleis, Haus, Brückenkopf usw. dürfen durch den Einschnitt nicht tiefer liegen
-        sackt = [(x, z) for _, r, i, t, x, z in rail_samples(rails) if old.TH(x, z) - rail_h(r, i, t, dem.TH, x, z) >= 0.6]
+        sackt = [(x, z) for _, r, i, t, x, z in rail_samples(rails) if ref(x, z) - rail_h(r, i, t, dem.TH, x, z) >= 0.6 and frozenset((tuple(r["p"][i]), tuple(r["p"][i + 1]))) not in unten]
         sackt += [(x, z) for x, z in fest if (math.floor(x / TS), math.floor(z / TS)) in dem.dirty and old.TH(x, z) - dem.TH(x, z) >= 0.6]
-        for x, z in sackt:
-            for p, q, f in grid.get((math.floor(x / G), math.floor(z / G)), ()):
-                L = math.dist(p, q); u = min(1, max(0, ((x - p[0]) * (q[0] - p[0]) + (z - p[1]) * (q[1] - p[1])) / (L * L)))
-                if math.hypot(x - p[0] - (q[0] - p[0]) * u, z - p[1] - (q[1] - p[1]) * u) < 16: schlecht.add(kid(f))
-        print(f"Runde {runde + 1}: {len(fs)} Einschnitte, {len(schlecht)} verworfen (Gleis, Haus oder Brückenkopf würde absacken)")
+        schlecht = set()
+        for x, z in sackt:  # schuld ist nur, wer einen der vier Rasterpunkte um die Stelle abgesenkt hat
+            gx, gz = math.floor(x / STEP), math.floor(z / STEP)
+            for a in (0, 1):
+                for b in (0, 1):
+                    for sl in old.slots(gx + a, gz + b): schlecht |= wer.get(sl, set())
+        print(f"Runde {runde + 1}: {len(fs)} Einschnitte, {len(schlecht)} schmaler oder verworfen (Gleis, Haus oder Brückenkopf würde absacken)")
         if not schlecht: break
-        verworfen |= schlecht
+        for k in schlecht: stufe[k] = stufe.get(k, 0) + 1
     else: sys.exit("keine stabile Lösung")
     rd = [f for f, d in tiles.items() if json.dumps(d.get("rails")) != before[f]]
     for f in fs[:40]: p = f[1][len(f[1]) // 2][0]; print(f"  {f[0]:.1f} m bei {p[0]:.0f},{p[1]:.0f}, Länge {f[4] - f[2]:.0f} m")
