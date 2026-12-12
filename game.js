@@ -43,6 +43,7 @@ import { initMenuNeu } from './menu-neu.js';
 import { initDebugOverlay } from './debugoverlay.js';
 import { initHud } from './hud.js';
 import { initBoden } from './boden.js';
+import { initTreppen } from './treppen.js';
 const GradeShader = { uniforms: { tDiffuse: { value: null }, vig: { value: 0.32 }, wet: { value: 0 }, night: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
   fragmentShader: 'uniform sampler2D tDiffuse; uniform float vig, wet, night; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv); vec3 col=c.rgb; float l=dot(col,vec3(0.299,0.587,0.114)); col=mix(vec3(l),col,1.12-wet*0.25); col=(col-0.5)*1.06+0.5; col*=mix(vec3(1.0),vec3(0.92,0.97,1.06),wet*0.7+night*0.5); col=mix(col,col*vec3(1.04,1.0,0.94),0.6*(1.0-night)); vec2 d=vUv-0.5; col*=1.0-vig*dot(d,d)*2.2; gl_FragColor=vec4(clamp(col,0.0,1.0),c.a); }' };
 let aoPass = null, gradePass = null;
@@ -356,9 +357,10 @@ function roofHeight(b, x, z) {
 const blockCols = new Map(); const bkey = (x, z) => Math.floor(x) + ',' + Math.floor(z);
 function blockAdd(rec) { const k = bkey(rec.x, rec.z); if (!blockCols.has(k)) blockCols.set(k, []); blockCols.get(k).push(rec.y); }
 function blockRemove(rec) { const a = blockCols.get(bkey(rec.x, rec.z)); if (a) { const i = a.indexOf(rec.y); if (i >= 0) a.splice(i, 1); } }
+const TREPPEN = initTreppen({ TH, wege: (x, z) => pathGrid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) });
 // Boden unter (x,z) für jemanden auf Höhe y: Gelände, Dach oder Blockoberkante, höchstens 0.55 m über den Füßen
 function floorAt(x, z, y = 1e9) {
-  let f = TH(x, z); { const d = deckAt(x, z, y, 0.55); if (d !== null) f = Math.max(f, d); } const bi = solidAt(x, z); if (bi >= 0) { const rh = roofHeight(WORLD.buildings[bi], x, z); if (rh <= y + 0.55) f = Math.max(f, rh); }
+  let f = TH(x, z); { const d = deckAt(x, z, y, 0.55); if (d !== null) f = Math.max(f, d); const s = TREPPEN.hoehe(x, z, y); if (s !== null) f = Math.max(f, s); } const bi = solidAt(x, z); if (bi >= 0) { const rh = roofHeight(WORLD.buildings[bi], x, z); if (rh <= y + 0.55) f = Math.max(f, rh); }
   const col = blockCols.get(bkey(x, z)); if (col) for (const cy of col) { const t = cy + 0.5; if (t <= y + 0.55) f = Math.max(f, t); }
   return f;
 }
@@ -1284,20 +1286,20 @@ function deckAt(x, z, y = 1e9, reach = 1.0) { const c = deckGrid.get(Math.floor(
   for (const s of c) { const dx = s.bx - s.ax, dz = s.bz - s.az, L2 = dx * dx + dz * dz || 1; const t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / L2, 0, 1); const ex = x - s.ax - dx * t, ez = z - s.az - dz * t; if (ex * ex + ez * ez > s.w * s.w) continue;
     const h = s.ya + (s.yb - s.ya) * t; if (h <= y + reach && (best === null || h > best)) best = h; }
   return best; }
-function surfAt(x, z, y) { const t = TH(x, z); const d = deckAt(x, z, y, 1.0); return d !== null && d > t ? d : t; }
+function surfAt(x, z, y) { const s = TREPPEN.hoehe(x, z, y), t = s === null ? TH(x, z) : Math.max(s, TH(x, z)); const d = deckAt(x, z, y, 1.0); return d !== null && d > t ? d : t; }
 // Höhe eines Gleises im Abschnitt i bei Anteil t: auf Eisenbahnbrücken (#226, tools/railbridges.py) das Deck, sonst das Gelände bei (x,z)
 function railH(r, i, t, x, z) { return r.ry && (r.el[i] || r.el[i + 1]) ? Math.max(TH(x, z), r.ry[i] + (r.ry[i + 1] - r.ry[i]) * t) : TH(x, z); }
 function buildBridges() {
   const deck = [], walls = [], pil = []; const box = (arr, cx, cy, cz, sx, sy, sz, rotY) => { const g = new THREE.BoxGeometry(sx, sy, sz); g.rotateY(rotY); g.translate(cx, cy, cz); arr.push(g); };
   const quad = (arr, P) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...P[0], ...P[1], ...P[2], ...P[0], ...P[2], ...P[3]], 3)); g.computeVertexNormals(); arr.push(g); };
-  for (const r of CITY.roads.concat(CITY.rails.filter(r => r.k !== 'subway'))) { if (!r.ry) continue; const rail = r.w === undefined; const hw = deckHalf(r); let run = 0;
+  for (const r of CITY.roads.concat(CITY.rails.filter(r => r.k !== 'subway'), CITY.paths.filter(r => r.sm))) { if (!r.ry) continue; const rail = r.w === undefined && !r.sm; const hw = deckHalf(r); let run = 0;
     for (let i = 0; i < r.p.length - 1; i++) { if (!r.el[i] && !r.el[i + 1]) continue; const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1]; const ya = r.el[i] ? r.ry[i] : TH(ax, az), yb = r.el[i + 1] ? r.ry[i + 1] : TH(bx, bz);
       const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, rot = Math.atan2(dx, dz);
       const n = Math.max(1, Math.ceil(l / 4));
       for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n; const p0 = [ax + dx * t0, az + dz * t0], p1 = [ax + dx * t1, az + dz * t1]; const y0 = ya + (yb - ya) * t0, y1 = ya + (yb - ya) * t1;
         const g0 = TH(p0[0], p0[1]), g1 = TH(p1[0], p1[1]); const hi = Math.min(y0 - g0, y1 - g1); if (Math.max(y0 - g0, y1 - g1) < 0.15) continue;
         for (const sd of [1, -1]) { const ox = nx * hw * sd, oz = nz * hw * sd; const L0 = [p0[0] + ox, p0[1] + oz], L1 = [p1[0] + ox, p1[1] + oz];
-          const P = sd > 0 ? [[L0[0], y0 + 0.02, L0[1]], [L1[0], y1 + 0.02, L1[1]], [L1[0], y1 + 1.0, L1[1]], [L0[0], y0 + 1.0, L0[1]]] : [[L1[0], y1 + 0.02, L1[1]], [L0[0], y0 + 0.02, L0[1]], [L0[0], y0 + 1.0, L0[1]], [L1[0], y1 + 1.0, L1[1]]]; if (!rail) quad(walls, P); /* Gleise liegen dicht nebeneinander: keine Brüstung zwischen ihnen */
+          const P = sd > 0 ? [[L0[0], y0 + 0.02, L0[1]], [L1[0], y1 + 0.02, L1[1]], [L1[0], y1 + 1.0, L1[1]], [L0[0], y0 + 1.0, L0[1]]] : [[L1[0], y1 + 0.02, L1[1]], [L0[0], y0 + 0.02, L0[1]], [L0[0], y0 + 1.0, L0[1]], [L1[0], y1 + 1.0, L1[1]]]; if (!rail && (!r.sm || Math.max(y0 - g0, y1 - g1) > 0.6)) quad(walls, P); /* Gleise liegen dicht nebeneinander: keine Brüstung zwischen ihnen */
           const underR = onOtherRoad((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, r, 1.5);
           const b0 = hi < 3.2 && !underR ? TH(L0[0], L0[1]) - 0.3 : y0 - 1.2, b1 = hi < 3.2 && !underR ? TH(L1[0], L1[1]) - 0.3 : y1 - 1.2;
           const S = sd > 0 ? [[L0[0], b0, L0[1]], [L1[0], b1, L1[1]], [L1[0], y1 + 0.02, L1[1]], [L0[0], y0 + 0.02, L0[1]]] : [[L1[0], b1, L1[1]], [L0[0], b0, L0[1]], [L0[0], y0 + 0.02, L0[1]], [L1[0], y1 + 0.02, L1[1]]]; quad(deck, S); }
@@ -1619,11 +1621,12 @@ function* buildCity() { CITY_PART = 'c0';
   yield; CITY_PART = 'c17'; STR.ecken(CITY.roads, m => scene.add(m)); // Bordsteinecken als Bogen (ab Mittel)
   // Fußwege: Stücke, die im Gehwegband einer Straße liegen (in OSM oft als eigene Linie direkt neben der Fahrbahn), weglassen;
   // sonst liegen zwei Beläge übereinander (12.11.2026, Ticket #11: braune Streifen auf dem Gehweg)
-  yield; CITY_PART = 'c18'; const freiePfade = []; for (const pa of CITY.paths) { if (pa.ry) { freiePfade.push(pa); continue; } let run = [];
+  yield; CITY_PART = 'c18'; const freiePfade = [], treppen = []; for (const pa of CITY.paths) { if (pa.st !== undefined && TREPPEN.lauf(pa)) { treppen.push(pa); continue; } if (pa.ry) { freiePfade.push(pa); continue; } let run = [];
     for (let i = 0; i < pa.p.length - 1; i++) { const [ax, az] = pa.p[i], [bx, bz] = pa.p[i + 1]; const im = onOtherRoad((ax + bx) / 2, (az + bz) / 2, null, 2.3) && onOtherRoad(ax, az, null, 2.6) && onOtherRoad(bx, bz, null, 2.6);
       if (im) { if (run.length > 1) freiePfade.push(Object.assign({}, pa, { p: run })); run = []; } else { if (!run.length) run.push(pa.p[i]); run.push(pa.p[i + 1]); } }
     if (run.length > 1) freiePfade.push(Object.assign({}, pa, { p: run })); }
   yield; CITY_PART = 'c19'; const pathG = ribbon(freiePfade, 0.03, () => 2, quer); if (pathG) { if (!PATH_MAT) { PATH_MAT = new THREE.MeshLambertMaterial({ map: kiesTex }); /* wassergebundene Decke statt buntem Pflaster-Foto (12.11.2026) */ PATH_MAT.userData.shared = true; PATH_MAT.polygonOffset = true; PATH_MAT.polygonOffsetFactor = 1; PATH_MAT.polygonOffsetUnits = 4; /* Gehweg der Querstraße liegt am Hang bis 3 cm über der Fahrbahn: Fahrbahn gewinnt im Tiefenpuffer */ } flatMat(pathG, PATH_MAT); }
+  if (treppen.length) { yield; const n = TREPPEN.netz(treppen); for (const [v, farbe] of [[n.stufen, 0xaaa59b], [n.gelaender, 0x55575a]]) if (v.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, shLambert(farbe, THREE.DoubleSide)); m.castShadow = m.receiveShadow = true; scene.add(m); if (v === n.stufen) rayTargets.push(m); } } // treppen.js
   yield; CITY_PART = 'c20'; buildBridges();
   // U-Bahn (railway=subway) fährt in Frankfurt unter der Erde: oben nie zeichnen, auch wenn OSM den Tunnel nicht markiert (André 12.11.2026)
   const SURF_RAILS = CITY.rails.filter(r => r.k !== 'subway');
@@ -2827,7 +2830,7 @@ function nodesNear(x, z) { const out = []; const cx = Math.round(x / 2), cz = Ma
 const SIGGRID = new Map();
 const _sigOut = []; /* wiederverwendet: der Aufrufer liest das Ergebnis sofort aus und behält es nicht */ function signalsNear(x, z) { const out = _sigOut; out.length = 0; const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = SIGGRID.get(key(cx + a, cz + b)); if (l) for (let i = 0; i < l.length; i++) out.push(l[i]); } return out; }
 // Brücken/Rampen: Höhen kommen aus build_tiles.py, hier nur das Raster für deckAt
-const deckHalf = r => r.w === undefined ? 2.2 : r.w / 2 + (r.mw ? 0.8 : r.fb ? 0.3 : 2.5); /* fb: Fußgängerbrücke, schmal */ // Gleise (ohne Breite) bekommen ein schmales Deck
+const deckHalf = r => r.sm ? 1.3 /* Weg auf Stützmauern */ : r.w === undefined ? 2.2 : r.w / 2 + (r.mw ? 0.8 : r.fb ? 0.3 : 2.5); /* fb: Fußgängerbrücke, schmal */ // Gleise (ohne Breite) bekommen ein schmales Deck
 function deckAddRoad(r) {
   if (!r.ry) return;
   for (let i = 0; i < r.p.length - 1; i++) { if (!r.el[i] && !r.el[i + 1]) continue; const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1];
@@ -2887,7 +2890,7 @@ function registerTile(t) {
   for (const r of d.roads || []) { const i = WORLD.roads.length; WORLD.roads.push(r); gridAddRoad(r, i); deckAddRoad(r); nodeAdd(r); if (r.w >= 5 && !r.ped) t.rd.push(r); if (!r.mw && !r.ry) t.rp.push(r); if (!r.mw) passageAdd(r); /* Weg durch ein Haus = Durchfahrt/Arkade, auch ohne OSM-Markierung */ }
   for (let bi = nb0; bi < WORLD.buildings.length; bi++) buildingPassages(bi); /* Haus lädt nach dem Weg (Nachbarkachel) */
   for (const r of d.rails || []) { WORLD.rails.push(r); deckAddRoad(r); nodeAdd(r); pathAdd(r); }
-  for (const p of d.paths || []) pathAdd(p);
+  for (const p of d.paths || []) { pathAdd(p); if (p.sm) deckAddRoad(p); }
   for (const w of d.water || []) waterAdd(w);
   for (const s of d.signals || []) { const k = key(Math.floor(s[0] / CELL), Math.floor(s[1] / CELL)); if (!SIGGRID.has(k)) SIGGRID.set(k, []); SIGGRID.get(k).push(s); }
   for (const k of WKEYS) if (k !== 'buildings' && k !== 'roads' && k !== 'rails' && d[k]) for (const o of d[k]) WORLD[k].push(o);
@@ -2908,6 +2911,7 @@ function unregisterTile(t) {
     for (let i = 0; i < r.p.length - 1; i++) { const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1]; const pad = r.w / 2 + 4; for (let cx = Math.floor((Math.min(ax, bx) - pad) / CELL); cx <= Math.floor((Math.max(ax, bx) + pad) / CELL); cx++) for (let cz = Math.floor((Math.min(az, bz) - pad) / CELL); cz <= Math.floor((Math.max(az, bz) + pad) / CELL); cz++) gridDrop(g, key(cx, cz), e => e[0] === r); }
     deckDropRoad(r); nodeRemove(r); }
   for (const r of d.rails || []) { deckDropRoad(r); nodeRemove(r); }
+  for (const r of d.paths || []) if (r.sm) deckDropRoad(r);
   for (const r of (d.paths || []).concat(d.rails || [])) for (let i = 0; i < r.p.length - 1; i++) { const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1]; for (let cx = Math.floor((Math.min(ax, bx) - 3) / CELL); cx <= Math.floor((Math.max(ax, bx) + 3) / CELL); cx++) for (let cz = Math.floor((Math.min(az, bz) - 3) / CELL); cz <= Math.floor((Math.max(az, bz) + 3) / CELL); cz++) gridDrop(pathGrid, key(cx, cz), e => e[0] === r); }
   for (const w of d.water || []) if (w.x0 !== undefined) for (let cx = Math.floor(w.x0 / CELL); cx <= Math.floor(w.x1 / CELL); cx++) for (let cz = Math.floor(w.z0 / CELL); cz <= Math.floor(w.z1 / CELL); cz++) gridDrop(waterGrid, key(cx, cz), v => v === w);
   for (const s of d.signals || []) gridDrop(SIGGRID, key(Math.floor(s[0] / CELL), Math.floor(s[1] / CELL)), v => v === s);
