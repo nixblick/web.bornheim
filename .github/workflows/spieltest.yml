@@ -14,9 +14,16 @@ on:
         default: ''
   pull_request:
     branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**']   # reine Doku ändert am Spiel nichts
 
 permissions:
   contents: read
+
+# Neuer Push auf einen PR bricht dessen alten Lauf ab (ein voller Lauf = 63 Jobs, rund 160 Minuten; 12.12.2026).
+# Handstarts bekommen je Lauf eine eigene Gruppe und laufen weiter nebeneinander.
+concurrency:
+  group: spieltest-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 # Sicherheit (#295): Actions auf Commit-SHA gepinnt, checkout ohne gespeichertes Token (das Repo ist öffentlich,
 # git fetch klappt auch ohne). Probennamen stammen bei PRs aus dem PR: nur ^[a-z0-9_-]+$ wird angenommen,
@@ -114,7 +121,7 @@ jobs:
             out/${{ matrix.probe }}/*.jpg
             out/${{ matrix.probe }}/*.txt
             out/${{ matrix.probe }}/ergebnis.json
-          retention-days: 14
+          retention-days: 7
 
   befund:
     # Sammelt die zweimal roten Proben. Schlägt absichtlich nie fehl (keine Mail), der Befund steht im Log und im Summary.

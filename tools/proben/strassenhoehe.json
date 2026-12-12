@@ -1,0 +1,31 @@
+[
+ {
+  "n": "moerfelder",
+  "x": -2872,
+  "z": 4520,
+  "tx": -2907,
+  "tz": 4551,
+  "wait": 12000,
+  "js": "(async () => { await window.G.PERF?.settle(12000); const G = window.G, T3 = G.THREE, rc = new T3.Raycaster(), L = []; for (const t of G.TILES.values()) if (t.built && t.grp) t.grp.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.material === G.roadMat) L.push(o); }); const P = [[-2869.71, 4517.92], [-2893.86, 4539.46], [-2918.55, 4561.25], [-2926.61, 4568.92]], H = []; for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 3); for (let k = 0; k < n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; rc.set(new T3.Vector3(x, 60, z), new T3.Vector3(0, -1, 0)); const h = rc.intersectObjects(L, false); H.push(h.length ? +h[h.length - 1].point.y.toFixed(2) : null); } } const v = H.filter(h => h !== null); window.__SH = { treffer: v.length, punkte: H.length, unterschied: +(Math.max(...v) - Math.min(...v)).toFixed(2), fahrbahn: H }; return JSON.stringify(window.__SH); })()",
+  "expect": "window.__SH.treffer > 5 && window.__SH.unterschied < 1.5"
+ },
+ {
+  "n": "idsteiner",
+  "x": -4765,
+  "z": 2561,
+  "tx": -4725,
+  "tz": 2553,
+  "wait": 12000,
+  "js": "(async () => { await window.G.PERF?.settle(12000); const G = window.G, T3 = G.THREE, rc = new T3.Raycaster(), L = []; for (const t of G.TILES.values()) if (t.built && t.grp) t.grp.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.material === G.roadMat) L.push(o); }); const P = [[-4770.07, 2561.92], [-4744.94, 2557.07], [-4734.04, 2554.97], [-4714.56, 2551.68], [-4697.77, 2546.81]], H = []; for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 3); for (let k = 0; k < n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; rc.set(new T3.Vector3(x, 60, z), new T3.Vector3(0, -1, 0)); const h = rc.intersectObjects(L, false); H.push(h.length ? +h[h.length - 1].point.y.toFixed(2) : null); } } const v = H.filter(h => h !== null); window.__SH = { treffer: v.length, punkte: H.length, unterschied: +(Math.max(...v) - Math.min(...v)).toFixed(2), fahrbahn: H }; return JSON.stringify(window.__SH); })()",
+  "expect": "window.__SH.treffer > 5 && window.__SH.unterschied < 1.5"
+ },
+ {
+  "n": "moerfelder_nah",
+  "x": -2886,
+  "z": 4532.5,
+  "tx": -2907,
+  "tz": 4551,
+  "pitch": -0.05,
+  "wait": 9000
+ }
+]
