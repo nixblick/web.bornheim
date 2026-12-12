@@ -359,8 +359,9 @@ def umgebung(tiles, TH):
     return an, fahrbahn, amhaus
 
 
-def rampe(q0, H0, g, ohne, an, fahrbahn, TH):
-    """Alle Wege, die an q0 auf Höhe H0 hängen, fallen mit Gefälle g, bis das Gelände sie trägt. Liste (Weg, neue Werte) oder None."""
+def rampe(q0, H0, g, ohne, an, fahrbahn, TH, hoehen=None):
+    """Alle Wege, die an q0 auf Höhe H0 hängen, fallen mit Gefälle g, bis das Gelände sie trägt. Liste (Weg, neue Werte) oder None.
+    hoehen: bekommt die Höhe der Punkte, an denen noch eine Treppe aus ohne hängt (Treppenzug mit Absätzen)."""
     Y = {}; h = [(-H0, q0)]; wege = {}
     while h:
         y, q = heapq.heappop(h); y = -y
@@ -368,8 +369,10 @@ def rampe(q0, H0, g, ohne, an, fahrbahn, TH):
         Y[q] = y
         if y < TH(*q) + 0.05: continue
         nb = [(r, i) for r, i in an[q] if id(r) not in ohne]
-        if len(Y) > 60 or (not nb and q != q0): return None
-        if y > TH(*q) + 0.25 and (any("w" in r or r.get("ry") or "st" in r for r, _ in nb) or (len(nb) == 1 and nb[0][1] in (0, len(nb[0][0]["p"]) - 1) and q != q0)): return None  # Straße, Treppe, Brücke oder Wegende in der Luft
+        an_treppe = hoehen is not None and q != q0 and any(id(r) in ohne for r, _ in an[q])
+        if an_treppe: hoehen[q] = y
+        if len(Y) > 60 or (not nb and q != q0 and not an_treppe): return None
+        if y > TH(*q) + 0.25 and (any("w" in r or r.get("ry") or "st" in r for r, _ in nb) or (len(nb) == 1 and nb[0][1] in (0, len(nb[0][0]["p"]) - 1) and q != q0 and not an_treppe)): return None  # Straße, Treppe, Brücke oder Wegende in der Luft
         for r, i in nb:
             if "w" in r or r.get("ry") or "st" in r: continue
             wege[id(r)] = r
@@ -420,11 +423,26 @@ def flache(tiles, TH):
         def schlecht(r, u, o): pech.append((r, u, o))  # fuss: schon angehobene Punkte (Treppenzüge: erst die untere Treppe, dann die nächste)
         def unten(x): return x[1][0] if x[3] > 0 else x[1][-1]
         def oben(x): return x[1][-1] if x[3] > 0 else x[1][0]
-        while offen and runde < 8:
+        davor = collections.defaultdict(set)  # Treppe -> Treppen, deren oberes Ende höchstens 15 m Weg vor ihrem Fuß liegt
+        fuesse = collections.defaultdict(list)
+        for x in offen: fuesse[unten(x)].append(id(x[0]))
+        for x in offen:
+            st = [(oben(x), 0.0)]; seen = set()
+            while st:
+                q, c = st.pop()
+                if q in seen or c > 15: continue
+                seen.add(q)
+                for z in fuesse.get(q, ()):
+                    if z != id(x[0]): davor[z].add(id(x[0]))
+                for w, i in an[q]:
+                    if "st" in w or "w" in w: continue
+                    for j in (i - 1, i + 1):
+                        if 0 <= j < len(w["p"]): o = k2_(w["p"][j]); st.append((o, c + math.dist(q, o)))
+        while offen and runde < 12:
             runde += 1; rest = []
             for x in offen:
                 r, p, L, m, haus = x; u, o = unten(x), oben(x)
-                if runde < 7 and any(id(y) in flach and y is not r and not y.get("ry") and oben(flach[id(y)]) == u for y, _ in an[u]): rest.append(x); continue  # die Treppe darunter zuerst
+                if runde < 11 and any(z in davor[id(r)] for z in (id(y[0]) for y in offen)) and not all(id(r) in davor[z] for z in davor[id(r)]): rest.append(x); continue  # die Treppe darunter zuerst
                 hu = fuss.get(u, TH(*u)); H = hu + abs(m); nachbar = [y for y, _ in an[o] if y is not r]
                 if fuss.get(o) is not None:  # Nachbartreppe hat das obere Ende schon gelegt
                     if not 0.5 * abs(m) < fuss[o] - hu < 1.5 * abs(m): stat["passt nicht zur Nachbartreppe"] += 1; schlecht(r, u, o); continue
@@ -433,11 +451,16 @@ def flache(tiles, TH):
                     if H - TH(*o) > 0.45 and not amhaus(o, 2.5): stat["oben kein Weg"] += 1; schlecht(r, u, o); continue
                     a = []
                 else:
-                    weiter = {id(y) for y in nachbar if id(y) in flach and not y.get("ry")}  # Treppen am selben Absatz werden danach gelegt
-                    a = next((t for t in (rampe(o, H, g, {id(r)} | weiter, an, fahrbahn, TH) for g in (0.04, 0.08, 0.15)) if t is not None), None)
-                    if a is None and H - TH(*o) <= 0.25: a = []
+                    wartet = {id(y[0]) for y in offen if not y[0].get("ry")}; a = None
+                    for teil, g in ((t, g) for t in (1, 0.75, 0.5) for g in (0.04, 0.08, 0.15)):  # passt die volle Höhe nicht ins gröbere Gelände, dann weniger
+                        if teil < 1 and abs(m) * teil < 0.32: break
+                        hh = {}; H = hu + abs(m) * teil; a = rampe(o, H, g, {id(r)} | wartet, an, fahrbahn, TH, hh)
+                        if a is not None: stat["davon niedriger"] += teil < 1; break
+                    if a is None and H - TH(*o) <= 0.25: a = []; hh = {}
                     if a is None: stat["oben Straße, Platz oder Treppe"] += 1; schlecht(r, u, o); continue
-                    if weiter: fuss[o] = H
+                    if any(id(y) in wartet for y in nachbar): fuss[o] = H
+                    for q, y in hh.items():
+                        if y > TH(*q) + 0.05: fuss.setdefault(q, y)
                 c = 0.0; ry = []
                 for i, q in enumerate(p): c += math.dist(p[i - 1], q) if i else 0; t = c / L if m > 0 else 1 - c / L; ry.append(round(hu + (H - hu) * t, 2))
                 merke(r); r["ry"] = ry; r["el"] = [1] * len(p); stat["bekommen Stufen" + (" (am Haus)" if haus else "")] += 1
@@ -446,6 +469,10 @@ def flache(tiles, TH):
                     for i, q in enumerate(w["p"]):
                         if not any(y is w for y, _ in an[q[0], q[1]]): an[q[0], q[1]].append((w, i))
             offen = rest
+        for r, p, *_ in alle:  # Kante zwischen Treppe und Weg
+            for q, y in zip(p, r.get("ry", ())):
+                for w in {id(w): w for w, _ in an[q] if w is not r}.values():
+                    if any(k2_(v) == q and abs((w["ry"][i] if w.get("ry") else TH(*q)) - y) > 0.3 for i, v in enumerate(w["p"])): sperre.add(id(r))
         for r, u, o in pech:
             if u in fuss or o in fuss: sperre |= {id(y) for q in (u, o) for y, _ in an[q] if id(y) in flach}
         if len(sperre) == vorher: break
