@@ -1299,7 +1299,7 @@ function buildBridges() {
       for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n; const p0 = [ax + dx * t0, az + dz * t0], p1 = [ax + dx * t1, az + dz * t1]; const y0 = ya + (yb - ya) * t0, y1 = ya + (yb - ya) * t1;
         const g0 = TH(p0[0], p0[1]), g1 = TH(p1[0], p1[1]); const hi = Math.min(y0 - g0, y1 - g1); if (Math.max(y0 - g0, y1 - g1) < 0.15) continue;
         for (const sd of [1, -1]) { const ox = nx * hw * sd, oz = nz * hw * sd; const L0 = [p0[0] + ox, p0[1] + oz], L1 = [p1[0] + ox, p1[1] + oz];
-          const P = sd > 0 ? [[L0[0], y0 + 0.02, L0[1]], [L1[0], y1 + 0.02, L1[1]], [L1[0], y1 + 1.0, L1[1]], [L0[0], y0 + 1.0, L0[1]]] : [[L1[0], y1 + 0.02, L1[1]], [L0[0], y0 + 0.02, L0[1]], [L0[0], y0 + 1.0, L0[1]], [L1[0], y1 + 1.0, L1[1]]]; if (!rail && (!r.sm || Math.max(y0 - g0, y1 - g1) > 0.6)) quad(walls, P); /* Gleise liegen dicht nebeneinander: keine Brüstung zwischen ihnen */
+          const P = sd > 0 ? [[L0[0], y0 + 0.02, L0[1]], [L1[0], y1 + 0.02, L1[1]], [L1[0], y1 + 1.0, L1[1]], [L0[0], y0 + 1.0, L0[1]]] : [[L1[0], y1 + 0.02, L1[1]], [L0[0], y0 + 0.02, L0[1]], [L0[0], y0 + 1.0, L0[1]], [L1[0], y1 + 1.0, L1[1]]]; if (!rail && !r.sm) quad(walls, P); /* Gleise liegen dicht nebeneinander: keine Brüstung zwischen ihnen */
           const underR = onOtherRoad((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, r, 1.5);
           const b0 = hi < 3.2 && !underR ? TH(L0[0], L0[1]) - 0.3 : y0 - 1.2, b1 = hi < 3.2 && !underR ? TH(L1[0], L1[1]) - 0.3 : y1 - 1.2;
           const S = sd > 0 ? [[L0[0], b0, L0[1]], [L1[0], b1, L1[1]], [L1[0], y1 + 0.02, L1[1]], [L0[0], y0 + 0.02, L0[1]]] : [[L1[0], b1, L1[1]], [L0[0], b0, L0[1]], [L0[0], y0 + 0.02, L0[1]], [L1[0], y1 + 0.02, L1[1]]]; quad(deck, S); }
@@ -1621,7 +1621,7 @@ function* buildCity() { CITY_PART = 'c0';
   yield; CITY_PART = 'c17'; STR.ecken(CITY.roads, m => scene.add(m)); // Bordsteinecken als Bogen (ab Mittel)
   // Fußwege: Stücke, die im Gehwegband einer Straße liegen (in OSM oft als eigene Linie direkt neben der Fahrbahn), weglassen;
   // sonst liegen zwei Beläge übereinander (12.11.2026, Ticket #11: braune Streifen auf dem Gehweg)
-  yield; CITY_PART = 'c18'; const freiePfade = [], treppen = []; for (const pa of CITY.paths) { if (pa.st !== undefined && TREPPEN.lauf(pa)) { treppen.push(pa); continue; } if (pa.ry) { freiePfade.push(pa); continue; } let run = [];
+  yield; CITY_PART = 'c18'; const freiePfade = [], treppen = []; for (const pa of CITY.paths.flatMap(q => { const T = q.st !== undefined && TREPPEN.lauf(q); if (!T) return [q]; treppen.push(q); return T.rest.map(p => ({ p })); })) { if (pa.ry) { freiePfade.push(pa); continue; } let run = [];
     for (let i = 0; i < pa.p.length - 1; i++) { const [ax, az] = pa.p[i], [bx, bz] = pa.p[i + 1]; const im = onOtherRoad((ax + bx) / 2, (az + bz) / 2, null, 2.3) && onOtherRoad(ax, az, null, 2.6) && onOtherRoad(bx, bz, null, 2.6);
       if (im) { if (run.length > 1) freiePfade.push(Object.assign({}, pa, { p: run })); run = []; } else { if (!run.length) run.push(pa.p[i]); run.push(pa.p[i + 1]); } }
     if (run.length > 1) freiePfade.push(Object.assign({}, pa, { p: run })); }
@@ -1694,7 +1694,7 @@ function* buildCity() { CITY_PART = 'c0';
     for (let i = 0; i < r.p.length - 1; i++) { const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1]; const l = Math.hypot(bx - ax, bz - az) || 0.001; const dx = (bx - ax) / l, dz = (bz - az) / l; let d = acc;
       for (; d < l; d += 24) { const off = (r.w / 2 + 0.6) * side; const sx = ax + dx * d - dz * off, sz = az + dz * d + dx * off; side = -side; if (solidAt(sx, sz) < 0 && !onOtherRoad(sx, sz, r, 0.5) && deckAt(sx, sz, 1e9, 0) === null) lamps.push([sx, sz]); }
       acc = d - l; } }
-  yield; CITY_PART = 'c30'; for (const f of CITY.furniture) if (f.k === 'street_lamp' && solidAt(f.x, f.z) < 0 && !onOtherRoad(f.x, f.z, null, 0.5) && deckAt(f.x, f.z, 1e9, 0) === null) lamps.push([f.x, f.z]);
+  yield; CITY_PART = 'c30'; for (const f of CITY.furniture) if (f.k === 'street_lamp' && waterAt(f.x, f.z, TH(f.x, f.z)) === null /* Laternen auf einer Brücke ständen im Fluss */ && solidAt(f.x, f.z) < 0 && !onOtherRoad(f.x, f.z, null, 0.5) && deckAt(f.x, f.z, 1e9, 0) === null) lamps.push([f.x, f.z]);
   const lm = new THREE.InstancedMesh(lampG, shLambert(0x333333), lamps.length);
   const headG = LAMP_HEAD_G || (LAMP_HEAD_G = Object.assign(new THREE.BoxGeometry(0.5, 0.2, 0.3), { userData: { shared: true } })); const hm = new THREE.InstancedMesh(headG, shBasic(0xffe3a0), lamps.length);
   yield; CITY_PART = 'c31'; lamps.forEach(([x, z], i) => { const ty = footTH(x, z, 0.15); o.position.set(x, ty + (5 - FOOT_SINK) / 2, z); o.rotation.set(0, 0, 0); o.scale.set(1, (5 + FOOT_SINK) / 5, 1); o.updateMatrix(); lm.setMatrixAt(i, o.matrix); o.scale.setScalar(1); o.position.set(x, 5.0 + ty, z); o.updateMatrix(); hm.setMatrixAt(i, o.matrix); }); lm.computeBoundingSphere(); hm.computeBoundingSphere(); scene.add(lm, hm); lampSpots.push(...lamps);
@@ -2850,7 +2850,7 @@ function ringRuns(o) { const P = o.p.concat([o.p[0]]); if (!o.cut) return [P]; c
 // und jeder Straße, die den Rand kreuzt, eine Lücke von 3 m. Spielplätze bleiben offen (meist ohne Zaun, oft mitten im Park).
 function barrierSegs(d) {
   const out = [], ways = (d.paths || []).concat(d.roads || []), carWays = (d.roads || []).filter(r => !r.ped && !r.ry);
-  const add = (pts, k, auto) => { for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1]; const l = Math.hypot(bx - ax, bz - az); if (l < 0.5) continue;
+  const add = (pts, k, auto) => { for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1]; const l = Math.hypot(bx - ax, bz - az); if (l < 0.5) continue; if (k === 'fence' && [0.1, 0.5, 0.9].every(t => { const x = ax + (bx - ax) * t, z = az + (bz - az) * t; return waterAt(x, z, TH(x, z)) !== null; })) continue; // Brückengeländer: stände im Fluss
     // Lücken: erfundene Zäune an jedem Weg und jeder Straße (3 m); OSM-Zäune nur an Fahrbahnen, dort so breit wie die
     // Fahrbahn plus Rand (12.11.2026: 1297 von 9552 OSM-Barrieren lagen mit einem Punkt auf der Fahrbahn, z. B. Konstablerwache)
     let cuts = []; const x0 = Math.min(ax, bx) - 1, x1 = Math.max(ax, bx) + 1, z0 = Math.min(az, bz) - 1, z1 = Math.max(az, bz) + 1;

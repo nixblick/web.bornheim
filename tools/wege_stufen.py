@@ -358,12 +358,12 @@ def mauern(tiles, dem, treppe):
                 if r.get("ped") or r.get("k") == "subway" or r.get("ry"): continue
                 R = r["w"] / 2 + 1.3 if k == "roads" else 2.8
                 for a, b in zip(r["p"], r["p"][1:]):
-                    for gx in range(math.floor((min(a[0], b[0]) - R) / Z), math.floor((max(a[0], b[0]) + R) / Z) + 1):
-                        for gz in range(math.floor((min(a[1], b[1]) - R) / Z), math.floor((max(a[1], b[1]) + R) / Z) + 1): bahnen[gx, gz].append((a, b, R))
-    def bahn(x, z):
+                    for gx in range(math.floor((min(a[0], b[0]) - R - 8) / Z), math.floor((max(a[0], b[0]) + R + 8) / Z) + 1):
+                        for gz in range(math.floor((min(a[1], b[1]) - R - 8) / Z), math.floor((max(a[1], b[1]) + R + 8) / Z) + 1): bahnen[gx, gz].append((a, b, R))
+    def bahn(x, z, mehr=0):
         for a, b, R in bahnen.get((math.floor(x / Z), math.floor(z / Z)), ()):
             dx, dz = b[0] - a[0], b[1] - a[1]; t = min(1, max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz or 1)))
-            if math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < R: return True
+            if math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < R + mehr: return True
         return False
     phi = lambda e: 0.031 * e * e if e < 4.8 else 0.714 + 0.3 * (e - 4.8)
     haus = collections.defaultdict(list)
@@ -409,6 +409,7 @@ def mauern(tiles, dem, treppe):
             while b < len(S) - 1 and (M[b] - h[b] > 0.08 or b - i < 4): b += 1
             fertig |= set(range(a, b + 1)); hub = max(M[j] - h[j] for j in range(a, b + 1)); x, z = S[i]
             if treppe.nah(x, z, 5): stat["Treppe bleibt"] += 1
+            elif not bahn(x, z, 8): stat["nicht neben Straße oder Gleis"] += 1
             elif wasser.nah(x, z, 8): stat["Ufer bleibt"] += 1
             elif M[a] - h[a] > 0.25 or M[b] - h[b] > 0.25: stat["Weg zu kurz für die Rampe"] += 1
             elif hub > 4: stat["höher als 4 m"] += 1
