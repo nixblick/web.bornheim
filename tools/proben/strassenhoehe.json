@@ -20,13 +20,12 @@
   "expect": "window.__SH.treffer > 5 && window.__SH.unterschied < 1.5"
  },
  {
-  "n": "moerfelder_oben",
-  "x": -2872,
-  "z": 4520,
-  "y": 34,
+  "n": "moerfelder_nah",
+  "x": -2886,
+  "z": 4532.5,
   "tx": -2907,
   "tz": 4551,
-  "pitch": 0.5,
-  "wait": 12000
+  "pitch": -0.05,
+  "wait": 9000
  }
 ]
