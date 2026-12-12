@@ -2,6 +2,9 @@
 
 ## 2026-12-12
 
+- **Treppenhöhen aus dem 1-m-Raster:** 213 weitere Treppen haben Stufen (zusammen 1687 von 2523). `tools/treppen_dgm1.py` misst die Enden der flachen Treppen im DGM1 Hessen mit 1 m Auflösung (Ergebnis `tools/treppen_dgm1.json`), im Mittel 15 cm je Stufe. Widersprechen sich Messung und OpenStreetMap (43) oder ist es auch dort eben (434), bleibt der Weg; das betrifft auch einige Treppen von heute früher. Bei 137 liegt oben Straße, Platz oder eine weitere Treppe.
+- **Straßenbrücken:** Stahlgeländer statt Betonwand (Autobahnen behalten sie), dünneres Deck, im Wasser schmale Strompfeiler, an Land runde Säulen.
+- **Emser Brücke:** Das Deck sackte zwischen Theodor-Heuss-Allee und Gleisfeld auf Bodenhöhe ab und läuft jetzt durch, die Gehwege liegen daneben. Proben `strassenbruecken`, Kachel-Cache `v12`.
 - **Gehwege auf Straßenbrücken:** Gehwege neben der Fahrbahn lagen unten am Boden oder im Fluss. 226 Wegstücke (rund 8 km, darunter Alte Brücke, Untermainbrücke, Ignatz-Bubis-Brücke) liegen jetzt auf Höhe des Straßendecks und folgen der Straße, bis sie den Boden erreicht. 20 Stücke bleiben unten, weil die Höhen dort nicht zusammenpassen oder eine Querstraße keinen Platz hätte.
 - **Schlankes Geländer:** Fußgängerbrücken und Brückengehwege haben ein Stahlgeländer mit Pfosten und Stäben statt einer Betonbrüstung und ein dünneres Deck. Zwischen zwei Decks nebeneinander und an Abzweigen steht keins mehr im Weg.
 - **Flache Treppen:** 177 weitere Treppen haben Stufen (zusammen 1474 von 2523). Ihre Höhe war im 4-m-Raster verschmiert; das obere Ende liegt jetzt auf der Geländehöhe dahinter, die Richtung kommt aus OpenStreetMap. Wo das Gelände auch dahinter eben ist (450) oder Richtung oder Stufenzahl fehlen (398), bleibt der Weg. Prüfungen in `tools/wege.test.mjs` und `tools/treppen.test.mjs`, Probe `brueckengeh`, Kachel-Cache `v11`.

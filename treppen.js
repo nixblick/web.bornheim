@@ -10,11 +10,16 @@ function rohr(arr, A, B, d) {
   const Q = P => [[P[0] + ux, P[1] + vy, P[2] + uz + vz], [P[0] - ux, P[1] + vy, P[2] - uz + vz], [P[0] - ux, P[1] - vy, P[2] - uz - vz], [P[0] + ux, P[1] - vy, P[2] + uz - vz]], a = Q(A), b = Q(B);
   for (let i = 0; i < 4; i++) eck(arr, a[i], b[i], b[(i + 1) % 4], a[(i + 1) % 4]);
 }
-/** Stahlgeländer am Deckrand von A nach B ([x, y, z], y = Deckhöhe): Pfosten etwa alle 2 m, Handlauf, drei Füllstäbe */
-export function gelaender(arr, A, B) {
-  const n = Math.max(1, Math.round(Math.hypot(B[0] - A[0], B[2] - A[2]) / 2)), hoch = (P, h) => [P[0], P[1] + h, P[2]];
-  for (let i = 0; i <= n; i++) { const t = i / n, P = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t]; rohr(arr, hoch(P, -0.1), hoch(P, 1.05), 0.03); }
-  rohr(arr, hoch(A, 1.05), hoch(B, 1.05), 0.035); for (const h of [0.2, 0.48, 0.76]) rohr(arr, hoch(A, h), hoch(B, h), 0.014);
+/** Stahlgeländer am Deckrand von A nach B ([x, y, z], y = Deckhöhe): Pfosten etwa alle 2 m, Handlauf, drei Füllstäbe; einfach: für schwache Rechner */
+export function gelaender(arr, A, B, einfach = false) {
+  const n = Math.max(1, Math.round(Math.hypot(B[0] - A[0], B[2] - A[2]) / (einfach ? 4 : 2))), hoch = (P, h) => [P[0], P[1] + h, P[2]];
+  for (let i = 0; i < n; i++) { const t = i / n, P = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t]; rohr(arr, hoch(P, -0.1), hoch(P, 1.05), 0.03); }
+  rohr(arr, hoch(A, 1.05), hoch(B, 1.05), 0.035); for (const h of einfach ? [0.5] : [0.2, 0.48, 0.76]) rohr(arr, hoch(A, h), hoch(B, h), 0.014);
+}
+/** Brückenpfeiler als Dreiecke in arr: Säule mit n Ecken, in Fahrtrichtung (ux, uz) rx dick, quer rz breit, von y0 bis y1, oben um den Faktor k breiter */
+export function pfeiler(arr, x, z, y0, y1, ux, uz, rx, rz, k = 1, n = 10) {
+  const P = (i, y, f) => { const a = i / n * 2 * Math.PI, c = Math.cos(a) * rx * f, s = Math.sin(a) * rz * f; return [x + ux * c - uz * s, y, z + uz * c + ux * s]; }, ym = Math.max(y0, y1 - 1.2);
+  for (let i = 0; i < n; i++) { eck(arr, P(i, y0, 1), P(i, ym, 1), P(i + 1, ym, 1), P(i + 1, y0, 1)); if (k !== 1) eck(arr, P(i, ym, 1), P(i, y1, k), P(i + 1, y1, k), P(i + 1, ym, 1)); else eck(arr, P(i, ym, 1), P(i, y1, 1), P(i + 1, y1, 1), P(i + 1, ym, 1)); }
 }
 /** @param {{ TH: (x: number, z: number) => number, wege: (x: number, z: number) => any[] | undefined, fahrbahn?: (x: number, z: number) => boolean }} X  wege: Einträge [Weg, Abschnitt] der Rasterzelle */
 export function initTreppen(X) {

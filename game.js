@@ -43,7 +43,7 @@ import { initMenuNeu } from './menu-neu.js';
 import { initDebugOverlay } from './debugoverlay.js';
 import { initHud } from './hud.js';
 import { initBoden } from './boden.js';
-import { initTreppen, gelaender } from './treppen.js';
+import { initTreppen, gelaender, pfeiler } from './treppen.js';
 const GradeShader = { uniforms: { tDiffuse: { value: null }, vig: { value: 0.32 }, wet: { value: 0 }, night: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
   fragmentShader: 'uniform sampler2D tDiffuse; uniform float vig, wet, night; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv); vec3 col=c.rgb; float l=dot(col,vec3(0.299,0.587,0.114)); col=mix(vec3(l),col,1.12-wet*0.25); col=(col-0.5)*1.06+0.5; col*=mix(vec3(1.0),vec3(0.92,0.97,1.06),wet*0.7+night*0.5); col=mix(col,col*vec3(1.04,1.0,0.94),0.6*(1.0-night)); vec2 d=vUv-0.5; col*=1.0-vig*dot(d,d)*2.2; gl_FragColor=vec4(clamp(col,0.0,1.0),c.a); }' };
 let aoPass = null, gradePass = null;
@@ -1283,7 +1283,8 @@ function computeRoadHeights() {
 }
 // Fahrbahnhöhe einer Brücke/Rampe an (x,z), nur wenn sie von Höhe y aus erreichbar ist
 // Punkt im Wasser neben oder unter einer Brücke (12.12.2026): Laternen und Geländer des Brückengehwegs kennt OSM ohne Höhe
-function unterBruecke(x, z) { const c = waterGrid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))); if (!c || !c.some(w => x >= w.x0 && x <= w.x1 && z >= w.z0 && z <= w.z1 && pointInPoly(x, z, w.p))) return false;
+const imWasser = (x, z) => { const c = waterGrid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))); return !!c && c.some(w => x >= w.x0 && x <= w.x1 && z >= w.z0 && z <= w.z1 && pointInPoly(x, z, w.p)); };
+function unterBruecke(x, z) { if (!imWasser(x, z)) return false;
   for (const [a, b] of [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]]) { const d = deckAt(x + a, z + b, 1e9, 0); if (d !== null && d > TH(x, z) + 2) return true; } return false; }
 function deckAt(x, z, y = 1e9, reach = 1.0) { const c = deckGrid.get(Math.floor(x / DCELL) + ',' + Math.floor(z / DCELL)); if (!c) return null; let best = null;
   for (const s of c) { const dx = s.bx - s.ax, dz = s.bz - s.az, L2 = dx * dx + dz * dz || 1; const t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / L2, 0, 1); const ex = x - s.ax - dx * t, ez = z - s.az - dz * t; if (ex * ex + ez * ez > s.w * s.w) continue;
@@ -1295,24 +1296,27 @@ function railH(r, i, t, x, z) { return r.ry && (r.el[i] || r.el[i + 1]) ? Math.m
 // Liegt an (x,z) ein anderes Deck auf gleicher Höhe? (Gehweg neben dem Straßendeck, Abzweig einer Fußgängerbrücke)
 function deckDaneben(x, z, y, r) { const c = deckGrid.get(Math.floor(x / DCELL) + ',' + Math.floor(z / DCELL)); return !!c && c.some(s => { if (s.r === r) return false; const dx = s.bx - s.ax, dz = s.bz - s.az, t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(x - s.ax - dx * t, z - s.az - dz * t) < s.w && Math.abs(s.ya + (s.yb - s.ya) * t - y) < 0.6; }); }
 function buildBridges() {
-  const deck = [], walls = [], pil = [], stahl = []; const box = (arr, cx, cy, cz, sx, sy, sz, rotY) => { const g = new THREE.BoxGeometry(sx, sy, sz); g.rotateY(rotY); g.translate(cx, cy, cz); arr.push(g); };
-  const quad = (arr, P) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...P[0], ...P[1], ...P[2], ...P[0], ...P[2], ...P[3]], 3)); g.computeVertexNormals(); arr.push(g); };
-  for (const r of CITY.roads.concat(CITY.rails.filter(r => r.k !== 'subway'), CITY.paths.filter(r => r.sm))) { if (!r.ry) continue; const rail = r.w === undefined && !r.sm; const hw = deckHalf(r), dk = r.fb ? 0.6 : 1.2 /* Deckdicke */; let run = 0;
+  const deck = [], walls = [], stahl = [], saeulen = []; const quad = (arr, P) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...P[0], ...P[1], ...P[2], ...P[0], ...P[2], ...P[3]], 3)); g.computeVertexNormals(); arr.push(g); };
+  for (const r of CITY.roads.concat(CITY.rails.filter(r => r.k !== 'subway'), CITY.paths.filter(r => r.sm))) { if (!r.ry) continue; const rail = r.w === undefined && !r.sm; const hw = deckHalf(r), dk = r.fb ? 0.6 : rail || r.mw ? 1.2 : 0.9 /* Deckdicke */; let run = 0;
     for (let i = 0; i < r.p.length - 1; i++) { if (!r.el[i] && !r.el[i + 1]) continue; const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1]; const ya = r.el[i] ? r.ry[i] : TH(ax, az), yb = r.el[i + 1] ? r.ry[i + 1] : TH(bx, bz);
       const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, rot = Math.atan2(dx, dz);
       const n = Math.max(1, Math.ceil(l / 4));
       for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n; const p0 = [ax + dx * t0, az + dz * t0], p1 = [ax + dx * t1, az + dz * t1]; const y0 = ya + (yb - ya) * t0, y1 = ya + (yb - ya) * t1;
         const g0 = TH(p0[0], p0[1]), g1 = TH(p1[0], p1[1]); const hi = Math.min(y0 - g0, y1 - g1); if (Math.max(y0 - g0, y1 - g1) < 0.15) continue;
         for (const sd of [1, -1]) { const ox = nx * hw * sd, oz = nz * hw * sd; const L0 = [p0[0] + ox, p0[1] + oz], L1 = [p1[0] + ox, p1[1] + oz];
-          const P = sd > 0 ? [[L0[0], y0 + 0.02, L0[1]], [L1[0], y1 + 0.02, L1[1]], [L1[0], y1 + 1.0, L1[1]], [L0[0], y0 + 1.0, L0[1]]] : [[L1[0], y1 + 0.02, L1[1]], [L0[0], y0 + 0.02, L0[1]], [L0[0], y0 + 1.0, L0[1]], [L1[0], y1 + 1.0, L1[1]]]; if (!rail && !r.sm && !deckDaneben((L0[0] + L1[0]) / 2 + nx * sd * 0.3, (L0[1] + L1[1]) / 2 + nz * sd * 0.3, (y0 + y1) / 2, r)) { if (r.fb) gelaender(stahl, sd > 0 ? [L0[0], y0, L0[1]] : [L1[0], y1, L1[1]], sd > 0 ? [L1[0], y1, L1[1]] : [L0[0], y0, L0[1]]); else quad(walls, P); } /* kein Geländer zwischen zwei Decks nebeneinander; Gleise liegen dicht nebeneinander: keine Brüstung zwischen ihnen */
+          const P = sd > 0 ? [[L0[0], y0 + 0.02, L0[1]], [L1[0], y1 + 0.02, L1[1]], [L1[0], y1 + 1.0, L1[1]], [L0[0], y0 + 1.0, L0[1]]] : [[L1[0], y1 + 0.02, L1[1]], [L0[0], y0 + 0.02, L0[1]], [L0[0], y0 + 1.0, L0[1]], [L1[0], y1 + 1.0, L1[1]]]; if (!rail && !r.sm && !deckDaneben((L0[0] + L1[0]) / 2 + nx * sd * 0.3, (L0[1] + L1[1]) / 2 + nz * sd * 0.3, (y0 + y1) / 2, r)) { if (!r.mw) gelaender(stahl, [L0[0], y0, L0[1]], [L1[0], y1, L1[1]], LOW_GFX); else quad(walls, P); /* Autobahn: Betonwand bleibt */ } /* kein Geländer zwischen zwei Decks nebeneinander; Gleise liegen dicht nebeneinander: keine Brüstung zwischen ihnen */
           const underR = onOtherRoad((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, r, 1.5);
           const b0 = hi < 3.2 && !underR ? TH(L0[0], L0[1]) - 0.3 : y0 - dk, b1 = hi < 3.2 && !underR ? TH(L1[0], L1[1]) - 0.3 : y1 - dk;
           const S = sd > 0 ? [[L0[0], b0, L0[1]], [L1[0], b1, L1[1]], [L1[0], y1 + 0.02, L1[1]], [L0[0], y0 + 0.02, L0[1]]] : [[L1[0], b1, L1[1]], [L0[0], b0, L0[1]], [L0[0], y0 + 0.02, L0[1]], [L1[0], y1 + 0.02, L1[1]]]; quad(deck, S); }
         if (hi >= 3.2 || onOtherRoad((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, r, 1.5)) { const A = [p0[0] + nx * hw, y0 - dk, p0[1] + nz * hw], B = [p1[0] + nx * hw, y1 - dk, p1[1] + nz * hw], C = [p1[0] - nx * hw, y1 - dk, p1[1] - nz * hw], D = [p0[0] - nx * hw, y0 - dk, p0[1] - nz * hw]; quad(deck, [A, D, C, B]); }
         run += l / n; const mid = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2]; const my = (y0 + y1) / 2, mg = TH(mid[0], mid[1]);
-        if (!rail && hi >= 3.2 && run >= 22 && !onOtherRoad(mid[0], mid[1], r, 0.8)) { run = 0; const ph = my - dk - mg + 0.3; for (const sd of [0.55, -0.55]) box(pil, mid[0] + nx * hw * sd, mg - 0.3 + ph / 2, mid[1] + nz * hw * sd, 1.0, ph, 1.4, rot); box(pil, mid[0], my - dk - 0.3, mid[1], 1.6, 0.6, hw * 2 * 0.8 + 1, rot + Math.PI / 2); } } } }
+        // Pfeiler: im Wasser eine schmale Scheibe mit runder Nase, an Land zwei runde Säulen, unter Fußgängerbrücken eine
+        const nass = imWasser(mid[0], mid[1]); if (!rail && hi >= 3.2 && run >= (nass ? 34 : r.fb ? 20 : 26) && !onOtherRoad(mid[0], mid[1], r, 0.8)) { run = 0; const ux = dx / l, uz = dz / l, fuss = mg - (nass ? 3.5 : 0.3), kopf = my - dk + 0.02;
+          if (r.fb) { if (!deckDaneben(mid[0], mid[1], my, r)) pfeiler(saeulen, mid[0], mid[1], fuss, kopf, ux, uz, 0.32, 0.45, 1.5); } else if (nass) pfeiler(saeulen, mid[0], mid[1], fuss, kopf, ux, uz, 0.8, hw * 0.75, 1.15, 14);
+          else for (const sd of [0.5, -0.5]) pfeiler(saeulen, mid[0] + nx * hw * sd, mid[1] + nz * hw * sd, fuss, kopf, ux, uz, 0.5, 0.5, 1.5); } } } }
   const mat = shLambert(0xb9b5ad, THREE.DoubleSide); if (stahl.length) { const gs = new THREE.BufferGeometry(); gs.setAttribute('position', new THREE.Float32BufferAttribute(stahl, 3)); gs.computeVertexNormals(); const ms = new THREE.Mesh(gs, shLambert(0x55595d, THREE.DoubleSide)); ms.receiveShadow = true; scene.add(ms); }
-  for (const arr of [deck, walls, pil]) if (arr.length) { const geos = arr.map(g => { const gg = g.index ? g.toNonIndexed() : g; for (const a of Object.keys(gg.attributes)) if (a !== 'position' && a !== 'normal') gg.deleteAttribute(a); return gg; }); const m = new THREE.Mesh(mergeGeometries(geos), mat); m.castShadow = true; m.receiveShadow = true; scene.add(m); rayTargets.push(m); }
+  if (saeulen.length) { const gp = new THREE.BufferGeometry(); gp.setAttribute('position', new THREE.Float32BufferAttribute(saeulen, 3)); gp.computeVertexNormals(); const mp = new THREE.Mesh(gp, mat); mp.castShadow = mp.receiveShadow = true; scene.add(mp); rayTargets.push(mp); }
+  for (const arr of [deck, walls]) if (arr.length) { const geos = arr.map(g => { const gg = g.index ? g.toNonIndexed() : g; for (const a of Object.keys(gg.attributes)) if (a !== 'position' && a !== 'normal') gg.deleteAttribute(a); return gg; }); const m = new THREE.Mesh(mergeGeometries(geos), mat); m.castShadow = true; m.receiveShadow = true; scene.add(m); rayTargets.push(m); }
 }
 // Gelände: Rasterweite je Qualitätsstufe (4 m Hoch/Ultra, 8 m Mittel, 12 m Niedrig). Gröberes Gelände liegt etwas tiefer, damit es nicht durch Straßen ragt.
 let groundMesh = null, groundStep = 0;
