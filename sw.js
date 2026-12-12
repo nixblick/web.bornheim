@@ -3,7 +3,7 @@
 // Programmdateien (*.js, *.html) nutzen Network-First mit Offline-Fallback, damit Updates sofort ankommen.
 
 const CACHE_STATIC = 'bornheim-static-v2';
-const CACHE_TILES = 'bornheim-tiles-v9';
+const CACHE_TILES = 'bornheim-tiles-v10';
 
 // Bilder, Modelle und three.js: eigener Cache, der Programm-Deploys überlebt. pages.yml benennt ihn nur um,
 // wenn sich assets/ oder vendor/ geändert haben (vorher lud jeder Deploy rund 25 MB neu).
