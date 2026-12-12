@@ -20,9 +20,14 @@ const drin = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 1; i <
 for (const [n, x, z] of [['Platz am Eisernen Steg', -1956, 2470], ['Weseler Werft', null, null]]) {
   if (x !== null) sag((kachel(x, z).plaetze || []).some(o => drin(x, z, o.p)), `${n}: gepflastert`); else sag(['-2_4', '-1_4'].some(k => JSON.parse(readFileSync(datei(`data/tiles/${k}.json`))).plaetze?.length), `${n}: gepflastert`); }
 // Fußgängerbrücken haben ein Deck und setzen auf dem Boden auf
-for (const [n, a, b] of [['Wegbrücke Ost', [1617.42, 1480.77], [1623.8, 1502.86]], ['Wegbrücke Bornheimer Hang', [368.54, -855.8], [371.25, -897.82]]]) {
+for (const [n, a, b] of [['Wegbrücke Seckbach', [-364.09, -1905.46], [-468.83, -1868.51]], ['Wegbrücke Bornheimer Hang', [368.54, -855.8], [371.25, -897.82]]]) {
   const r = (kachel(...a).roads || []).concat(kachel(...b).roads || []).find(r => r.fb && r.p[0][0] === a[0] && r.p[0][1] === a[1]);
   sag(!!r && Math.abs(r.ry[0] - TH(...a)) < 0.5 && Math.abs(r.ry[r.ry.length - 1] - TH(...b)) < 0.5, `${n}: Deck vom Boden zum Boden`); }
+// Friedberger Landstraße, Seckbach: unter dem Deck bleibt Platz für Autos (ohne Anheben: 2,6 m)
+{ const D = ['-1_-4', '0_-4'].flatMap(k => JSON.parse(readFileSync(datei(`data/tiles/${k}.json`))).roads), fb = D.filter(r => r.fb), auto = D.filter(r => !r.ped && !r.ry); let min = 99;
+  for (const r of fb) for (let i = 0; i < r.p.length - 1; i++) for (let k = 0; k <= 20; k++) { const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1], x = ax + (bx - ax) * k / 20, z = az + (bz - az) * k / 20, frei = r.ry[i] + (r.ry[i + 1] - r.ry[i]) * k / 20 - TH(x, z);
+    if (frei > 0.2 && auto.some(a => a.p.some((q, j) => { if (!j) return false; const [cx, cz] = a.p[j - 1], dx = q[0] - cx, dz = q[1] - cz, t = Math.min(1, Math.max(0, ((x - cx) * dx + (z - cz) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - cx - dx * t, z - cz - dz * t) < a.w / 2; }))) min = Math.min(min, frei); }
+  sag(min > 4 && min < 99, `Wegbrücken über der Friedberger Landstraße: ${min.toFixed(1)} m Durchfahrt`); }
 // Stufen (Abweichung von der Geraden über 2 x 4 m), vorher 1,8 bis 2,8 m
 for (const [a, b] of [[[-1549.4, 1210.3], [-1541.9, 1207.6]], [[-647.9, 3076], [-643.7, 3069.1]], [[-748.3, -1394.4], [-743.1, -1388.3]], [[-486.8, -3302.5], [-479.9, -3306.5]]]) {
   const k = Math.abs(TH(...a) + TH(...b) - 2 * TH((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)); sag(k < 1, `Weg bei ${a}: Stufe ${k.toFixed(1)} m`); }

@@ -4,6 +4,7 @@
    pflasterte davon nur den Rand. Die Ringe werden zusammengesetzt und je Kachel als Fläche abgelegt (Schlüssel "plaetze").
 2. Fußgängerbrücken: "paths" kennen keine Brücken, der Weg lief durchs Tal oder über die Böschung. Wo die Brücke
    mindestens BR_MIN über dem Gelände liegt, wird sie ein Straßenstück mit Brückenhöhe (ped, br, fb = schmales Deck).
+   Über Fahrbahnen und Gleisen bleiben FREI Meter; reicht der Anlauf dafür nicht, bleibt der Weg, wie er war.
 3. Stufen: springt das Gelände unter einem Weg, wird es dort auf höchstens G Steigung geglättet. Echte Treppen,
    Brücken und Ufer bleiben. Rutscht eine Fahrbahn, ein Gleis, ein Haus oder eine Mauer mit, bleibt die Stelle, wie sie ist.
 
@@ -19,6 +20,7 @@ from road_cuts import DEM_N, STEP, Dem
 TS = 500; Z = 20
 LAT0, LON0, RE = 50.129441, 8.7096938, 6371000.0; COSL = math.cos(math.radians(LAT0))
 BR_MIN = 0.8     # so hoch muss eine Wegbrücke über dem Gelände liegen (m)
+FREI = 4.2       # Durchfahrtshöhe über Fahrbahn und Gleis (m)
 KNICK = 1.2      # ab dieser Stufe wird geglättet (m, Abweichung von der Geraden über 2 x 4 m)
 G = 0.35         # höchste Steigung danach
 BREIT = 3.0      # halbe Breite des geglätteten Streifens
@@ -122,6 +124,42 @@ def bruecken(tiles, br, TH):
             dx, dz = b[0] - a[0], b[1] - a[1]; t = min(1, max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz or 1)))
             if math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < R and abs(ya + (yb - ya) * t - y) < 2.5: return True
         return False
+    bahn = collections.defaultdict(list)  # Fahrbahnen und Gleise, die frei bleiben müssen
+    for d in tiles.values():
+        for k in ("roads", "rails"):
+            for r in d.get(k, []):
+                if r.get("ped") or r.get("k") == "subway": continue
+                R = r["w"] / 2 if k == "roads" else 1.6
+                for i, (a, b) in enumerate(zip(r["p"], r["p"][1:])):
+                    o = (r["ry"][i], r["ry"][i + 1]) if r.get("ry") and (r["el"][i] or r["el"][i + 1]) else None
+                    for gx in range(math.floor((min(a[0], b[0]) - R) / Z), math.floor((max(a[0], b[0]) + R) / Z) + 1):
+                        for gz in range(math.floor((min(a[1], b[1]) - R) / Z), math.floor((max(a[1], b[1]) + R) / Z) + 1): bahn[gx, gz].append((a, b, R, o))
+    def fahrbahn(x, z):
+        """Höhen aller Fahrbahnen und Gleise unter dem Punkt"""
+        out = []
+        for a, b, R, o in bahn.get((math.floor(x / Z), math.floor(z / Z)), ()):
+            dx, dz = b[0] - a[0], b[1] - a[1]; t = min(1, max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz or 1)))
+            if math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < R: out.append(max(TH(x, z), o[0] + (o[1] - o[0]) * t) if o else TH(x, z))
+        return out
+    def profil(p, h0, h1):
+        """Deckhöhe entlang des Zugs p mit Durchfahrtshöhe: Liste (Weg, Punkt, Höhe) oder None, wenn der Anlauf nicht reicht"""
+        S = []; c = 0.0
+        for a, b in zip(p, p[1:]):
+            l = math.dist(a, b); m = max(1, math.ceil(l / 2)); nx, nz = (-(b[1] - a[1]) / l, (b[0] - a[0]) / l) if l else (0, 0)
+            for e in range(m): x, z = a[0] + (b[0] - a[0]) * e / m, a[1] + (b[1] - a[1]) * e / m; S.append((c + l * e / m, (x, z), [(x + nx * o, z + nz * o) for o in (-2.3, 0, 2.3)]))
+            c += l
+        S.append((c, p[-1], [p[-1]])); F = [[y for q in u for y in fahrbahn(*q)] for _, _, u in S]; Y = [h0 + (h1 - h0) * s / (c or 1) for s, _, _ in S]
+        not_ = [(S[i][0], max(f) + FREI) for i, f in enumerate(F) if any(0.15 < Y[i] - y < FREI for y in f)]
+        Y = [max([y] + [n - 0.2 * abs(S[i][0] - s) for s, n in not_]) for i, y in enumerate(Y)]
+        if Y[0] > h0 + 0.05 or Y[-1] > h1 + 0.05: return None
+        H = []  # obere Hülle über Enden und nötige Höhen: glatter Bogen statt Wellen, nie steiler als 20 %
+        for q in [(0.0, h0)] + sorted(n for n in not_ if 0 < n[0] < c) + [(c, h1)]:
+            while len(H) > 1 and (H[-1][1] - H[-2][1]) * (q[0] - H[-2][0]) <= (q[1] - H[-2][1]) * (H[-1][0] - H[-2][0]): H.pop()
+            H.append(q)
+        def y_(s): i = next((i for i in range(1, len(H) - 1) if H[i][0] >= s), len(H) - 1); (a, u), (b, v) = H[i - 1], H[i]; return u + (v - u) * (s - a) / ((b - a) or 1)
+        Y = [y_(s) for s, _, _ in S]
+        if any(0.15 < Y[i] - y < FREI - 0.05 for i, f in enumerate(F) for y in f): return None
+        eck = {h[0] for h in H}; return [(s, q, y) for (s, q, _), y in zip(S, Y) if s in eck], y_, bool(not_)
     def ufer(q):
         """Höhe und Verlängerung am Brückenende q"""
         if q in hoch: return hoch[q], []
@@ -164,6 +202,16 @@ def bruecken(tiles, br, TH):
         if tief < BR_MIN: stat["flach"] += len(comp); continue
         if mit > 0.4 * alle: stat["liegt auf oder an einer Straßenbrücke"] += len(comp); continue
         if abs(hb - ha) > 0.35 * L or ber > 1.0: stat["zu steil oder Gelände darüber"] += len(comp); continue
+        zug = [q for n, (_, p, _) in enumerate(decks) for q in (p if n == 0 else p[1:])]; pr = profil(zug, ha, hb)
+        if pr is None: stat["zu niedrig über Straße oder Gleis"] += len(comp); continue
+        if pr[2]:  # angehoben: Eckpunkte des Bogens mitgeben
+            c = 0.0; neu = []
+            for i, p, _ in decks:
+                W = [c]
+                for a, b in zip(p, p[1:]): W.append(W[-1] + math.dist(a, b))
+                Q = sorted([(s_, q) for s_, q in zip(W, p)] + [(s_, (round(q[0], 2), round(q[1], 2))) for s_, q, _ in pr[0] if c < s_ < W[-1] and min(abs(s_ - w) for w in W) > 0.05])
+                neu.append((i, [q for _, q in Q], [pr[1](s_) for s_, _ in Q])); c = W[-1]
+            decks = neu; stat["davon angehoben"] += len(comp)
         for i, p, ry in decks:
             d, alt = st[i]; d["paths"] = [q for q in d["paths"] if q is not alt]; stat["auf Brückenhöhe"] += 1
             d.setdefault("roads", []).append({"p": [list(q) for q in p], "w": 4, "l": 1, "v": 50, "ped": 1, "br": 1, "fb": 1, "ry": [round(y, 2) for y in ry], "el": [1] * len(p)})
