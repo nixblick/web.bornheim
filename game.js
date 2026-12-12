@@ -357,7 +357,7 @@ function roofHeight(b, x, z) {
 const blockCols = new Map(); const bkey = (x, z) => Math.floor(x) + ',' + Math.floor(z);
 function blockAdd(rec) { const k = bkey(rec.x, rec.z); if (!blockCols.has(k)) blockCols.set(k, []); blockCols.get(k).push(rec.y); }
 function blockRemove(rec) { const a = blockCols.get(bkey(rec.x, rec.z)); if (a) { const i = a.indexOf(rec.y); if (i >= 0) a.splice(i, 1); } }
-const TREPPEN = initTreppen({ TH, wege: (x, z) => pathGrid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) });
+const TREPPEN = initTreppen({ TH, wege: (x, z) => pathGrid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))), fahrbahn: (x, z) => onOtherRoad(x, z, null, 0.4) });
 // Boden unter (x,z) für jemanden auf Höhe y: Gelände, Dach oder Blockoberkante, höchstens 0.55 m über den Füßen
 function floorAt(x, z, y = 1e9) {
   let f = TH(x, z); { const d = deckAt(x, z, y, 0.55); if (d !== null) f = Math.max(f, d); const s = TREPPEN.hoehe(x, z, y); if (s !== null) f = Math.max(f, s); } const bi = solidAt(x, z); if (bi >= 0) { const rh = roofHeight(WORLD.buildings[bi], x, z); if (rh <= y + 0.55) f = Math.max(f, rh); }

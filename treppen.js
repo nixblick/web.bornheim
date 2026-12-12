@@ -3,9 +3,9 @@
 // eben ist (Treppe im Höhenmodell nicht enthalten), bleibt der Weg, wie er war.
 /** @typedef {{ S: number[], Y: number[], c: number[], p: number[][], w: number, L: number, y0: number, rest: number[][][] }} Lauf */
 const HUB = 0.165, TIEFE = 0.24; // übliche Stufenhöhe und kleinste Auftrittstiefe (m)
-/** @param {{ TH: (x: number, z: number) => number, wege: (x: number, z: number) => any[] | undefined }} X  wege: Einträge [Weg, Abschnitt] der Rasterzelle */
+/** @param {{ TH: (x: number, z: number) => number, wege: (x: number, z: number) => any[] | undefined, fahrbahn?: (x: number, z: number) => boolean }} X  wege: Einträge [Weg, Abschnitt] der Rasterzelle */
 export function initTreppen(X) {
-  const { TH, wege } = X;
+  const { TH, wege, fahrbahn = () => false } = X;
   /** Punkt und Querrichtung bei Weglänge s @param {{ p: number[][], c: number[] }} T */
   function ort(T, s) {
     const { p, c } = T; let i = 1; while (i < p.length - 1 && c[i] < s) i++;
@@ -30,7 +30,10 @@ export function initTreppen(X) {
     const t = Math.min(TIEFE, L / N); for (let k = N - 1, e = L; k >= 0; k--) { S[k] = Math.max(0, Math.min(S[k], e - t)); e = S[k]; }
     for (let k = 1; k < N; k++) S[k] = Math.max(S[k], S[k - 1] + t * 0.5);
     // Auftritte über 1,5 m an beiden Enden sind kein Treppenstück, sondern sanft ansteigender Weg
-    if (!hy) { while (N > 2 && S[1] - S[0] > 1.5) { S.shift(); u0 = Y.shift(); N--; } while (N > 2 && S[N - 1] - S[N - 2] > 1.5) { S.pop(); Y.pop(); N--; } }
+    // OSM führt Treppen bis zur Straßenmitte: auf der Fahrbahn liegen keine Stufen
+    if (!hy) { const strasse = s => { const [x, z] = ort(T, s); return fahrbahn(x, z); };
+      while (N > 1 && strasse(S[0])) { S.shift(); u0 = Y.shift(); N--; } while (N > 1 && strasse(S[N - 1] + t)) { S.pop(); Y.pop(); N--; } if (N < 2) return null;
+      while (N > 2 && S[1] - S[0] > 1.5) { S.shift(); u0 = Y.shift(); N--; } while (N > 2 && S[N - 1] - S[N - 2] > 1.5) { S.pop(); Y.pop(); N--; } }
     const E = hy ? L : Math.min(L, Math.max(S[N - 1] + 1, S[N - 1] + t)); // flacher Anfang und flaches Ende bleiben Weg: die Treppe ragt sonst bis auf die Fahrbahn
     const stueck = (a, b) => { if (b - a < 0.4) return null; const A = ort(T, a), B = ort(T, b); return [[A[0], A[1]], ...p.filter((_, i) => c[i] > a + 0.01 && c[i] < b - 0.01), [B[0], B[1]]]; };
     return (r._st = { S, Y, c, p, w, L: E, y0: u0, rest: [stueck(0, S[0]), stueck(E, L)].filter(Boolean) });

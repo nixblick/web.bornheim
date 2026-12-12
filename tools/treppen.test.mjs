@@ -14,6 +14,8 @@ const K = k => JSON.parse(readFileSync(datei(`data/tiles/${k}.json`)));
   let alt = -1; for (let x = 0; x <= 4; x += 0.05) { const y = T.hoehe(x, 0); assert.ok(y >= alt - 1e-9 && y - Math.max(alt, 0) < 0.12, 'Lauf steigt ohne Sprung'); alt = y; }
   assert.equal(T.hoehe(2, 1.2), null, 'neben der Treppe gilt das Gelände'); assert.equal(T.hoehe(3.9, 0, 0.2), null, 'von unten nicht erreichbar');
   const n = T.netz([r, e]); assert.ok(n.stufen.length / 9 > 12 * 8 - 1 && n.gelaender.length > 0 && n.stufen.concat(n.gelaender).every(Number.isFinite)); }
+// Straße am Fuß: auf der Fahrbahn (x < 1) liegt keine Stufe
+{ const r = { p: [[0, 0], [4, 0]], st: 12 }, t = initTreppen({ TH: x => Math.min(2, Math.max(0, x / 2)), wege: () => undefined, fahrbahn: x => x < 1 }).lauf(r); assert.ok(t.S[0] >= 1 && t.rest[0][0][0] === 0 && t.rest[0][1][0] >= 1, 'Stufen auf der Fahrbahn'); }
 // Echte Kacheln rund um Bornheim: Stufenhöhe, Lage über dem Gelände
 let n = 0, g = 0; { const T = initTreppen({ TH, wege: () => undefined });
   for (const k of ['0_-1', '1_0', '1_1', '1_-2', '0_0']) for (const r of K(k).paths) if (r.st !== undefined) { n++; const t = T.lauf(r); if (!t) continue; g++; const h = (t.Y[t.Y.length - 1] - t.y0) / t.Y.length;
