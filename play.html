@@ -136,7 +136,7 @@ if (!window.requestIdleCallback) { window.requestIdleCallback = function (f) { r
   #menu .rep{display:flex;align-items:center;gap:8px;font-size:12px;margin:4px 0}#menu .rep span{width:80px}#menu .rep i{flex:1;height:7px;background:#0006;border-radius:4px;overflow:hidden;display:block}#menu .rep i b{display:block;height:100%}#menu .rep em{width:34px;text-align:right;font-style:normal;opacity:.7}
   #msg{position:absolute;left:50%;top:38%;transform:translateX(-50%);font-size:44px;font-weight:800;color:#ff5b5b;text-shadow:0 3px 10px #000;display:none}
   /* Karte (#card), Meldung (#msg) und Banner (#zoneban) teilen sich die Bildmitte: nie übereinander */
-  body:has(#zoneban[style*="opacity: 1"]) #msg{top:42%!important}body:has(#card[style*="block"]) #msg{top:64%!important}body:has(#card[style*="block"]) #zoneban{top:9%!important}
+  body:has(#zoneban[style*="opacity: 1"]) #msg{top:42%!important}body:has(#card[style*="block"]) #msg{top:64%!important}body:has(#card[style*="block"]) #zoneban{top:9%!important}body:has(#card[style*="block"]):has(#zoneban[style*="opacity: 1"]) #obj{visibility:hidden}
   @media (max-height:520px){body:has(#card[style*="block"]) #zoneban{visibility:hidden}}
 </style>
 <!-- Ohne integrity (SRI): static.nixblick.de sendet kein Access-Control-Allow-Origin, mit crossorigin sperrt der Browser das Skript (#295) -->

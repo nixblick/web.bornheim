@@ -4,8 +4,8 @@
   "x": -138,
   "z": 372,
   "wait": 600,
-  "js": "(() => { const R = id => { const e = document.querySelector(id), q = e.getBoundingClientRect(), s = getComputedStyle(e); return s.display === 'none' || s.visibility === 'hidden' || +s.opacity === 0 || !q.width ? null : q; }; const X = (a, b) => { const p = R(a), q = R(b); return !!(p && q && p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1); }; const G = window.G; G.X.card('MARATHON GESCHAFFT', 'Gold · Spielzeit 12:34 · entspricht etwa 3:59 echter Zeit für 42,2 km · +5.000 € · volles Leben · Bestenliste Platz 1', 8); G.X.showMsg('VERSCHLOSSEN', 6000); const b = document.getElementById('zoneban'); b.innerHTML = '<small>Medaille</small><b>Frankfurt Marathon 2026</b><i>Gold</i>'; b.style.transition = 'none'; b.style.opacity = '1'; window.__o1 = { da: !!R('#card') && !!R('#msg') && !!R('#zoneban'), cm: X('#card', '#msg'), cb: X('#card', '#zoneban'), mb: X('#msg', '#zoneban') }; return JSON.stringify(window.__o1); })()",
-  "expect": "window.__o1.da && !window.__o1.cm && !window.__o1.cb && !window.__o1.mb"
+  "js": "(() => { const R = id => { const e = document.querySelector(id), q = e.getBoundingClientRect(), s = getComputedStyle(e); return s.display === 'none' || s.visibility === 'hidden' || +s.opacity === 0 || !q.width ? null : q; }; const X = (a, b) => { const p = R(a), q = R(b); return !!(p && q && p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1); }; const G = window.G; G.X.card('MARATHON GESCHAFFT', 'Gold · Spielzeit 12:34 · entspricht etwa 3:59 echter Zeit für 42,2 km · +5.000 € · volles Leben · Bestenliste Platz 1', 8); G.X.showMsg('VERSCHLOSSEN', 6000); const b = document.getElementById('zoneban'); b.innerHTML = '<small>Medaille</small><b>Frankfurt Marathon 2026</b><i>Gold</i>'; b.style.transition = 'none'; b.style.opacity = '1'; window.__o1 = { da: !!R('#card') && !!R('#msg') && !!R('#zoneban'), cm: X('#card', '#msg'), cb: X('#card', '#zoneban'), mb: X('#msg', '#zoneban'), ob: X('#obj', '#zoneban') }; return JSON.stringify(window.__o1); })()",
+  "expect": "window.__o1.da && !window.__o1.cm && !window.__o1.cb && !window.__o1.mb && !window.__o1.ob"
  },
  {
   "n": "leere_zielzeile",
@@ -17,13 +17,13 @@
  {
   "n": "handy_ortsname",
   "wait": 1500,
-  "js": "(() => { window.G.PHONE.show(); const z = getComputedStyle(document.getElementById('street')).visibility; window.__o3 = z; return z; })()",
+  "js": "(() => { window.G.PHONE.open(); const z = getComputedStyle(document.getElementById('street')).visibility; window.__o3 = z; return z; })()",
   "expect": "window.__o3 === 'hidden'"
  },
  {
   "n": "schnelleinstellungen",
   "wait": 1200,
-  "js": "(() => { window.G.PHONE.close(); dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' })); document.querySelector('#menu .mn-nav [data-main=einst]').click(); const raus = []; for (const c of document.querySelectorAll('#menu .quick .qc')) { const k = c.getBoundingClientRect(); if (!k.width) continue; for (const e of c.querySelectorAll('input,select,output')) { const q = e.getBoundingClientRect(); if (q.right > k.right + 1 || q.bottom > k.bottom + 1) raus.push(c.textContent.trim().slice(0, 20)); } } window.__o4 = { kacheln: document.querySelectorAll('#menu .quick .qc').length, raus }; return JSON.stringify(window.__o4); })()",
+  "js": "(async () => { window.G.PHONE.close(); dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' })); document.querySelector('#menu .mn-nav [data-main=einst]').click(); await new Promise(r => setTimeout(r, 800)); const raus = []; let n = 0; for (const c of document.querySelectorAll('#menu .quick .qc')) { const k = c.getBoundingClientRect(); if (!k.width) continue; n++; for (const e of c.querySelectorAll('input,select,output')) { const q = e.getBoundingClientRect(); if (q.right > k.right + 1 || q.bottom > k.bottom + 1) raus.push(c.textContent.trim().slice(0, 20)); } } window.__o4 = { kacheln: n, raus }; return JSON.stringify(window.__o4); })()",
   "expect": "window.__o4.kacheln > 5 && window.__o4.raus.length === 0"
  },
  {
@@ -34,7 +34,7 @@
   "tz": 6650,
   "pitch": 0.05,
   "wait": 9000,
-  "js": "(() => { window.G.X.closeMenu(); return 'zu'; })()"
+  "js": "(() => { window.G.X.closeMenu(); document.getElementById('zoneban').style.opacity = '0'; return 'zu'; })()"
  },
  {
   "n": "waldstadion_eingang",

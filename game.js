@@ -1591,7 +1591,10 @@ function* buildCity() { CITY_PART = 'c0';
             for (let c = 0; c < m; c++) { const f = 1 - 2 * c / m, g = 1 - 2 * (c + 1) / m; const A = [x0 + nx * f, z0 + nz * f], B = [x1 + nx * f, z1 + nz * f], C = [x1 + nx * g, z1 + nz * g], D = [x0 + nx * g, z0 + nz * g]; for (const P of [A, B, C, D]) P.push(randH(P[0], P[1])); tri(A, B, C); tri(A, C, D); } continue; }
           const A = [x0 + nx, z0 + nz, y0], B = [x1 + nx, z1 + nz, y1], C = [x1 - nx, z1 - nz, y1], D = [x0 - nx, z0 - nz, y0]; tri(A, B, C); tri(A, C, D); }
       }
-      for (let pi = 0; pi < r.p.length; pi++) { const [px, pz] = r.p[pi]; const yy = r.ry && r.el[pi] ? r.ry[pi] : wSurf(px, pz); for (let k = 0; k < 6; k++) { const a0 = k / 6 * Math.PI * 2, a1 = (k + 1) / 6 * Math.PI * 2; const fl = fq && !(r.ry && r.el[pi]), P = a => { const x = px + Math.cos(a) * w, z = pz + Math.sin(a) * w; return [x, z, fl ? randH(x, z) : yy]; }; tri([px, pz, yy], P(a0), P(a1)); } }
+      for (let pi = 0; pi < r.p.length; pi++) { const [px, pz] = r.p[pi]; const yy = r.ry && r.el[pi] ? r.ry[pi] : wSurf(px, pz); for (let k = 0; k < 6; k++) { const a0 = k / 6 * Math.PI * 2, a1 = (k + 1) / 6 * Math.PI * 2; const fl = fq && !(r.ry && r.el[pi]); if (fl && w > 1.2 && [0, 1, 2, 3, 4, 5].some(j => Math.abs(randH(px + Math.cos(j * 1.047) * w, pz + Math.sin(j * 1.047) * w) - yy) > 0.05)) { // Kappe am Hang in Ringen: sechs große Dreiecke ließen die Erde durch
+          const m = Math.ceil(w / 0.8), Q = (a, f) => { const x = px + Math.cos(a) * w * f, z = pz + Math.sin(a) * w * f; return [x, z, randH(x, z)]; };
+          for (const [b0, b1] of [[a0, (a0 + a1) / 2], [(a0 + a1) / 2, a1]]) for (let c = 0; c < m; c++) { const A = Q(b0, c / m), B = Q(b0, (c + 1) / m), C = Q(b1, (c + 1) / m); tri(A, B, C); if (c) tri(A, C, Q(b1, c / m)); } continue; }
+        const P = a => { const x = px + Math.cos(a) * w, z = pz + Math.sin(a) * w; return [x, z, fl ? randH(x, z) : yy]; }; tri([px, pz, yy], P(a0), P(a1)); } }
     }
     if (!v.length) return null;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));

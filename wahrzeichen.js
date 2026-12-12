@@ -216,9 +216,9 @@ export function initWahrzeichen(X) {
   // Dunst-Sockel (13.11.2026): Jenseits des Nebels verschwindet der Boden in Nebelfarbe, der Turmfuß blieb scharf, die Hochhäuser
   // schienen zu schweben. Ein offener Zylinder in Nebelfarbe, unten deckend, oben durchsichtig, legt sich um den Fuß; nah unsichtbar.
   function sockel(g) { if (g.userData.sockel) return g.userData.sockel; const bb = new THREE.Box3().setFromObject(g); const R = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) * 0.62 + 6;
-    const H = HOCH.has(g.userData.b.lm) ? 60 : Math.max(8, Math.min(20, (bb.max.y - bb.min.y) * 0.35)); // niedrige Bauten (Römer, Oper): nur der Fuß
-    const geo = new THREE.CylinderGeometry(R, R, H, 24, 6, true); const p = geo.attributes.position, col = new Float32Array(p.count * 4);
-    for (let i = 0; i < p.count; i++) { const a = Math.max(0, Math.min(1, 1 - (p.getY(i) + H / 2) / H)); col.set([1, 1, 1, a * a], i * 4); }
+    const H = HOCH.has(g.userData.b.lm) ? 64 : 42; // Häuser davor sind ganz im Nebel und schneiden den Bau auf Dachhöhe (um 20 m) hart ab: bis dort voll deckend, darüber auslaufen
+    const geo = new THREE.CylinderGeometry(R, R, H, 24, 12, true); const p = geo.attributes.position, col = new Float32Array(p.count * 4);
+    for (let i = 0; i < p.count; i++) { const h = p.getY(i) + H / 2 - 4, a = Math.max(0, Math.min(1, 1 - (h - 18) / (H - 4 - 18))); col.set([1, 1, 1, a * a], i * 4); }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 4)); geo.translate(0, H / 2 - 4, 0);
     const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, opacity: 0 }); const s = new THREE.Mesh(geo, m); s.renderOrder = 2;
     s.position.set(g.position.x, g.position.y, g.position.z); scene.add(s); g.userData.sockel = s; g.userData.mats.push(m); return s; }
