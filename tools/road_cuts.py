@@ -149,7 +149,8 @@ def cut(dem, f, rand=RAND[0]):
     """Senkt das Gelände unter Fahrbahn und Gehweg auf die Gerade. Liefert die alten Werte; rand: Streifen neben der Fahrbahn."""
     _, part, s0, h0, s1, h1 = f; undo = []
     for p, q, a, b, w in part:
-        R = w / 2 + rand if w > 0 else min(4.0, 1 + rand); L = math.dist(p, q)
+        # Wege mindestens 3 m: unter der halben Rasterdiagonale (2,83 m) entstünde ein Sägezahn
+        R = w / 2 + rand if w > 0 else min(4.0, max(3.0, 1 + rand)); L = math.dist(p, q)
         for gx in range(math.ceil((min(p[0], q[0]) - R) / STEP), math.floor((max(p[0], q[0]) + R) / STEP) + 1):
             for gz in range(math.ceil((min(p[1], q[1]) - R) / STEP), math.floor((max(p[1], q[1]) + R) / STEP) + 1):
                 x, z = gx * STEP, gz * STEP; t = min(1, max(0, ((x - p[0]) * (q[0] - p[0]) + (z - p[1]) * (q[1] - p[1])) / (L * L)))
@@ -209,7 +210,12 @@ def main(dry):
     tf = find(trams, autos, old.TH, bahn); todo = find(autos, autos, old.TH) + find(paths, autos, old.TH, bruecken) + tf
     unten = {frozenset((p, q)) for f in tf for p, q, *_ in f[1]}; quer = roads + trams; lift_rails(rails, quer, old.TH, DIP); basis = [json.dumps(r) for r in rails]; print(len(todo), "Höcker erkannt")
     kid = lambda f: (f[1][0][:2], f[1][-1][:2])
-    stufe = {}
+    stufe = {}; wegk = {kid(f) for f in todo if all(q[4] <= 0 for q in f[1])} - {kid(f) for f in todo if any(q[4] > 0 for q in f[1])}; bahnen = []
+    for r in autos:
+        if r.get("br"): continue
+        for i, (a, b) in enumerate(zip(r["p"], r["p"][1:])):
+            if r.get("ry") and (r["el"][i] or r["el"][i + 1]): continue
+            n = max(1, math.ceil(math.dist(a, b) / 4)); bahnen += [(a[0] + (b[0] - a[0]) * q / n, a[1] + (b[1] - a[1]) * q / n) for q in range(n + 1)]
     for runde in range(40):
         for r, c in saved: r.clear(); r.update(copy.deepcopy(c))
         dem = Dem(); fs = [f for f in todo if stufe.get(kid(f), 0) < len(RAND)]; wer = {}
@@ -228,6 +234,10 @@ def main(dry):
             for a in (0, 1):
                 for b in (0, 1):
                     for sl in old.slots(gx + a, gz + b): schlecht |= wer.get(sl, set())
+        for x, z in bahnen:  # ein Wegeinschnitt darf keine Fahrbahn daneben aufreißen (Straßeneinschnitte senken sie absichtlich)
+            if (math.floor(x / TS), math.floor(z / TS)) not in dem.dirty or old.TH(x, z) - dem.TH(x, z) < 0.6: continue
+            gx, gz = math.floor(x / STEP), math.floor(z / STEP)
+            schlecht |= {k for a in (0, 1) for b in (0, 1) for sl in old.slots(gx + a, gz + b) for k in wer.get(sl, ()) if k in wegk}
         print(f"Runde {runde + 1}: {len(fs)} Einschnitte, {len(schlecht)} schmaler oder verworfen (Gleis, Haus oder Brückenkopf würde absacken)")
         if not schlecht: break
         for k in schlecht: stufe[k] = stufe.get(k, 0) + 1

@@ -15,7 +15,7 @@ export function initBoden(X) {
 
   /** Baut das Netz der Kachel; gibt zwischendurch ab. Liefert Punkte und Dreiecke. */
   function* bau(tx, tz, mul) {
-    const n = Math.round(TS / (schritt * mul)), s = TS / n, k = mul === 1 ? 1 : mul * 2 /* geteilte Felder: 2-m-Raster */, drop = mul === 1 ? 0.03 : 0.06, x0 = tx * TS, z0 = tz * TS, w = n + 1;
+    const n = Math.round(TS / (schritt * mul)), s = TS / n, k = mul === 1 ? 1 : 4 /* geteilte Felder: 2-m-Raster (Mittel), 3 m (Niedrig) */, drop = mul === 1 ? 0.03 : 0.06, x0 = tx * TS, z0 = tz * TS, w = n + 1;
     const H = new Float32Array(w * w), fein = new Uint8Array(n * n); let teile = 0;
     for (let j = 0, i = 0; j < w; j++) for (let q = 0; q < w; q++, i++) { H[i] = groundH(x0 + q * s, z0 + j * s, mul) - drop; if ((i & 255) === 255) yield; }
     if (k > 1) for (let j = 0; j < n; j++) { for (let q = 0; q < n; q++) { const x = x0 + q * s, z = z0 + j * s; if (!wegNah(x + s / 2, z + s / 2)) continue;

@@ -1312,13 +1312,13 @@ function groundMul() { const q = opts.quality || 'mittel'; return q === 'niedrig
 // Höhe eines groben Gitterpunkts: tiefster feiner Punkt im Umkreis, damit die grobe Fläche unter Straßen bleibt
 // Straßenkorridor: Höhe der Mittellinie, wenn (x,z) auf Fahrbahn oder Gehweg liegt
 // Fußwege und Fußgängerzonen liegen auch quer zur Laufrichtung auf dem Gelände (ribbon), Fahrbahnen mit Gehweg quer waagerecht
-const quer = r => !r.mw && (!!r.ped || r.w === undefined);
+const quer = r => !r.mw && (!!r.ped || (r.w === undefined && !r.k)); /* Gleise (k) stehen mit im Wegeraster, ihr Bett liegt aber quer waagerecht */
 function corridorH(x, z, mul = groundMul()) { const g = getRoadGrid(); const cx0 = Math.floor(x / CELL), cz0 = Math.floor(z / CELL); let best = null;
   const pad = DEM.step * mul + 1.5, eigen = Math.min(TH(x, z), TH(x - 0.7, z), TH(x + 0.7, z), TH(x, z - 0.7), TH(x, z + 0.7)) - (mul > 1 ? 0.22 : 0.04); // etwas tiefer, sonst sticht die Erde an Kanten durch den Weg
   { const c = g.get(key(cx0, cz0)); if (c) {
   for (const [r, i] of c) { if (r.ry && (r.el[i] || r.el[i + 1])) continue; const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1]; const lim = r.w / 2 + (r.mw ? 1.6 : 2.6) + pad; const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1; const t = clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1); const ex = x - ax - dx * t, ez = z - az - dz * t; if (ex * ex + ez * ez > lim * lim) continue; const px = ax + dx * t, pz = az + dz * t; let h = quer(r) ? eigen : TH(px, pz); if (r.mw && deckAt(px, pz, 1e9, 0) !== null) h = Math.min(h, TH(ax, az) * (1 - t) + TH(bx, bz) * t); if (best === null || h < best) best = h; } } }
   { const pc = pathGrid.get(key(cx0, cz0)); if (pc) { const lim2 = (1.5 + pad) ** 2;
-  for (const [r, i] of pc) { const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1]; const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1; const t = clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1); const ex = x - ax - dx * t, ez = z - az - dz * t; if (ex * ex + ez * ez > lim2) continue; const h = eigen; if (best === null || h < best) best = h; } } }
+  for (const [r, i] of pc) { const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1]; const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1; const t = clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1); const ex = x - ax - dx * t, ez = z - az - dz * t; if (ex * ex + ez * ez > lim2) continue; const h = quer(r) ? eigen : TH(ax + dx * t, az + dz * t); if (best === null || h < best) best = h; } } }
   return best; }
 function groundH(x, z, mul) { const wy = waterAt(x, z, TH(x, z)); if (wy !== null) return Math.min(TH(x, z), wy - 3); /* Gewässergrund: das Gelände-Raster liegt im Main auf dem Wasserspiegel, Schwimmer steckten darin (#84) */ const cr = corridorH(x, z, mul); const g = groundH0(x, z, mul); if (cr === null) return g;
   let m = Math.min(g, cr); if (mul > 1) { const s = DEM.step * (mul - 1) * 0.5; m = Math.min(m, TH(x - s, z), TH(x + s, z), TH(x, z - s), TH(x, z + s)); }
@@ -1575,6 +1575,7 @@ function* buildCity() { CITY_PART = 'c0';
   if (waters.length) scene.add(new THREE.Mesh(mergeGeometries(waters), LOW_GFX ? shLambert(0x4f7fa0) : (WASSER || (WASSER = initWasser(THREE))).mat)); // ab Mittel Wellen und Himmel im Wasser (wasser.js, #152)
   // Straßen als Bänder
   const wSurf = (x, z) => { const c = waterGrid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))); if (c) for (const w of c) if (x >= w.x0 && x <= w.x1 && z >= w.z0 && z <= w.z1 && pointInPoly(x, z, w.p)) return (w.wy ?? (TH(x, z) + 0.2)) + 0.04; return TH(x, z); };
+  const randH = (x, z) => Math.max(TH(x, z), wSurf(x, z)); // Wegrand an der Kaimauer: bleibt auf Kaihöhe, auch wenn er im Gewässerpolygon liegt
   const ribbon = (lines, y, widthFn, folgt = null) => { // folgt(r): Band liegt auch quer auf dem Gelände (Fußwege), sonst waagerechter Querschnitt
     const v = []; // ein großes Dreiecksnetz: Segment-Quads + Kreis-Kappen an den Knoten
     const tri = (a, b, c) => v.push(a[0], y + (a[2] ?? wSurf(a[0], a[1])), a[1], b[0], y + (b[2] ?? wSurf(b[0], b[1])), b[1], c[0], y + (c[2] ?? wSurf(c[0], c[1])), c[1]);
@@ -1585,11 +1586,11 @@ function* buildCity() { CITY_PART = 'c0';
         const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1, nx = -dz / l * w, nz = dx / l * w;
         const el = r.ry && (r.el[i] || r.el[i + 1]); const ya = el ? (r.el[i] ? r.ry[i] : wSurf(ax, az)) : undefined, yb = el ? (r.el[i + 1] ? r.ry[i + 1] : wSurf(bx, bz)) : undefined;
         const ns = Math.max(1, Math.ceil(l / (fq && Math.abs(wSurf(ax, az) - wSurf(bx, bz)) + Math.abs(2 * wSurf((ax + bx) / 2, (az + bz) / 2) - wSurf(ax, az) - wSurf(bx, bz)) > 0.4 ? 1.3 : 3))); for (let q = 0; q < ns; q++) { const t0 = q / ns, t1 = (q + 1) / ns; const x0 = ax + (bx - ax) * t0, z0 = az + (bz - az) * t0, x1 = ax + (bx - ax) * t1, z1 = az + (bz - az) * t1; const y0 = el ? ya + (yb - ya) * t0 : wSurf(x0, z0), y1 = el ? ya + (yb - ya) * t1 : wSurf(x1, z1); // flacher Querschnitt: Höhe der Mittellinie
-          if (fq && !el) { const m = Math.max(Math.abs(wSurf(x0 + nx, z0 + nz) - y0), Math.abs(wSurf(x0 - nx, z0 - nz) - y0), Math.abs(wSurf(x1 + nx, z1 + nz) - y1), Math.abs(wSurf(x1 - nx, z1 - nz) - y1)) > 0.05 ? Math.ceil(w / 0.8) : 1; // Streifen quer, nur wo es Gefälle gibt
-            for (let c = 0; c < m; c++) { const f = 1 - 2 * c / m, g = 1 - 2 * (c + 1) / m; const A = [x0 + nx * f, z0 + nz * f], B = [x1 + nx * f, z1 + nz * f], C = [x1 + nx * g, z1 + nz * g], D = [x0 + nx * g, z0 + nz * g]; tri(A, B, C); tri(A, C, D); } continue; }
+          if (fq && !el) { const m = Math.max(Math.abs(randH(x0 + nx, z0 + nz) - y0), Math.abs(randH(x0 - nx, z0 - nz) - y0), Math.abs(randH(x1 + nx, z1 + nz) - y1), Math.abs(randH(x1 - nx, z1 - nz) - y1)) > 0.05 ? Math.ceil(w / 0.8) : 1; // Streifen quer, nur wo es Gefälle gibt
+            for (let c = 0; c < m; c++) { const f = 1 - 2 * c / m, g = 1 - 2 * (c + 1) / m; const A = [x0 + nx * f, z0 + nz * f], B = [x1 + nx * f, z1 + nz * f], C = [x1 + nx * g, z1 + nz * g], D = [x0 + nx * g, z0 + nz * g]; for (const P of [A, B, C, D]) P.push(randH(P[0], P[1])); tri(A, B, C); tri(A, C, D); } continue; }
           const A = [x0 + nx, z0 + nz, y0], B = [x1 + nx, z1 + nz, y1], C = [x1 - nx, z1 - nz, y1], D = [x0 - nx, z0 - nz, y0]; tri(A, B, C); tri(A, C, D); }
       }
-      for (let pi = 0; pi < r.p.length; pi++) { const [px, pz] = r.p[pi]; const yy = r.ry && r.el[pi] ? r.ry[pi] : wSurf(px, pz); for (let k = 0; k < 6; k++) { const a0 = k / 6 * Math.PI * 2, a1 = (k + 1) / 6 * Math.PI * 2; const yr = fq && !(r.ry && r.el[pi]) ? undefined : yy; tri([px, pz, yy], [px + Math.cos(a0) * w, pz + Math.sin(a0) * w, yr], [px + Math.cos(a1) * w, pz + Math.sin(a1) * w, yr]); } }
+      for (let pi = 0; pi < r.p.length; pi++) { const [px, pz] = r.p[pi]; const yy = r.ry && r.el[pi] ? r.ry[pi] : wSurf(px, pz); for (let k = 0; k < 6; k++) { const a0 = k / 6 * Math.PI * 2, a1 = (k + 1) / 6 * Math.PI * 2; const fl = fq && !(r.ry && r.el[pi]), P = a => { const x = px + Math.cos(a) * w, z = pz + Math.sin(a) * w; return [x, z, fl ? randH(x, z) : yy]; }; tri([px, pz, yy], P(a0), P(a1)); } }
     }
     if (!v.length) return null;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
@@ -2969,7 +2970,7 @@ let job = null; // Kachel, die gerade schrittweise gebaut wird
 let BUILD_BUDGET = 8, _smoothFt = 16.7; // ms Hauptthread je Bild für den Kachelbau, höchstens 8 (#173)
 const BUILD_STAT = { ms: 0, max: 0, step: '', sync: 0, syncN: 0 }; // Kachelbau im laufenden Bild (F3, G.PERF): Summe, längstes Stück ohne yield, dessen Schritt
 function stepJob() { const b = opts.potato ? 4 : (_smoothFt > 26 ? 4.5 : BUILD_BUDGET); const t0 = performance.now(); const done = runJob(job, b); if (done) { job = null; refreshActive(); } BUILD_STAT.ms += performance.now() - t0; }
-function cancelJob() { if (!job) return; const t = { built: true, grp: job.grp, owned: job.owned }; scene.add(job.grp); unbuildTile(t); if (!job.upgrade) { barrierDrop(job.t); barrierDrop(job.t, 'barH'); } /* halb gebaute Kachel: ihre Hindernisse (Zäune, Hecken) wieder aus dem Raster; beim Aufwerten gehören sie der stehenden Kachel */ job = null; }
+function cancelJob() { if (!job) return; const t = { built: true, grp: job.grp, owned: job.owned }; scene.add(job.grp); unbuildTile(t); if (!job.upgrade) { BODEN.weg(job.t.tx, job.t.tz); barrierDrop(job.t); barrierDrop(job.t, 'barH'); } /* halb gebaute Kachel: ihre Hindernisse (Zäune, Hecken) wieder aus dem Raster; beim Aufwerten gehören sie der stehenden Kachel */ job = null; }
 function unbuildTile(t) { BODEN.weg(t.tx, t.tz); barrierDrop(t); barrierDrop(t, 'barH');
   if (!t.built) return; if (job && job.upgrade && job.t === t) job = null; /* laufende Aufwertung dieser Kachel verwerfen: sie baute sonst in die entfernte Gruppe weiter (unsichtbare Parkautos) */ scene.remove(t.grp); const L = OWN_LISTS();
   L.forEach((l, i) => { const own = t.owned[i]; if (!own.length) return; const s = new Set(own); let w = 0; for (let r = 0; r < l.length; r++) if (!s.has(l[r])) l[w++] = l[r]; l.length = w; });
