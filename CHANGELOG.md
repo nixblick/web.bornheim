@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-12
+
+- **Spieltest sparsamer:** Ein neuer Push auf einen PR bricht dessen alten Lauf ab (ein voller Lauf sind 63 Jobs und rund 160 Minuten). Handstarts laufen weiter nebeneinander. PRs, die nur Doku ändern, starten keinen Lauf; Bilder bleiben 7 statt 14 Tage liegen. Am Spiel nichts geändert.
+
 ## 2026-12-03
 
 - **Eisenbahnbrücken (#226, Darmstädter Landstraße):** Gleise sacken an Unterführungen nicht mehr auf Straßenhöhe ab. Das Geländemodell kennt keine Brücken; `tools/railbridges.py` erkennt die Senke aus dem Gelände und legt ein Deck zwischen die Dammschultern (einmalig auf die fertigen Kacheln mit `tools/fix_railbridges.py`, 75 Kacheln in der ganzen Stadt; auch in `build_tiles.py`, dort mangels Rohdaten nicht gelaufen). Das Deck ist begehbar, Fahrzeuge auf Stadtbahngleisen folgen seiner Höhe (reine Tramgleise bleiben unverändert), Kachel-Cache `v5`. Prüfung `tools/gleisbruecke.test.mjs` in `tools/verify.sh`. ESLint und tsc grün, **im Spiel ungetestet**, Test: `gh workflow run spieltest.yml -R nixblick/web.bornheim -f ref=main -f proben="gleisbruecke bugs bugs2"`.
