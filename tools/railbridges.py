@@ -58,7 +58,7 @@ def _walk(adj, prev, cur, dist):
     return out
 
 
-def lift_rails(rails, roads, TH):
+def lift_rails(rails, roads, TH, dip=DIP):
     tracks = [r for r in rails if r.get("k") in KINDS]
     adj = {}
     for r in tracks:
@@ -97,7 +97,7 @@ def lift_rails(rails, roads, TH):
                 h = TH(x, z)
                 before = [(s, v) for s, v in prof.items() if s <= -8]
                 after = [(s, v) for s, v in prof.items() if s >= 8]
-                if not all(any(v - h > DIP for s, v in side if abs(s) <= NEAR) for side in (before, after)):
+                if not all(any(v - h > dip for s, v in side if abs(s) <= NEAR) for side in (before, after)):
                     continue
                 # obere Hüllgerade über der Querung
                 y, s0, h0, s1, h1 = max(((va * sb - vb * sa) / (sb - sa), sa, va, sb, vb) for sa, va in before for sb, vb in after)

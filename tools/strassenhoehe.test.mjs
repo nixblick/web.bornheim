@@ -11,7 +11,8 @@ function TH(x, z) { // wie game.js
   return (H[iz * 126 + ix] * (1 - u) + H[iz * 126 + ix + 1] * u) * (1 - v) + (H[(iz + 1) * 126 + ix] * (1 - u) + H[(iz + 1) * 126 + ix + 1] * u) * v;
 }
 const ORTE = [['Mörfelder Landstraße', [[-2869.71, 4517.92], [-2893.86, 4539.46], [-2918.55, 4561.25], [-2931.92, 4572.49]]],
-  ['Idsteiner Straße', [[-4770.07, 2561.92], [-4744.94, 2557.07], [-4734.04, 2554.97], [-4714.56, 2551.68], [-4697.77, 2546.81]]]];
+  ['Idsteiner Straße', [[-4770.07, 2561.92], [-4744.94, 2557.07], [-4734.04, 2554.97], [-4714.56, 2551.68], [-4697.77, 2546.81]]],
+  ['Lyoner Straße', [[-5163.43, 5390.84], [-5177.06, 5398.16], [-5187.48, 5403.8], [-5196.7, 5408.97], [-5213.6, 5418.8]]]];
 let rot = 0; // Grenze 30 %: an der Idsteiner Straße steht vor dem Damm eine 40-cm-Welle im Geländemodell (23 %), vorher 130 %
 for (const [name, p] of ORTE) { let max = 0, hoch = -1e9, tief = 1e9;
   for (let i = 0; i < p.length - 1; i++) { const [ax, az] = p[i], [bx, bz] = p[i + 1], l = Math.hypot(bx - ax, bz - az), n = Math.ceil(l / 2); let alt = TH(ax, az);

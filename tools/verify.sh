@@ -6,6 +6,7 @@
 #   3. node tools/streaming.test.mjs (Kachel-Streaming aus game.js mit Attrappen, #269)
 #   4. node tools/gleisbruecke.test.mjs (Eisenbahnbruecke in den Kacheln, #226)
 #   5. node tools/strassenhoehe.test.mjs (Straßen unter Bahndämmen, tools/road_cuts.py)
+#   6. node tools/boden.test.mjs (Geländenetz am Mainufer, boden.js)
 # ESLint/tsc und die Browser-Proben laufen im Workflow "Spieltest" auf GitHub.
 # Letzte Zeile: VERIFY GRUEN oder VERIFY ROT, Rueckgabe 0 nur bei gruen.
 set -uo pipefail
@@ -25,6 +26,7 @@ python3 tools/podcast.py --pruefen || rot=1
 node tools/streaming.test.mjs || rot=1
 node tools/gleisbruecke.test.mjs || rot=1
 node tools/strassenhoehe.test.mjs || rot=1
+node tools/boden.test.mjs || rot=1
 
 if [ "$rot" = 0 ]; then echo "VERIFY GRUEN"; else echo "VERIFY ROT"; fi
 exit $rot
