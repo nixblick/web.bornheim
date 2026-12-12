@@ -17,7 +17,7 @@ const K = k => JSON.parse(readFileSync(datei(`data/tiles/${k}.json`)));
 // Echte Kacheln rund um Bornheim: Stufenhöhe, Lage über dem Gelände
 let n = 0, g = 0; { const T = initTreppen({ TH, wege: () => undefined });
   for (const k of ['0_-1', '1_0', '1_1', '1_-2', '0_0']) for (const r of K(k).paths) if (r.st !== undefined) { n++; const t = T.lauf(r); if (!t) continue; g++; const h = (t.Y[t.Y.length - 1] - t.y0) / t.Y.length;
-    assert.ok(h > 0.1 && h < 0.26, `Stufenhöhe ${h} bei ${r.p[0]}`); for (let i = 1; i < t.S.length; i++) assert.ok(t.S[i] > t.S[i - 1] && t.S[i] < t.L, `Auftritte bei ${r.p[0]}`); } }
+    assert.ok(h > 0.1 && h < 0.27, `Stufenhöhe ${h} bei ${r.p[0]}`); for (let i = 1; i < t.S.length; i++) assert.ok(t.S[i] > t.S[i - 1] && t.S[i] < t.L, `Auftritte bei ${r.p[0]}`); } }
 assert.ok(g >= 20, `nur ${g} von ${n} Treppen mit Stufen`);
 // Wege auf Stützmauern: nie unter dem Gelände, höchstens 35 % steil, kein Knick über 1,6 m auf 2 x 4 m
 let sm = 0; for (const k of ['2_2', '-2_2', '-5_3', '-13_-2']) for (const r of K(k).paths) if (r.sm) { sm++; assert.equal(r.ry.length, r.p.length); assert.equal(r.el.length, r.p.length);

@@ -26,12 +26,14 @@ export function initTreppen(X) {
       const [x, z, nx, nz] = ort(T, s), o = w * 0.45; hoch = Math.max(hoch, TH(x, z), TH(x + nx * o, z + nz * o), TH(x - nx * o, z - nz * o)); M.push(hoch); }
     const y0 = M[0], H = hoch - y0; if (H < 0.3 || hoch > Math.max(ha, hb) + 0.8) return null;
     let N = r.st && H / r.st > 0.1 && H / r.st < 0.22 ? r.st : Math.max(2, Math.round(H / HUB)); if (L / N < TIEFE) N = Math.max(2, Math.ceil(H / 0.25)); if (L / N < 0.14) return null; // steiler als eine Leiter
-    const S = [], Y = []; for (let k = 0, i = 0; k < N; k++) { const y = y0 + H * k / N; while (i < n && M[i] <= y + 1e-4) i++; S.push(k || !hy ? L * Math.max(0, i - 1) / n : 0); Y.push(y0 + H * (k + 1) / N); }
+    const S = [], Y = []; let u0 = y0; for (let k = 0, i = 0; k < N; k++) { const y = y0 + H * k / N; while (i < n && M[i] <= y + 1e-4) i++; S.push(k || !hy ? L * Math.max(0, i - 1) / n : 0); Y.push(y0 + H * (k + 1) / N); }
     const t = Math.min(TIEFE, L / N); for (let k = N - 1, e = L; k >= 0; k--) { S[k] = Math.max(0, Math.min(S[k], e - t)); e = S[k]; }
     for (let k = 1; k < N; k++) S[k] = Math.max(S[k], S[k - 1] + t * 0.5);
+    // Auftritte über 1,5 m an beiden Enden sind kein Treppenstück, sondern sanft ansteigender Weg
+    if (!hy) { while (N > 2 && S[1] - S[0] > 1.5) { S.shift(); u0 = Y.shift(); N--; } while (N > 2 && S[N - 1] - S[N - 2] > 1.5) { S.pop(); Y.pop(); N--; } }
     const E = hy ? L : Math.min(L, Math.max(S[N - 1] + 1, S[N - 1] + t)); // flacher Anfang und flaches Ende bleiben Weg: die Treppe ragt sonst bis auf die Fahrbahn
     const stueck = (a, b) => { if (b - a < 0.4) return null; const A = ort(T, a), B = ort(T, b); return [[A[0], A[1]], ...p.filter((_, i) => c[i] > a + 0.01 && c[i] < b - 0.01), [B[0], B[1]]]; };
-    return (r._st = { S, Y, c, p, w, L: E, y0, rest: [stueck(0, S[0]), stueck(E, L)].filter(Boolean) });
+    return (r._st = { S, Y, c, p, w, L: E, y0: u0, rest: [stueck(0, S[0]), stueck(E, L)].filter(Boolean) });
   }
   /** Höhe der Treppe unter (x, z) oder null; zwischen den Auftrittsmitten gleitend, damit Figur und Kamera nicht springen */
   function hoehe(x, z, y0 = 1e9) {
