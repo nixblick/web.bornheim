@@ -28,6 +28,10 @@ for (const [n, a, b] of [['Wegbrücke Seckbach', [-364.09, -1905.46], [-468.83, 
   for (const r of fb) for (let i = 0; i < r.p.length - 1; i++) for (let k = 0; k <= 20; k++) { const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1], x = ax + (bx - ax) * k / 20, z = az + (bz - az) * k / 20, frei = r.ry[i] + (r.ry[i + 1] - r.ry[i]) * k / 20 - TH(x, z);
     if (frei > 0.2 && auto.some(a => a.p.some((q, j) => { if (!j) return false; const [cx, cz] = a.p[j - 1], dx = q[0] - cx, dz = q[1] - cz, t = Math.min(1, Math.max(0, ((x - cx) * dx + (z - cz) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - cx - dx * t, z - cz - dz * t) < a.w / 2; }))) min = Math.min(min, frei); }
   sag(min > 4 && min < 99, `Wegbrücken über der Friedberger Landstraße: ${min.toFixed(1)} m Durchfahrt`); }
+// Gehwege der Mainbrücken liegen auf Höhe des Straßendecks daneben, nicht unten im Fluss
+for (const [n, x, z, k] of [['Alte Brücke', -1557.3, 2330, '-4_4'], ['Untermainbrücke', -2340, 2575, '-5_5'], ['Ignatz-Bubis-Brücke', -1200, 2384, '-3_4']]) {
+  const D = [k, ...['-3_4', '-4_4', '-5_4', '-5_5']].flatMap(q => JSON.parse(readFileSync(datei(`data/tiles/${q}.json`))).roads), bei = (fb, r0) => { let b = null; for (const r of D) if (!!r.fb === fb && r.ry) for (let i = 1; i < r.p.length; i++) { const [ax, az] = r.p[i - 1], dx = r.p[i][0] - ax, dz = r.p[i][1] - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), e = Math.hypot(x - ax - dx * t, z - az - dz * t); if (e < r0 && (!b || e < b[0])) b = [e, r.ry[i - 1] + (r.ry[i] - r.ry[i - 1]) * t]; } return b && b[1]; };
+  const g = bei(true, 5), s = bei(false, 18); sag(g !== null && s !== null && Math.abs(g - s) < 0.3, `${n}: Gehweg ${g?.toFixed(1)} m, Straße ${s?.toFixed(1)} m`); }
 // Stufen (Abweichung von der Geraden über 2 x 4 m), vorher 1,8 bis 2,8 m
 for (const [a, b] of [[[-1549.4, 1210.3], [-1541.9, 1207.6]], [[-647.9, 3076], [-643.7, 3069.1]], [[-748.3, -1394.4], [-743.1, -1388.3]], [[-486.8, -3302.5], [-479.9, -3306.5]]]) {
   const k = Math.abs(TH(...a) + TH(...b) - 2 * TH((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)); sag(k < 1, `Weg bei ${a}: Stufe ${k.toFixed(1)} m`); }
