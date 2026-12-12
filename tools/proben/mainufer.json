@@ -1,0 +1,77 @@
+[
+ {
+  "n": "ufer_messung",
+  "x": -1962,
+  "z": 2478,
+  "tx": -1945,
+  "tz": 2455,
+  "wait": 14000,
+  "js": "(async () => { await window.G.PERF?.settle(12000); const G = window.G, T3 = G.THREE, rc = new T3.Raycaster(), L = []; for (const t of G.TILES.values()) if (t.built && t.grp && Math.abs(t.tx * 500 + 250 - (-1900)) < 600 && Math.abs(t.tz * 500 + 250 - (2460)) < 600) t.grp.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.geometry.attributes.normal) return; const n = o.geometry.attributes.normal; let u = 0, s = 0; for (let i = 0; i < n.count; i += Math.max(1, Math.floor(n.count / 300))) { s++; if (n.getY(i) > 0.7) u++; } if (u / s > 0.6) L.push(o); }); let n = 0, d30 = 0, max = 0; const top = []; const ende = performance.now() + 40000; for (const t of G.TILES.values()) if (t.built && t.data) for (const r of (t.data.paths || []).concat((t.data.roads || []).filter(r => r.ped))) { if (r.ry) continue; for (let i = 0; i < r.p.length - 1; i++) { const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1], l = Math.hypot(bx - ax, bz - az); if (l < 1) continue; const h = (r.w ? r.w / 2 + 2 : 0.9); for (let s = 1; s < l; s += 4) for (const q of [-h, 0, h]) { const x = ax + (bx - ax) * s / l - (bz - az) / l * q, z = az + (bz - az) * s / l + (bx - ax) / l * q; if (Math.hypot(x - (-1900), z - (2460)) > 170 || performance.now() > ende || G.deckAt(x, z) !== null || G.solidAt(x, z) >= 0) continue; const y = G.TH(x, z); rc.set(new T3.Vector3(x, y + 4, z), new T3.Vector3(0, -1, 0)); rc.far = 9; const f = rc.intersectObjects(L, false)[0]; n++; const d = f ? Math.abs(f.point.y - y) : 9; if (d > 0.3) { d30++; top.push([+d.toFixed(1), Math.round(x), Math.round(z)]); } max = Math.max(max, d); } } } top.sort((a, b) => b[0] - a[0]); window.__MU = { punkte: n, ueber30cm: d30, anteil: +(d30 / n * 100).toFixed(1), max: +max.toFixed(1), top: top.slice(0, 5) }; return JSON.stringify(window.__MU); })()",
+  "expect": "window.__MU.punkte > 300 && window.__MU.anteil < 8"
+ },
+ {
+  "n": "steg_aufgang",
+  "x": -1959,
+  "z": 2446,
+  "tx": -1949,
+  "tz": 2457,
+  "pitch": 0.12,
+  "wait": 6000
+ },
+ {
+  "n": "steg_oben",
+  "x": -1931,
+  "z": 2471,
+  "tx": -1942,
+  "tz": 2462,
+  "pitch": 0.12,
+  "wait": 6000
+ },
+ {
+  "n": "steg_platz",
+  "x": -1980,
+  "z": 2481,
+  "tx": -1971,
+  "tz": 2470,
+  "pitch": 0.12,
+  "wait": 6000
+ },
+ {
+  "n": "steg_unten",
+  "x": -1951,
+  "z": 2447,
+  "tx": -1949,
+  "tz": 2461,
+  "pitch": 0.12,
+  "wait": 6000
+ },
+ {
+  "n": "sachsenhaeuser_ufer",
+  "x": -1895,
+  "z": 2439,
+  "tx": -1882,
+  "tz": 2445,
+  "pitch": 0.12,
+  "wait": 6000
+ },
+ {
+  "n": "alte_bruecke",
+  "x": -1563,
+  "z": 2451,
+  "tx": -1563,
+  "tz": 2465,
+  "pitch": 0.12,
+  "wait": 6000
+ },
+ {
+  "n": "fussgaengerzone_hang",
+  "x": 780,
+  "z": -130,
+  "tx": 800,
+  "tz": -110,
+  "pitch": 0.2,
+  "wait": 12000,
+  "js": "(async () => { await window.G.PERF?.settle(12000); const G = window.G, T3 = G.THREE, rc = new T3.Raycaster(), L = []; for (const t of G.TILES.values()) if (t.built && t.grp && Math.abs(t.tx * 500 + 250 - (780)) < 600 && Math.abs(t.tz * 500 + 250 - (-130)) < 600) t.grp.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.geometry.attributes.normal) return; const n = o.geometry.attributes.normal; let u = 0, s = 0; for (let i = 0; i < n.count; i += Math.max(1, Math.floor(n.count / 300))) { s++; if (n.getY(i) > 0.7) u++; } if (u / s > 0.6) L.push(o); }); let n = 0, d30 = 0, max = 0; const top = []; const ende = performance.now() + 40000; for (const t of G.TILES.values()) if (t.built && t.data) for (const r of (t.data.paths || []).concat((t.data.roads || []).filter(r => r.ped))) { if (r.ry) continue; for (let i = 0; i < r.p.length - 1; i++) { const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1], l = Math.hypot(bx - ax, bz - az); if (l < 1) continue; const h = (r.w ? r.w / 2 + 2 : 0.9); for (let s = 1; s < l; s += 4) for (const q of [-h, 0, h]) { const x = ax + (bx - ax) * s / l - (bz - az) / l * q, z = az + (bz - az) * s / l + (bx - ax) / l * q; if (Math.hypot(x - (780), z - (-130)) > 170 || performance.now() > ende || G.deckAt(x, z) !== null || G.solidAt(x, z) >= 0) continue; const y = G.TH(x, z); rc.set(new T3.Vector3(x, y + 4, z), new T3.Vector3(0, -1, 0)); rc.far = 9; const f = rc.intersectObjects(L, false)[0]; n++; const d = f ? Math.abs(f.point.y - y) : 9; if (d > 0.3) { d30++; top.push([+d.toFixed(1), Math.round(x), Math.round(z)]); } max = Math.max(max, d); } } } top.sort((a, b) => b[0] - a[0]); window.__MU = { punkte: n, ueber30cm: d30, anteil: +(d30 / n * 100).toFixed(1), max: +max.toFixed(1), top: top.slice(0, 5) }; return JSON.stringify(window.__MU); })()",
+  "expect": "window.__MU.punkte > 100 && window.__MU.anteil < 8"
+ }
+]
