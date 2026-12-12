@@ -3,6 +3,19 @@
 // eben ist (Treppe im Höhenmodell nicht enthalten), bleibt der Weg, wie er war.
 /** @typedef {{ S: number[], Y: number[], c: number[], p: number[][], w: number, L: number, y0: number, rest: number[][][] }} Lauf */
 const HUB = 0.165, TIEFE = 0.24; // übliche Stufenhöhe und kleinste Auftrittstiefe (m)
+const eck = (arr, A, B, C, D) => arr.push(...A, ...B, ...C, ...A, ...C, ...D);
+/** Vierkantstab von A nach B mit halber Dicke d als Dreiecke in arr */
+function rohr(arr, A, B, d) {
+  const dx = B[0] - A[0], dz = B[2] - A[2], l = Math.hypot(dx, dz) || 1, steil = l < 0.01, ux = steil ? d : -dz / l * d, uz = steil ? 0 : dx / l * d, vy = steil ? 0 : d, vz = steil ? d : 0;
+  const Q = P => [[P[0] + ux, P[1] + vy, P[2] + uz + vz], [P[0] - ux, P[1] + vy, P[2] - uz + vz], [P[0] - ux, P[1] - vy, P[2] - uz - vz], [P[0] + ux, P[1] - vy, P[2] + uz - vz]], a = Q(A), b = Q(B);
+  for (let i = 0; i < 4; i++) eck(arr, a[i], b[i], b[(i + 1) % 4], a[(i + 1) % 4]);
+}
+/** Stahlgeländer am Deckrand von A nach B ([x, y, z], y = Deckhöhe): Pfosten etwa alle 2 m, Handlauf, drei Füllstäbe */
+export function gelaender(arr, A, B) {
+  const n = Math.max(1, Math.round(Math.hypot(B[0] - A[0], B[2] - A[2]) / 2)), hoch = (P, h) => [P[0], P[1] + h, P[2]];
+  for (let i = 0; i <= n; i++) { const t = i / n, P = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t]; rohr(arr, hoch(P, -0.1), hoch(P, 1.05), 0.03); }
+  rohr(arr, hoch(A, 1.05), hoch(B, 1.05), 0.035); for (const h of [0.2, 0.48, 0.76]) rohr(arr, hoch(A, h), hoch(B, h), 0.014);
+}
 /** @param {{ TH: (x: number, z: number) => number, wege: (x: number, z: number) => any[] | undefined, fahrbahn?: (x: number, z: number) => boolean }} X  wege: Einträge [Weg, Abschnitt] der Rasterzelle */
 export function initTreppen(X) {
   const { TH, wege, fahrbahn = () => false } = X;
@@ -50,9 +63,8 @@ export function initTreppen(X) {
   }
   /** Dreiecke aller Treppen: { stufen, gelaender } als Punktlisten */
   function netz(liste) {
-    const stufen = [], gelaender = []; const eck = (arr, A, B, C, D) => arr.push(...A, ...B, ...C, ...A, ...C, ...D);
-    const stab = (A, B, d) => { const dx = B[0] - A[0], dz = B[2] - A[2], l = Math.hypot(dx, dz) || 1, steil = l < 0.01, ux = steil ? d : -dz / l * d, uz = steil ? 0 : dx / l * d, vx = 0, vy = steil ? 0 : d, vz = steil ? d : 0;
-      const Q = P => [[P[0] + ux + vx, P[1] + vy, P[2] + uz + vz], [P[0] - ux + vx, P[1] + vy, P[2] - uz + vz], [P[0] - ux - vx, P[1] - vy, P[2] - uz - vz], [P[0] + ux - vx, P[1] - vy, P[2] + uz - vz]], a = Q(A), b = Q(B); for (let i = 0; i < 4; i++) eck(gelaender, a[i], b[i], b[(i + 1) % 4], a[(i + 1) % 4]); };
+    const stufen = [], stangen = [];
+    const stab = (A, B, d) => rohr(stangen, A, B, d);
     for (const r of liste) { const T = lauf(r); if (!T) continue; const { S, Y, c, L, w } = T, o = w / 2, auf = 0.04;
       const R = s => { const [x, z, nx, nz] = ort(T, s); return [[x + nx * o, z + nz * o], [x - nx * o, z - nz * o]]; };
       for (let k = 0; k < S.length; k++) { const e = S[k + 1] ?? L, y = Y[k] + auf, u = (k ? Y[k - 1] : T.y0 - 0.3) + auf, orte = [S[k], ...c.filter(v => v > S[k] + 0.02 && v < e - 0.02), e]; let [a, b] = R(S[k]);
@@ -63,7 +75,7 @@ export function initTreppen(X) {
       if (r.hl && Y.length > 2) { const n = Math.max(1, Math.round((L - S[0]) / 1.8)), y = s => { let k = 0; while (k < S.length - 1 && S[k + 1] <= s + 1e-6) k++; return Y[k] + auf; };
         for (const sd of [1, -1]) { let alt = null; for (let i = 0; i <= n; i++) { const s = S[0] + (L - S[0]) * i / n, [x, z, nx, nz] = ort(T, s), d = sd * (o - 0.08), f = y(s), A = [x + nx * d, f + 0.92, z + nz * d]; stab([A[0], f - 0.05, A[2]], A, 0.025); if (alt) stab(alt, A, 0.03); alt = A; } } }
     }
-    return { stufen, gelaender };
+    return { stufen, gelaender: stangen };
   }
   return { lauf, hoehe, netz };
 }

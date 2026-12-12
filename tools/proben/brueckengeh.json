@@ -1,0 +1,158 @@
+[
+ {
+  "n": "gehweg_alte_bruecke",
+  "x": -1558.2,
+  "z": 2265,
+  "tx": -1556.5,
+  "tz": 2380,
+  "pitch": 0.15,
+  "wait": 8000,
+  "js": "(()=>{const G=window.G,f=G.floorAt||G.X.floorAt,T=G.TH||G.X.TH,r=[];for(let z=2250;z<=2430;z+=5){const x=-1558.98+3.71*(z-2219.88)/236.89;r.push(f(x,z)-T(x,z));}window.__GW=+Math.min(...r).toFixed(2);return JSON.stringify(r.map(v=>+v.toFixed(1)));})()",
+  "expect": "window.__GW > 2",
+  "y": 15
+ },
+ {
+  "n": "alte_bruecke_wasser",
+  "x": -1535,
+  "z": 2340,
+  "tx": -1560,
+  "tz": 2325,
+  "pitch": 0,
+  "wait": 8000
+ },
+ {
+  "n": "bubis",
+  "x": -1191.5,
+  "z": 2329,
+  "tx": -1200,
+  "tz": 2400,
+  "pitch": 0.15,
+  "wait": 8000,
+  "y": 17
+ },
+ {
+  "n": "untermain",
+  "x": -2380,
+  "z": 2512.5,
+  "tx": -2340,
+  "tz": 2575,
+  "pitch": 0.15,
+  "wait": 8000,
+  "y": 12
+ },
+ {
+  "n": "gelaender_hang",
+  "x": 368.5,
+  "z": -852,
+  "tx": 371,
+  "tz": -895,
+  "pitch": 0.05,
+  "wait": 8000
+ },
+ {
+  "n": "gelaender_hang_seite",
+  "x": 400,
+  "z": -870,
+  "tx": 370,
+  "tz": -877,
+  "pitch": 0,
+  "wait": 8000
+ },
+ {
+  "n": "flach_treppe",
+  "x": 423,
+  "z": -928,
+  "tx": 416.5,
+  "tz": -935,
+  "pitch": 0.15,
+  "wait": 8000,
+  "js": "(()=>{const G=window.G,f=G.floorAt||G.X.floorAt,T=G.TH||G.X.TH;let m=0,a=null,s=0;for(let i=0;i<=40;i++){const t=i/40,x=415.42+2.19*t,z=-935.2-.26*t,y=f(x,z,a===null?1e9:a);if(a!==null)s=Math.max(s,Math.abs(y-a));a=y;m=Math.max(m,y-T(x,z));}window.__FT={hub:+m.toFixed(2),sprung:+s.toFixed(2)};return JSON.stringify(window.__FT);})()",
+  "expect": "window.__FT.hub > 0.15 && window.__FT.sprung < 0.5"
+ },
+ {
+  "n": "flach_treppe2",
+  "x": 474,
+  "z": 1204,
+  "tx": 475.2,
+  "tz": 1212,
+  "pitch": 0.15,
+  "wait": 8000
+ },
+ {
+  "n": "flach_treppe3",
+  "x": -760,
+  "z": -1402,
+  "tx": -762,
+  "tz": -1407,
+  "pitch": 0.15,
+  "wait": 8000
+ },
+ {
+  "n": "flach_treppe4",
+  "x": -554,
+  "z": -1190,
+  "tx": -552,
+  "tz": -1185,
+  "pitch": 0.15,
+  "wait": 8000
+ },
+ {
+  "n": "alte_bruecke_anfang",
+  "x": -1559,
+  "z": 2221,
+  "tx": -1557.5,
+  "tz": 2250,
+  "pitch": 0.15,
+  "wait": 8000,
+  "y": 17
+ },
+ {
+  "n": "alte_bruecke_ende",
+  "x": -1555.5,
+  "z": 2440,
+  "tx": -1555,
+  "tz": 2470,
+  "pitch": 0.15,
+  "wait": 8000,
+  "y": 15
+ },
+ {
+  "n": "alte_bruecke_west",
+  "x": -1575,
+  "z": 2275,
+  "tx": -1573,
+  "tz": 2330,
+  "pitch": 0.15,
+  "wait": 8000,
+  "y": 16
+ },
+ {
+  "n": "bubis_hang",
+  "x": -1170,
+  "z": 2290,
+  "tx": -1190,
+  "tz": 2330,
+  "pitch": 0.2,
+  "wait": 8000
+ },
+ {
+  "n": "hanauer",
+  "x": 2735,
+  "z": 444,
+  "tx": 2780,
+  "tz": 417,
+  "pitch": 0.15,
+  "wait": 8000,
+  "y": 18
+ },
+ {
+  "n": "friedensbruecke",
+  "x": -3120,
+  "z": 3060,
+  "tx": -3060,
+  "tz": 3140,
+  "pitch": 0.15,
+  "wait": 8000,
+  "y": 14
+ }
+]
