@@ -1314,7 +1314,7 @@ function groundMul() { const q = opts.quality || 'mittel'; return q === 'niedrig
 // Fußwege und Fußgängerzonen liegen auch quer zur Laufrichtung auf dem Gelände (ribbon), Fahrbahnen mit Gehweg quer waagerecht
 const quer = r => !r.mw && (!!r.ped || r.w === undefined);
 function corridorH(x, z, mul = groundMul()) { const g = getRoadGrid(); const cx0 = Math.floor(x / CELL), cz0 = Math.floor(z / CELL); let best = null;
-  const pad = DEM.step * mul + 1.5, eigen = mul > 1 ? TH(x, z) - 0.15 : TH(x, z);
+  const pad = DEM.step * mul + 1.5, eigen = Math.min(TH(x, z), TH(x - 0.7, z), TH(x + 0.7, z), TH(x, z - 0.7), TH(x, z + 0.7)) - (mul > 1 ? 0.22 : 0.04); // etwas tiefer, sonst sticht die Erde an Kanten durch den Weg
   { const c = g.get(key(cx0, cz0)); if (c) {
   for (const [r, i] of c) { if (r.ry && (r.el[i] || r.el[i + 1])) continue; const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1]; const lim = r.w / 2 + (r.mw ? 1.6 : 2.6) + pad; const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1; const t = clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1); const ex = x - ax - dx * t, ez = z - az - dz * t; if (ex * ex + ez * ez > lim * lim) continue; const px = ax + dx * t, pz = az + dz * t; let h = quer(r) ? eigen : TH(px, pz); if (r.mw && deckAt(px, pz, 1e9, 0) !== null) h = Math.min(h, TH(ax, az) * (1 - t) + TH(bx, bz) * t); if (best === null || h < best) best = h; } } }
   { const pc = pathGrid.get(key(cx0, cz0)); if (pc) { const lim2 = (1.5 + pad) ** 2;
@@ -1584,7 +1584,7 @@ function* buildCity() { CITY_PART = 'c0';
         const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1];
         const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1, nx = -dz / l * w, nz = dx / l * w;
         const el = r.ry && (r.el[i] || r.el[i + 1]); const ya = el ? (r.el[i] ? r.ry[i] : wSurf(ax, az)) : undefined, yb = el ? (r.el[i + 1] ? r.ry[i + 1] : wSurf(bx, bz)) : undefined;
-        const ns = Math.max(1, Math.ceil(l / 3)); for (let q = 0; q < ns; q++) { const t0 = q / ns, t1 = (q + 1) / ns; const x0 = ax + (bx - ax) * t0, z0 = az + (bz - az) * t0, x1 = ax + (bx - ax) * t1, z1 = az + (bz - az) * t1; const y0 = el ? ya + (yb - ya) * t0 : wSurf(x0, z0), y1 = el ? ya + (yb - ya) * t1 : wSurf(x1, z1); // flacher Querschnitt: Höhe der Mittellinie
+        const ns = Math.max(1, Math.ceil(l / (fq && Math.abs(wSurf(ax, az) - wSurf(bx, bz)) + Math.abs(2 * wSurf((ax + bx) / 2, (az + bz) / 2) - wSurf(ax, az) - wSurf(bx, bz)) > 0.4 ? 1.3 : 3))); for (let q = 0; q < ns; q++) { const t0 = q / ns, t1 = (q + 1) / ns; const x0 = ax + (bx - ax) * t0, z0 = az + (bz - az) * t0, x1 = ax + (bx - ax) * t1, z1 = az + (bz - az) * t1; const y0 = el ? ya + (yb - ya) * t0 : wSurf(x0, z0), y1 = el ? ya + (yb - ya) * t1 : wSurf(x1, z1); // flacher Querschnitt: Höhe der Mittellinie
           if (fq && !el) { const m = Math.max(Math.abs(wSurf(x0 + nx, z0 + nz) - y0), Math.abs(wSurf(x0 - nx, z0 - nz) - y0), Math.abs(wSurf(x1 + nx, z1 + nz) - y1), Math.abs(wSurf(x1 - nx, z1 - nz) - y1)) > 0.05 ? Math.ceil(w / 0.8) : 1; // Streifen quer, nur wo es Gefälle gibt
             for (let c = 0; c < m; c++) { const f = 1 - 2 * c / m, g = 1 - 2 * (c + 1) / m; const A = [x0 + nx * f, z0 + nz * f], B = [x1 + nx * f, z1 + nz * f], C = [x1 + nx * g, z1 + nz * g], D = [x0 + nx * g, z0 + nz * g]; tri(A, B, C); tri(A, C, D); } continue; }
           const A = [x0 + nx, z0 + nz, y0], B = [x1 + nx, z1 + nz, y1], C = [x1 - nx, z1 - nz, y1], D = [x0 - nx, z0 - nz, y0]; tri(A, B, C); tri(A, C, D); }

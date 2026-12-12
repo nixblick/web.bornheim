@@ -1,6 +1,6 @@
 // Geländenetz einer Kachel (12.12.2026, Mainufer): Dreiecksnetz wie bisher, aber an Stufen neben Wegen örtlich feiner.
 // Auf „Mittel“ stehen die Stützpunkte rund 8 m auseinander (63 Felder je 500 m), Ufermauern und Böschungen sind schmaler:
-// das grobe Netz schnitt durch Wege oder lag metertief darunter. Solche Felder werden hier auf das 4-m-Raster geteilt.
+// das grobe Netz schnitt durch Wege oder lag metertief darunter. Solche Felder werden hier auf ein 2-m-Raster geteilt (4 m reichten nicht: Erde stach durch die Wege).
 // Die Höhen des gebauten Netzes bleiben gemerkt; Bäume, Laternen und Stadtmöbel lesen sie mit hoehe() und stehen damit
 // auf genau dem Boden, der gezeichnet wird (vorher wurde mit 8,00 statt 7,94 m nachgerechnet, am Kachelrand 4 m daneben).
 /** @typedef {{ n: number, k: number, s: number, x0: number, z0: number, H: Float32Array, fein: Uint8Array, F: Float32Array | null }} Netz */
@@ -15,7 +15,7 @@ export function initBoden(X) {
 
   /** Baut das Netz der Kachel; gibt zwischendurch ab. Liefert Punkte und Dreiecke. */
   function* bau(tx, tz, mul) {
-    const n = Math.round(TS / (schritt * mul)), s = TS / n, k = mul, drop = mul === 1 ? 0.03 : 0.06, x0 = tx * TS, z0 = tz * TS, w = n + 1;
+    const n = Math.round(TS / (schritt * mul)), s = TS / n, k = mul === 1 ? 1 : mul * 2 /* geteilte Felder: 2-m-Raster */, drop = mul === 1 ? 0.03 : 0.06, x0 = tx * TS, z0 = tz * TS, w = n + 1;
     const H = new Float32Array(w * w), fein = new Uint8Array(n * n); let teile = 0;
     for (let j = 0, i = 0; j < w; j++) for (let q = 0; q < w; q++, i++) { H[i] = groundH(x0 + q * s, z0 + j * s, mul) - drop; if ((i & 255) === 255) yield; }
     if (k > 1) for (let j = 0; j < n; j++) { for (let q = 0; q < n; q++) { const x = x0 + q * s, z = z0 + j * s; if (!wegNah(x + s / 2, z + s / 2)) continue;
