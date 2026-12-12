@@ -11,7 +11,8 @@
 5. Stützmauern: wo Glätten die Straße, das Gleis oder ein Haus mitnähme, läuft der Weg auf einer eigenen Rampe über dem Gelände
    ("ry"/"el", "sm": seitlich Mauern bis zum Boden). Das Gelände bleibt.
 6. Gehwege neben der Fahrbahn einer Straßenbrücke bekommen ein Deck auf Höhe der Straße.
-7. Flache Treppen: ist die Höhe im Raster nur verschmiert, wird das obere Ende auf die Geländehöhe dahinter gelegt ("ry").
+7. Flache Treppen: der Höhenunterschied kommt aus dem 1-m-Raster (tools/treppen_dgm1.json), das obere Ende liegt entsprechend höher ("ry").
+8. Emser Brücke: das Straßendeck läuft durch (strassenzug).
 
 Treppen und Brücken kommen aus OpenStreetMap (data/raw/treppen.json, wird einmal geholt).
 Nach einem Neubau der Kacheln nach road_cuts.py und gelaende_stellen.py laufen lassen. Mehrfach aufrufbar.
@@ -358,8 +359,9 @@ def umgebung(tiles, TH):
     return an, fahrbahn, amhaus
 
 
-def rampe(q0, H0, g, ohne, an, fahrbahn, TH):
-    """Alle Wege, die an q0 auf Höhe H0 hängen, fallen mit Gefälle g, bis das Gelände sie trägt. Liste (Weg, neue Werte) oder None."""
+def rampe(q0, H0, g, ohne, an, fahrbahn, TH, hoehen=None):
+    """Alle Wege, die an q0 auf Höhe H0 hängen, fallen mit Gefälle g, bis das Gelände sie trägt. Liste (Weg, neue Werte) oder None.
+    hoehen: bekommt die Höhe der Punkte, an denen noch eine Treppe aus ohne hängt (Treppenzug mit Absätzen)."""
     Y = {}; h = [(-H0, q0)]; wege = {}
     while h:
         y, q = heapq.heappop(h); y = -y
@@ -367,8 +369,10 @@ def rampe(q0, H0, g, ohne, an, fahrbahn, TH):
         Y[q] = y
         if y < TH(*q) + 0.05: continue
         nb = [(r, i) for r, i in an[q] if id(r) not in ohne]
-        if len(Y) > 60 or (not nb and q != q0): return None
-        if y > TH(*q) + 0.25 and (any("w" in r or r.get("ry") or "st" in r for r, _ in nb) or (len(nb) == 1 and nb[0][1] in (0, len(nb[0][0]["p"]) - 1) and q != q0)): return None  # Straße, Treppe, Brücke oder Wegende in der Luft
+        an_treppe = hoehen is not None and q != q0 and any(id(r) in ohne for r, _ in an[q])
+        if an_treppe: hoehen[q] = y
+        if len(Y) > 60 or (not nb and q != q0 and not an_treppe): return None
+        if y > TH(*q) + 0.25 and (any("w" in r or r.get("ry") or "st" in r for r, _ in nb) or (len(nb) == 1 and nb[0][1] in (0, len(nb[0][0]["p"]) - 1) and q != q0 and not an_treppe)): return None  # Straße, Treppe, Brücke oder Wegende in der Luft
         for r, i in nb:
             if "w" in r or r.get("ry") or "st" in r: continue
             wege[id(r)] = r
@@ -390,48 +394,121 @@ def rampe(q0, H0, g, ohne, an, fahrbahn, TH):
 
 
 def flache(tiles, TH):
-    """Treppen, deren Höhe im 4-m-Raster verschmiert ist: Das obere Ende kommt auf die Höhe, die das Gelände kurz dahinter hat (höchstens
-    Stufenzahl x HUB), der Weg oben läuft eben weiter, bis das Gelände ihn trägt. Endet die Treppe an einem Haus, gilt die Stufenzahl.
-    Welches Ende oben liegt, steht in OpenStreetMap (incline); ohne Richtung, Stufenzahl oder Höhe im Gelände bleibt der Weg."""
-    HUB = 0.15; an, fahrbahn, amhaus = umgebung(tiles, TH); stat = collections.Counter()
+    """Treppen, deren Höhe im 4-m-Raster verschwindet. Der Unterschied zwischen den Enden kommt aus dem 1-m-Raster (tools/treppen_dgm1.json,
+    tools/treppen_dgm1.py): das obere Ende liegt um so viel über dem unteren, der Weg oben läuft flach aus, bis das Gelände ihn trägt.
+    Endet die Treppe oben an einem Haus, kennt das Höhenmodell den Sockel nicht; dort gilt Stufenzahl x HUB in Richtung von incline.
+    Widersprechen sich Messung und OpenStreetMap, bleibt der Weg."""
+    HUB = 0.15; an, fahrbahn, amhaus = umgebung(tiles, TH); stat = collections.Counter(); DGM = json.load(open("tools/treppen_dgm1.json")); offen = []
     for d in tiles.values():
         for r in d.get("paths", []):
             auf = r.pop("_auf", None); lv = r.pop("_lv", 0)
             if "st" not in r or r.get("ry"): continue
             p = [(q[0], q[1]) for q in r["p"]]; L = sum(map(math.dist, p, p[1:])); hs = [TH(*q) for q in stationen(p, 1.0) + [p[-1]]]
             if max(hs) - min(hs) >= 0.3: continue
-            if not auf or lv or r["st"] < 2: stat["ohne Richtung, Stufenzahl oder im Untergrund"] += 1; continue
-            u, o = (p[0], p[-1]) if auf > 0 else (p[-1], p[0]); oben = [x for x in an[o] if x[0] is not r]
-            if not [x for x in an[u] if x[0] is not r]: stat["unten kein Weg (Abgang)"] += 1; continue
-            soll = r["st"] * HUB; H = TH(*u) + soll; a = None
-            if not oben:
-                if not amhaus(o, 2.5): stat["oben kein Weg und kein Haus"] += 1; continue
-                if soll > 2.5: stat["am Haus zu hoch"] += 1; continue
-                a = []
-            else:
-                hoch = -1e9  # höchstes Gelände auf den Wegen oben, bis 10 m weit
-                for w, i in oben:
-                    for s in (-1, 1):
-                        j = i; c = 0.0
-                        while 0 <= j + s < len(w["p"]) and c < 10 and "st" not in w:
-                            A, B = w["p"][j], w["p"][j + s]; l = math.dist(A, B); n = max(1, math.ceil(l)); hoch = max([hoch] + [TH(A[0] + (B[0] - A[0]) * e / n, A[1] + (B[1] - A[1]) * e / n) for e in range(n + 1) if c + l * e / n <= 10]); c += l; j += s
-                H = min(H, hoch)
-            if H - TH(*u) < 0.32: stat["auch dahinter eben"] += 1; continue
-            if H - TH(*u) > 0.8 * L: stat["zu steil"] += 1; continue
+            m = DGM.get(",".join(str(v) for q in (p[0], p[-1]) for v in q)); m = m[1] if m else 0; haus = False
+            if abs(m) < 0.32:
+                o = p[-1] if (auf or 0) > 0 else p[0]; haus = bool(auf) and not lv and r["st"] > 2 and r["st"] * HUB <= 2.5 and not [x for x in an[o] if x[0] is not r] and amhaus(o, 2.5) and len(an[p[0] if auf > 0 else p[-1]]) > 1
+                if not haus: stat["auch im 1-m-Raster eben"] += 1; continue
+                m = auf * r["st"] * HUB
+            elif auf and auf * m < 0: stat["Messung gegen OSM-Richtung"] += 1; continue
+            if L < 0.5 or abs(m) > 0.8 * L or (r["st"] > 2 and abs(m) > 0.3 * r["st"]): stat["zu steil"] += 1; continue
             if any(fahrbahn(*q, 0.3) for q in stationen(p, 0.5)[1:]): stat["auf der Fahrbahn"] += 1; continue
-            if a is None:
-                for g in (0.04, 0.08, 0.15):
-                    a = rampe(o, H, g, {id(r)}, an, fahrbahn, TH)
-                    if a is not None: break
-                if a is None: stat["oben Straße, Platz oder Treppe"] += 1; continue
-            c = 0.0; ry = []
-            for i, q in enumerate(p): c += math.dist(p[i - 1], q) if i else 0; ry.append(round(TH(*u) + (H - TH(*u)) * (c / L if auf > 0 else 1 - c / L), 2))
-            r["ry"] = ry; r["el"] = [1] * len(p); stat["bekommen Stufen" + ("" if oben else " (am Haus)")] += 1
-            for w, n in a:
-                w.update(n)
-                for i, q in enumerate(w["p"]):
-                    if not any(x is w for x, _ in an[q[0], q[1]]): an[q[0], q[1]].append((w, i))
-    print("Flache Treppen:", dict(stat))
+            offen.append((r, p, L, m, haus))
+    sperre = set(); alle = offen; undo = {}; basis = stat
+    while True:  # scheitert eine Treppe an einem schon angehobenen Punkt, fallen ihre Nachbarn mit weg: zurück auf Anfang
+        stat = collections.Counter(basis); offen = [x for x in alle if id(x[0]) not in sperre]; vorher = len(sperre); runde = 0
+        stat["Treppenzug passt nicht"] += len(sperre)
+        flach = {id(x[0]): x for x in offen}; fuss = {}; pech = []
+        def merke(w): undo.setdefault(id(w), (w, dict(w)))
+        def schlecht(r, u, o): pech.append((r, u, o))  # fuss: schon angehobene Punkte (Treppenzüge: erst die untere Treppe, dann die nächste)
+        def unten(x): return x[1][0] if x[3] > 0 else x[1][-1]
+        def oben(x): return x[1][-1] if x[3] > 0 else x[1][0]
+        davor = collections.defaultdict(set)  # Treppe -> Treppen, deren oberes Ende höchstens 15 m Weg vor ihrem Fuß liegt
+        fuesse = collections.defaultdict(list)
+        for x in offen: fuesse[unten(x)].append(id(x[0]))
+        for x in offen:
+            st = [(oben(x), 0.0)]; seen = set()
+            while st:
+                q, c = st.pop()
+                if q in seen or c > 15: continue
+                seen.add(q)
+                for z in fuesse.get(q, ()):
+                    if z != id(x[0]): davor[z].add(id(x[0]))
+                for w, i in an[q]:
+                    if "st" in w or "w" in w: continue
+                    for j in (i - 1, i + 1):
+                        if 0 <= j < len(w["p"]): o = k2_(w["p"][j]); st.append((o, c + math.dist(q, o)))
+        while offen and runde < 12:
+            runde += 1; rest = []
+            for x in offen:
+                r, p, L, m, haus = x; u, o = unten(x), oben(x)
+                if runde < 11 and any(z in davor[id(r)] for z in (id(y[0]) for y in offen)) and not all(id(r) in davor[z] for z in davor[id(r)]): rest.append(x); continue  # die Treppe darunter zuerst
+                hu = fuss.get(u, TH(*u)); H = hu + abs(m); nachbar = [y for y, _ in an[o] if y is not r]
+                if fuss.get(o) is not None:  # Nachbartreppe hat das obere Ende schon gelegt
+                    if not 0.5 * abs(m) < fuss[o] - hu < 1.5 * abs(m): stat["passt nicht zur Nachbartreppe"] += 1; schlecht(r, u, o); continue
+                    H = fuss[o]; a = []
+                elif not nachbar:
+                    if H - TH(*o) > 0.45 and not amhaus(o, 2.5): stat["oben kein Weg"] += 1; schlecht(r, u, o); continue
+                    a = []
+                else:
+                    wartet = {id(y[0]) for y in offen if not y[0].get("ry")}; a = None
+                    for teil, g in ((t, g) for t in (1, 0.75, 0.5) for g in (0.04, 0.08, 0.15)):  # passt die volle Höhe nicht ins gröbere Gelände, dann weniger
+                        if teil < 1 and abs(m) * teil < 0.32: break
+                        hh = {}; H = hu + abs(m) * teil; a = rampe(o, H, g, {id(r)} | wartet, an, fahrbahn, TH, hh)
+                        if a is not None: stat["davon niedriger"] += teil < 1; break
+                    if a is None and H - TH(*o) <= 0.25: a = []; hh = {}
+                    if a is None: stat["oben Straße, Platz oder Treppe"] += 1; schlecht(r, u, o); continue
+                    if any(id(y) in wartet for y in nachbar): fuss[o] = H
+                    for q, y in hh.items():
+                        if y > TH(*q) + 0.05: fuss.setdefault(q, y)
+                c = 0.0; ry = []
+                for i, q in enumerate(p): c += math.dist(p[i - 1], q) if i else 0; t = c / L if m > 0 else 1 - c / L; ry.append(round(hu + (H - hu) * t, 2))
+                merke(r); r["ry"] = ry; r["el"] = [1] * len(p); stat["bekommen Stufen" + (" (am Haus)" if haus else "")] += 1
+                for w, n in a:
+                    merke(w); w.update(n)
+                    for i, q in enumerate(w["p"]):
+                        if not any(y is w for y, _ in an[q[0], q[1]]): an[q[0], q[1]].append((w, i))
+            offen = rest
+        for r, p, *_ in alle:  # Kante zwischen Treppe und Weg
+            for q, y in zip(p, r.get("ry", ())):
+                for w in {id(w): w for w, _ in an[q] if w is not r}.values():
+                    if any(k2_(v) == q and abs((w["ry"][i] if w.get("ry") else TH(*q)) - y) > 0.3 for i, v in enumerate(w["p"])): sperre.add(id(r))
+        for r, u, o in pech:
+            if u in fuss or o in fuss: sperre |= {id(y) for q in (u, o) for y, _ in an[q] if id(y) in flach}
+        if len(sperre) == vorher: break
+        for w, alt in undo.values(): w.clear(); w.update(alt)
+        undo.clear(); an, fahrbahn, amhaus = umgebung(tiles, TH)
+    print("Flache Treppen:", dict(stat), "offen", len(offen))
+
+def strassenzug(tiles, TH, namen=("Emser Brücke",)):
+    """Straßenbrücken, deren Deck zwischen zwei hohen Stücken auf den Boden fiel (tools/bridges.py hebt nur über Wasser und Kreuzungen an):
+    alle zusammenhängenden Brückenstücke wie ein Faden zwischen den Enden spannen, nie tiefer als bisher."""
+    br = [r for d in tiles.values() for r in d.get("roads", []) if r.get("br") and not r.get("fb")]; an = collections.defaultdict(list); fest = set(); n = 0
+    for i, r in enumerate(br):
+        for q in (r["p"][0], r["p"][-1]): an[k2_(q)].append(i)
+    for d in tiles.values():
+        for r in d.get("roads", []):
+            if not r.get("br"): fest |= {k2_(q) for q in r["p"] if k2_(q) in an}
+    zug = [i for i, r in enumerate(br) if r.get("n") in namen]; da = set(zug)
+    while zug:
+        for q in (br[(i := zug.pop())]["p"][0], br[i]["p"][-1]):
+            if k2_(q) in fest: continue
+            for j in an[k2_(q)]:
+                if j not in da: da.add(j); zug.append(j)
+    Y = {}; nb = collections.defaultdict(list)
+    for i in da:
+        p = [k2_(q) for q in br[i]["p"]]; y = br[i].get("ry") or [TH(*q) for q in p]
+        for q, h in zip(p, y): Y[q] = max(Y.get(q, -1e9), h)
+        for a, b in zip(p, p[1:]): l = max(0.1, math.dist(a, b)); nb[a].append((b, l)); nb[b].append((a, l))
+    fest |= {q for q in nb if len(nb[q]) == 1}; unten = dict(Y); frei = [q for q in nb if q not in fest]
+    for _ in range(40000):
+        m = 0
+        for q in frei: y = max(unten[q], sum(Y[o] / l for o, l in nb[q]) / sum(1 / l for _, l in nb[q])); m = max(m, abs(y - Y[q])); Y[q] = y
+        if m < 0.0005: break
+    for i in da:
+        r = br[i]; r["ry"] = [round(Y[k2_(q)], 2) for q in r["p"]]; r["el"] = [int(Y[k2_(q)] > TH(*q) + 0.25) for q in r["p"]]; n += any(r["el"])
+        if not any(r["el"]): del r["ry"], r["el"]
+    steil = max((abs(Y[a] - Y[b]) / l for a in nb for b, l in nb[a] if l > 3), default=0); print(f"Straßenbrücken gespannt: {n} Stücke, größte Anhebung {max(Y[q] - unten[q] for q in Y):.1f} m, steilste Stelle {steil * 100:.0f} %")
 
 
 def gehwege(tiles, br, TH):
@@ -473,7 +550,7 @@ def gehwege(tiles, br, TH):
                     if y > TH(*F[n]) + 0.25 and fahrbahn(*F[n], 0): return None
                     Y[n] = y; B[n] = "n" if y > TH(*F[n]) + 0.1 else "b"
         A = B
-        if any(a == "n" and 0.3 < y - TH(*q) < 4 and fahrbahn(*q, 0.5) for q, y, a in zip(F, Y, A)): return None  # Querstraße darunter hätte keinen Platz
+        if any(a == "n" and 0.3 < y - TH(*q) < 3.4 and fahrbahn(*q, 0.5) for q, y, a in zip(F, Y, A)): return None  # Querstraße darunter hätte keinen Platz
         for n, x in enumerate(A):
             if laeufe and laeufe[-1][0] == x: laeufe[-1][2] = n
             else: laeufe.append([x, n, n])
@@ -736,7 +813,7 @@ def main(dry):
     files = {tuple(map(int, os.path.basename(f)[:-5].split("_"))): f for f in sorted(glob.glob("data/tiles/*_*.json"))}
     tiles = {k: json.load(open(f, encoding="utf-8")) for k, f in files.items()}; vor = {k: json.dumps(d) for k, d in tiles.items()}
     dem = Dem(); treppe, br = osm(tiles)
-    plaetze(tiles); treppen(tiles, treppe); bruecken(tiles, br, dem.TH); glaetten(tiles, dem, treppe); gehwege(tiles, br, dem.TH); mauern(tiles, dem, treppe); flache(tiles, dem.TH)
+    plaetze(tiles); strassenzug(tiles, dem.TH); treppen(tiles, treppe); bruecken(tiles, br, dem.TH); glaetten(tiles, dem, treppe); gehwege(tiles, br, dem.TH); mauern(tiles, dem, treppe); flache(tiles, dem.TH)
     neu = [k for k, d in tiles.items() if json.dumps(d) != vor[k]]; print(len(neu), "Kacheln,", len(dem.dirty), "Höhenkacheln geändert")
     if dry: return
     for k in neu: open(files[k], "w", encoding="utf-8").write(json.dumps(tiles[k], separators=(",", ":"), ensure_ascii=False))

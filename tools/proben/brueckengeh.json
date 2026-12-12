@@ -60,13 +60,13 @@
  },
  {
   "n": "flach_treppe",
-  "x": 423,
-  "z": -928,
-  "tx": 416.5,
-  "tz": -935,
+  "x": 826.5,
+  "z": -1958.2,
+  "tx": 822,
+  "tz": -1959.4,
   "pitch": 0.15,
   "wait": 8000,
-  "js": "(()=>{const G=window.G,f=G.floorAt||G.X.floorAt,T=G.TH||G.X.TH;let m=0,a=null,s=0;for(let i=0;i<=40;i++){const t=i/40,x=415.42+2.19*t,z=-935.2-.26*t,y=f(x,z,a===null?1e9:a);if(a!==null)s=Math.max(s,Math.abs(y-a));a=y;m=Math.max(m,y-T(x,z));}window.__FT={hub:+m.toFixed(2),sprung:+s.toFixed(2)};return JSON.stringify(window.__FT);})()",
+  "js": "(()=>{const G=window.G,f=G.floorAt||G.X.floorAt,T=G.TH||G.X.TH;let m=0,a=null,s=0;for(let i=0;i<=40;i++){const t=i/40,x=821.27+(3.31)*t,z=-1959.61+(0.87)*t,y=f(x,z,a===null?1e9:a);if(a!==null)s=Math.max(s,Math.abs(y-a));a=y;m=Math.max(m,y-T(x,z));}window.__FT={hub:+m.toFixed(2),sprung:+s.toFixed(2)};return JSON.stringify(window.__FT);})()",
   "expect": "window.__FT.hub > 0.15 && window.__FT.sprung < 0.5"
  },
  {

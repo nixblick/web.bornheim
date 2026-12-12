@@ -1,6 +1,6 @@
 // Treppen mit Stufen (treppen.js) und Wege auf Stützmauern (tools/wege_stufen.py) ohne Browser, mit echten Kacheln.
 //   node tools/treppen.test.mjs
-import { readFileSync } from 'node:fs'; import assert from 'node:assert/strict'; import { initTreppen, gelaender } from '../treppen.js';
+import { readFileSync } from 'node:fs'; import assert from 'node:assert/strict'; import { initTreppen, gelaender, pfeiler } from '../treppen.js';
 const dem = new Map(), datei = p => new URL('../' + p, import.meta.url);
 function TH(x, z) { // wie game.js
   const tx = Math.floor(x / 500), tz = Math.floor(z / 500), k = tx + '_' + tz;
@@ -25,7 +25,9 @@ assert.ok(g >= 20, `nur ${g} von ${n} Treppen mit Stufen`);
 { const T = initTreppen({ TH, wege: () => undefined }); let f = 0; for (const k of ['0_-2', '1_2', '0_2', '-2_-3']) { const P = K(k).paths; for (const r of P) if (r.st !== undefined && r.ry) { const t = T.lauf(r), u = r.ry[0] > r.ry[r.ry.length - 1] ? 0 : r.p.length - 1, q = r.p[u]; assert.ok(t, `keine Stufen bei ${q}`); f++;
     for (const w of P) if (w.sm) w.p.forEach((v, i) => { if (v[0] === q[0] && v[1] === q[1] && w.el[i]) assert.ok(Math.abs(w.ry[i] - r.ry[u]) < 0.06, `Absatz bei ${q}`); }); } } assert.ok(f >= 5, `nur ${f} flache Treppen mit Stufen`); }
 // Geländer: Pfosten und Stäbe, nichts unter dem Deck
-{ const v = []; gelaender(v, [0, 5, 0], [4, 5, 0]); assert.ok(v.length / 9 === 7 * 8 && v.every(Number.isFinite)); for (let i = 1; i < v.length; i += 3) assert.ok(v[i] > 4.85 && v[i] < 6.2); }
+{ const v = []; gelaender(v, [0, 5, 0], [4, 5, 0]); assert.ok(v.length / 9 === 6 * 8 && v.every(Number.isFinite)); for (let i = 1; i < v.length; i += 3) assert.ok(v[i] > 4.85 && v[i] < 6.2); }
+// Pfeiler: vom Grund bis unters Deck, quer zur Fahrtrichtung breit
+{ const v = []; pfeiler(v, 10, 20, -3, 6, 1, 0, 0.8, 5, 1.15, 14); let a = 99, b = -99, q = 0, l = 0; for (let i = 0; i < v.length; i += 3) { a = Math.min(a, v[i + 1]); b = Math.max(b, v[i + 1]); l = Math.max(l, Math.abs(v[i] - 10)); q = Math.max(q, Math.abs(v[i + 2] - 20)); } assert.ok(v.length / 9 === 56 && a === -3 && b === 6 && l < 1 && q > 4.8); }
 // Wege auf Stützmauern: nie unter dem Gelände, höchstens 35 % steil, kein Knick über 1,6 m auf 2 x 4 m
 let sm = 0; for (const k of ['2_2', '-2_2', '-5_3', '-13_-2']) for (const r of K(k).paths) if (r.sm) { sm++; assert.equal(r.ry.length, r.p.length); assert.equal(r.el.length, r.p.length);
   r.p.forEach((q, i) => { assert.ok(r.ry[i] > TH(...q) - 0.02, `unter dem Gelände bei ${q}`); if (i && r.el[i] && r.el[i - 1]) { const l = Math.hypot(q[0] - r.p[i - 1][0], q[1] - r.p[i - 1][1]); assert.ok(l < 0.5 || Math.abs(r.ry[i] - r.ry[i - 1]) / l < 0.36, `zu steil bei ${q}`); } }); }
