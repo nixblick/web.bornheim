@@ -7,6 +7,7 @@
 #   4. node tools/gleisbruecke.test.mjs (Eisenbahnbruecke in den Kacheln, #226)
 #   5. node tools/strassenhoehe.test.mjs (Straßen unter Bahndämmen, Stadien; tools/road_cuts.py, gelaende_stellen.py)
 #   6. node tools/boden.test.mjs (Geländenetz am Mainufer, boden.js)
+#   7. node tools/wege.test.mjs (Wegkappen, Plätze, Fußgängerbrücken, Stufen; tools/wege_stufen.py)
 # ESLint/tsc und die Browser-Proben laufen im Workflow "Spieltest" auf GitHub.
 # Letzte Zeile: VERIFY GRUEN oder VERIFY ROT, Rueckgabe 0 nur bei gruen.
 set -uo pipefail
@@ -27,6 +28,7 @@ node tools/streaming.test.mjs || rot=1
 node tools/gleisbruecke.test.mjs || rot=1
 node tools/strassenhoehe.test.mjs || rot=1
 node tools/boden.test.mjs || rot=1
+node tools/wege.test.mjs || rot=1
 
 if [ "$rot" = 0 ]; then echo "VERIFY GRUEN"; else echo "VERIFY ROT"; fi
 exit $rot
