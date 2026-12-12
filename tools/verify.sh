@@ -5,7 +5,7 @@
 #   2. python3 tools/podcast.py --pruefen (Folgen hoechstens 30 MB, #284)
 #   3. node tools/streaming.test.mjs (Kachel-Streaming aus game.js mit Attrappen, #269)
 #   4. node tools/gleisbruecke.test.mjs (Eisenbahnbruecke in den Kacheln, #226)
-#   5. node tools/strassenhoehe.test.mjs (Straßen unter Bahndämmen, tools/road_cuts.py)
+#   5. node tools/strassenhoehe.test.mjs (Straßen unter Bahndämmen, Stadien; tools/road_cuts.py, gelaende_stellen.py)
 #   6. node tools/boden.test.mjs (Geländenetz am Mainufer, boden.js)
 # ESLint/tsc und die Browser-Proben laufen im Workflow "Spieltest" auf GitHub.
 # Letzte Zeile: VERIFY GRUEN oder VERIFY ROT, Rueckgabe 0 nur bei gruen.

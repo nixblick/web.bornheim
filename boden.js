@@ -6,7 +6,7 @@
 /** @typedef {{ n: number, k: number, s: number, x0: number, z0: number, H: Float32Array, fein: Uint8Array, F: Float32Array | null }} Netz */
 /**
  * @param {{ TS: number, schritt: number, TH: (x: number, z: number) => number, groundH: (x: number, z: number, mul: number) => number,
- *   wegNah: (x: number, z: number) => boolean }} X */
+ *   wegNah: (x: number, z: number, s: number) => boolean }} X */
 export function initBoden(X) {
   const { TS, schritt, TH, groundH, wegNah } = X;
   const HOCH = 0.25, TIEF = 0.8; // Feld teilen, wenn das grobe Netz so weit über bzw. unter dem echten Gelände läge (m)
@@ -18,10 +18,16 @@ export function initBoden(X) {
     const n = Math.round(TS / (schritt * mul)), s = TS / n, k = mul === 1 ? 1 : 4 /* geteilte Felder: 2-m-Raster (Mittel), 3 m (Niedrig) */, drop = mul === 1 ? 0.03 : 0.06, x0 = tx * TS, z0 = tz * TS, w = n + 1;
     const H = new Float32Array(w * w), fein = new Uint8Array(n * n); let teile = 0;
     for (let j = 0, i = 0; j < w; j++) for (let q = 0; q < w; q++, i++) { H[i] = groundH(x0 + q * s, z0 + j * s, mul) - drop; if ((i & 255) === 255) yield; }
-    if (k > 1) for (let j = 0; j < n; j++) { for (let q = 0; q < n; q++) { const x = x0 + q * s, z = z0 + j * s; if (!wegNah(x + s / 2, z + s / 2)) continue;
+    if (k > 1) for (let j = 0; j < n; j++) { for (let q = 0; q < n; q++) { const x = x0 + q * s, z = z0 + j * s; if (!wegNah(x + s / 2, z + s / 2, s)) continue;
       const a = TH(x, z), b = TH(x, z + s), c = TH(x + s, z + s), d = TH(x + s, z); let f = false;
       for (let g = 0; g <= 4 && !f; g++) for (let e = 0; e <= 4; e++) { const u = e / 4, v = g / 4, dy = tri(a, b, c, d, u, v) - TH(x + u * s, z + v * s); if (dy > HOCH || dy < -TIEF) { f = true; break; } }
-      if (f) { fein[j * n + q] = 1; teile++; } } if ((j & 3) === 3) yield; }
+      if (f) fein[j * n + q] = 1; } if ((j & 3) === 3) yield; }
+    if (k > 1) { // Nachbarfelder mit Weg mitteilen (sonst sticht die grobe Feldkante durchs Pflaster) und die Uferlinie: Wasser an einer Ecke, Land an der anderen
+      const nass = new Uint8Array(w * w); for (let j = 0, i = 0; j < w; j++) for (let q = 0; q < w; q++, i++) nass[i] = H[i] + drop < TH(x0 + q * s, z0 + j * s) - 2 ? 1 : 0;
+      const kern = fein.slice(), nb = (q, j) => q >= 0 && j >= 0 && q < n && j < n && kern[j * n + q] === 1; yield;
+      for (let j = 0; j < n; j++) for (let q = 0; q < n; q++) { const o = j * n + q; if (!fein[o]) { const i = j * w + q, u = nass[i] + nass[i + 1] + nass[i + w] + nass[i + w + 1];
+        if ((u > 0 && u < 4) || ((nb(q - 1, j) || nb(q + 1, j) || nb(q, j - 1) || nb(q, j + 1)) && wegNah(x0 + (q + 0.5) * s, z0 + (j + 0.5) * s, s))) fein[o] = 1; } if (fein[o]) teile++; }
+      yield; }
     /** @type {Netz} */ const N = { n, k, s, x0, z0, H, fein, F: null };
     const pos = [], idx = []; for (let j = 0, i = 0; j < w; j++) for (let q = 0; q < w; q++, i++) pos.push(x0 + q * s, H[i], z0 + j * s);
     if (teile) { const W = n * k + 1, F = N.F = new Float32Array(W * W).fill(NaN), id = new Map(); const ist = (q, j) => q >= 0 && j >= 0 && q < n && j < n && fein[j * n + q] === 1; // Kachelrand zählt als grob: passt so zur Nachbarkachel

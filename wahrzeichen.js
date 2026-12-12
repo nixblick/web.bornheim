@@ -216,9 +216,10 @@ export function initWahrzeichen(X) {
   // Dunst-Sockel (13.11.2026): Jenseits des Nebels verschwindet der Boden in Nebelfarbe, der Turmfuß blieb scharf, die Hochhäuser
   // schienen zu schweben. Ein offener Zylinder in Nebelfarbe, unten deckend, oben durchsichtig, legt sich um den Fuß; nah unsichtbar.
   function sockel(g) { if (g.userData.sockel) return g.userData.sockel; const bb = new THREE.Box3().setFromObject(g); const R = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) * 0.62 + 6;
-    const geo = new THREE.CylinderGeometry(R, R, 60, 24, 6, true); const p = geo.attributes.position, col = new Float32Array(p.count * 4);
-    for (let i = 0; i < p.count; i++) { const a = Math.max(0, Math.min(1, 1 - (p.getY(i) + 30) / 60)); col.set([1, 1, 1, a * a], i * 4); }
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 4)); geo.translate(0, 26, 0);
+    const H = HOCH.has(g.userData.b.lm) ? 60 : Math.max(8, Math.min(20, (bb.max.y - bb.min.y) * 0.35)); // niedrige Bauten (Römer, Oper): nur der Fuß
+    const geo = new THREE.CylinderGeometry(R, R, H, 24, 6, true); const p = geo.attributes.position, col = new Float32Array(p.count * 4);
+    for (let i = 0; i < p.count; i++) { const a = Math.max(0, Math.min(1, 1 - (p.getY(i) + H / 2) / H)); col.set([1, 1, 1, a * a], i * 4); }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 4)); geo.translate(0, H / 2 - 4, 0);
     const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, opacity: 0 }); const s = new THREE.Mesh(geo, m); s.renderOrder = 2;
     s.position.set(g.position.x, g.position.y, g.position.z); scene.add(s); g.userData.sockel = s; g.userData.mats.push(m); return s; }
   // haze() läuft jedes Bild: keine Listen pro Bild anlegen (vorher ein Array-Literal je Gruppe, Spread und map über FAR_HAZE)
@@ -228,7 +229,7 @@ export function initWahrzeichen(X) {
       if (g.userData.k !== undefined && Math.abs(g.userData.k - k) < 0.01 && g.userData.fc === f.color.getHex()) return; g.userData.k = k; g.userData.fc = f.color.getHex(); _fc.copy(f.color);
       for (const m of g.userData.mats) { if (m.userData.c0) m.color.copy(m.userData.c0).lerp(_fc, k); if (m.userData.e0) m.emissive.copy(m.userData.e0).lerp(_fc, k); } }
   function haze() { const f = scene.fog; if (!f) return; const cam = X.camera; if (!cam) return;
-    for (const g of built.values()) { if (!g.userData.b || !HOCH.has(g.userData.b.lm)) continue; const s = sockel(g);
+    for (const g of built.values()) { if (!g.userData.b) continue; const s = sockel(g);
       const d = Math.hypot(cam.position.x - g.position.x, cam.position.z - g.position.z); s.material.color.copy(f.color); s.material.opacity = Math.max(0, Math.min(0.95, (d - f.far * 0.8) / 150)); s.visible = s.material.opacity > 0.01; }
     for (const g of built.values()) dunst(g, cam, f);
     const fh = X.FAR_HAZE; if (fh) for (const h of fh) { if (!h.position) h.position = { x: h.x, z: h.z }; if (!h.userData) h.userData = { mats: h.mats }; dunst(h, cam, f); } }
