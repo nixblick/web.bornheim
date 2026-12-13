@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-13
+
+- **404-Seite und Sitemap:** `404.html` im Stil der Textseiten statt der GitHub-Meldung, dazu `sitemap.xml`.
+
 ## 2026-12-12
 
 - **Treppenhöhen aus dem 1-m-Raster:** 259 weitere Treppen haben Stufen (zusammen 1733 von 2523). `tools/treppen_dgm1.py` misst die Enden der flachen Treppen im DGM1 Hessen mit 1 m Auflösung (Ergebnis `tools/treppen_dgm1.json`), im Mittel 15 cm je Stufe. Widersprechen sich Messung und OpenStreetMap (43) oder ist es auch dort eben (434), bleibt der Weg; das betrifft auch einige Treppen von heute früher. Passt die volle Höhe nicht ins 4-m-Gelände, sind die Stufen niedriger (50). Bei 75 liegt oben Straße oder Platz, 82 liegen auf der Fahrbahn.
