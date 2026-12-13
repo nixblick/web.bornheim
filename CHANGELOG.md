@@ -2,6 +2,7 @@
 
 ## 2026-12-13
 
+- **Credits am Handy:** Die Tabellen passen in die Breite.
 - **404-Seite und Sitemap:** `404.html` im Stil der Textseiten statt der GitHub-Meldung, dazu `sitemap.xml`.
 
 ## 2026-12-12
