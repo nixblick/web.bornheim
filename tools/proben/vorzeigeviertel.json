@@ -8,7 +8,8 @@
   "pitch": 0.02,
   "hour": 10,
   "wait": 3000,
-  "js": "(async () => { const G = window.G, P = G.PERF; document.body.style.visibility = 'hidden'; for (const e of document.querySelectorAll('body *')) if (e.style.visibility === 'visible') e.style.visibility = ''; G.renderer.domElement.style.visibility = 'visible'; G.opts.timeSpeed = 0; G.world.hour = 10; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; const V = G.VIERTEL; return JSON.stringify({ q: G.opts.quality, viertel: V ? V.teile : null, nass: +(G.weather.wet || 0).toFixed(2), calls: s.calls, dreiecke: s.triangles }); })()"
+  "js": "(async () => { const G = window.G, P = G.PERF; document.body.style.visibility = 'hidden'; for (const e of document.querySelectorAll('body *')) if (e.style.visibility === 'visible') e.style.visibility = ''; G.renderer.domElement.style.visibility = 'visible'; G.opts.timeSpeed = 0; G.world.hour = 10; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; const V = G.VIERTEL; return JSON.stringify({ q: G.opts.quality, viertel: V ? V.teile : null, nass: +(G.weather.wet || 0).toFixed(2), calls: s.calls, dreiecke: s.triangles }); })()",
+  "bis": "!window.G.VIERTEL || window.G.VIERTEL.fertig || window.G.opts.quality !== 'hoch'"
  },
  {
   "n": "nah",
@@ -19,7 +20,8 @@
   "pitch": 0.1,
   "hour": 10,
   "wait": 3000,
-  "js": "(async () => { const G = window.G, P = G.PERF; document.body.style.visibility = 'hidden'; for (const e of document.querySelectorAll('body *')) if (e.style.visibility === 'visible') e.style.visibility = ''; G.renderer.domElement.style.visibility = 'visible'; G.opts.timeSpeed = 0; G.world.hour = 10; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; const V = G.VIERTEL; return JSON.stringify({ q: G.opts.quality, viertel: V ? V.teile : null, nass: +(G.weather.wet || 0).toFixed(2), calls: s.calls, dreiecke: s.triangles }); })()"
+  "js": "(async () => { const G = window.G, P = G.PERF; document.body.style.visibility = 'hidden'; for (const e of document.querySelectorAll('body *')) if (e.style.visibility === 'visible') e.style.visibility = ''; G.renderer.domElement.style.visibility = 'visible'; G.opts.timeSpeed = 0; G.world.hour = 10; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; const V = G.VIERTEL; return JSON.stringify({ q: G.opts.quality, viertel: V ? V.teile : null, nass: +(G.weather.wet || 0).toFixed(2), calls: s.calls, dreiecke: s.triangles }); })()",
+  "expect": "!window.G.VIERTEL || window.G.VIERTEL.teile.length === 4"
  },
  {
   "n": "turmkopf",

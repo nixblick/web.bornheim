@@ -129,7 +129,7 @@ function malPlakat(c, x, y, w, h, typ, fassung, zf) {
 }
 
 export function bauePlatz(K) {
-  const { THREE, X } = K, { CITY } = X, group = new THREE.Group(), rnd = K.zufall(1412), surf = (x, z) => { const y = X.surfAt ? X.surfAt(x, z) : X.TH(x, z); return Number.isFinite(y) ? y : X.TH(x, z); };
+  const { THREE, X } = K, CITY = K.karte, group = new THREE.Group(), rnd = K.zufall(1412), surf = (x, z) => { const y = X.surfAt ? X.surfAt(x, z) : X.TH(x, z); return Number.isFinite(y) ? y : X.TH(x, z); };
   const layout = group.userData.layout = { baenke: [], kuebel: [], poller: [], saeulen: [], koerbe: [], roste: [], raeder: [], tauben: [] };
   const mitte = (x, z) => Math.hypot(x - TURM[0], z - TURM[1]);
 

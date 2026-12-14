@@ -131,7 +131,7 @@ export function baueMarkt(K) {
     if (schnitt) for (const [d, flip] of [[0, 0], [L, PI]]) B.geo(M.holz, innen, new T.PlaneGeometry(r, h), x + Math.sin(d) * r / 2, y + h / 2, z + Math.cos(d) * r / 2, 0, d - PI / 2 + flip, 0); };
 
   // --- Markt: Platzsuche ---
-  const strassen = []; for (const r of X.CITY.roads || []) if (!r.ped && r.p && Math.hypot(r.p[0][0] - K.mitte.x, r.p[0][1] - K.mitte.z) < 200) for (let j = 0; j < r.p.length - 1; j++) strassen.push([r.p[j][0], r.p[j][1], r.p[j + 1][0], r.p[j + 1][1], (r.w || 6.5) / 2]);
+  const strassen = []; for (const r of K.karte.roads) if (!r.ped && r.p && Math.hypot(r.p[0][0] - K.mitte.x, r.p[0][1] - K.mitte.z) < 200) for (let j = 0; j < r.p.length - 1; j++) strassen.push([r.p[j][0], r.p[j][1], r.p[j + 1][0], r.p[j + 1][1], (r.w || 6.5) / 2]);
   const frei = (x, z, r) => FREI.every(([fx, fz, fr]) => Math.hypot(x - fx, z - fz) > fr + r) && dSeg(x, z, ...ACHSE) > 1.5 + r && strassen.every(([ax, az, bx, bz, hb]) => dSeg(x, z, ax, az, bx, bz) > hb + r + .3);
   const solid = (x, z) => X.solidAt(x, z) >= 0, besetzt = [];
   /** Rechteck (hw x hd) am Punkt, Vorderseite nx,nz: innen frei, rundum 2,5 m ohne Haus, keine Straße */

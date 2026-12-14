@@ -4,7 +4,7 @@
 
 - **Vorzeigeviertel am Uhrtürmchen (`viertel.js`, `viertel_kern.js`, ab „Hoch“, #311):** 75 m rund um den Turm haben Fassaden mit Relief, Zimmern hinter den Scheiben, Balkonen und Mansarddächern (`viertel_fassaden.js`), Läden mit Auslage, Schildern und Markisen (`viertel_laeden.js`), durchgehendes Pflaster mit Spiegelung bei Regen, Bänke, Kübel und Räder (`viertel_platz.js`), Wochenmarkt von 7 bis 18 Uhr und Straßencafés (`viertel_markt.js`).
 - **Uhrtürmchen neu (`landmarks.js`):** Uhrkopf und geschweiftes Blechdach mit goldener Kugel nach Foto, gerahmte Säule, Granitsockel; die Zifferblätter zeigen weiter die echte Uhrzeit und leuchten nachts.
-- Prüfung dazu: `tools/viertel.test.mjs`, Probe `vorzeigeviertel`.
+- **Daten fürs Vorzeigeviertel:** Häuser, Straßen und Läden kommen aus den geladenen Kacheln (`kartendaten`). Prüfung: `tools/viertel.test.mjs`, Probe `vorzeigeviertel`.
 - **Start immer in Bornheim Mitte:** Neues Spiel und „Fortsetzen“ beginnen am Uhrtürmchen mit Blick darauf (#311); Geld, Waffen und Story bleiben, ein gespeichertes Auto wird beim „Fortsetzen“ nicht mitgebracht. „Laden“ im Pausenmenü bringt weiter an die gespeicherte Stelle.
 
 ## 2026-12-13

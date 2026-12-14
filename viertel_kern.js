@@ -10,9 +10,16 @@ const NAH = 260, WEG = 340;
 /** Fester Zufall: gleicher Platz nach jedem Neuaufbau. */
 export function zufall(seed) { let s = (Math.abs(Math.round(seed)) % 2147483646) + 1; return () => (s = s * 16807 % 2147483647) / 2147483647; }
 
+/** Häuser, Straßen und Läden der Kacheln um den Platz. X.CITY ist nur während des Kachelbaus gefüllt, danach leer. */
+export function kartendaten(X, m = MITTE) {
+  const D = { buildings: [], roads: [], pois: [], trees: [] };
+  for (const [, t] of X.TILES) if (t.built && t.data && Math.abs((t.tx + 0.5) * 500 - m.x) < 400 && Math.abs((t.tz + 0.5) * 500 - m.z) < 400) for (const k in D) D[k].push(...(t.data[k] || []));
+  return D;
+}
+
 /** Hausfronten am Platz: Kanten mit freiem Vorfeld. u läuft von außen gesehen nach rechts, n zeigt nach außen. */
 export function hausfronten(X, mitte = MITTE, R = RADIUS) {
-  const { TH, solidAt, CITY } = X, out = [];
+  const { TH, solidAt } = X, CITY = kartendaten(X, mitte), out = [];
   const flaeche = p => { let a = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) a += p[j][0] * p[i][1] - p[i][0] * p[j][1]; return a / 2; };
   for (const b of CITY.buildings) {
     if (!b || !b.p || b.lm || b.mh >= 2.2 || b.h < 6 || b.base === undefined) continue;
@@ -49,12 +56,12 @@ export function sammler(THREE) {
 
 /** @param {import('./types').Ctx} X @param {[string, (K: any) => any][]} TEILE */
 export function starteViertel(X, TEILE) {
-  const { THREE, scene, player, opts, world, weather, CITY } = X;
+  const { THREE, scene, player, opts, world, weather } = X;
   let K = null, teile = [], naechster = 0, stufe = '', warte = 0, frei = [];
-  const bereit = () => { let n = 0; for (const b of CITY.buildings) if (b && b.p && b.base !== undefined && Math.hypot(b.p[0][0] - MITTE.x, b.p[0][1] - MITTE.z) < 60) n++; return n > 15; };
+  const bereit = () => { let n = 0; for (const b of kartendaten(X).buildings) if (b && b.p && b.base !== undefined && Math.hypot(b.p[0][0] - MITTE.x, b.p[0][1] - MITTE.z) < 60) n++; return n > 15; };
   function start() {
     stufe = opts.quality; naechster = 0; teile = [];
-    K = { THREE, X, mitte: MITTE, ultra: stufe === 'ultra', fronten: hausfronten(X), zufall, sammler: () => sammler(THREE),
+    K = { THREE, X, mitte: MITTE, ultra: stufe === 'ultra', fronten: hausfronten(X), karte: kartendaten(X), zufall, sammler: () => sammler(THREE),
       /** Quader an einer Hausfront: Breite w (entlang), Höhe h, Tiefe d; Mitte bei s Metern ab a, y absolut, Abstand o vor der Wand. */
       quader(f, w, h, d, s, y, o) { return K.setze(new THREE.BoxGeometry(w, h, d), f, s, y, o); },
       /** Geometrie aus dem Frontrahmen (x nach rechts, y hoch, z nach außen) in die Welt setzen. */
