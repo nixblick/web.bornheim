@@ -2,6 +2,7 @@
 
 ## 2026-12-14
 
+- **Vorzeigeviertel am Uhrtürmchen (`viertel.js`, `viertel_kern.js`, ab „Hoch“):** 75 m rund um den Turm werden von Hand ausgestattet. Prüfung `tools/viertel.test.mjs`, Probe `vorzeigeviertel`.
 - **Start immer in Bornheim Mitte:** Neues Spiel und „Fortsetzen“ beginnen am Uhrtürmchen mit Blick darauf; Geld, Waffen und Story bleiben. „Laden“ im Pausenmenü bringt weiter an die gespeicherte Stelle.
 
 ## 2026-12-13
