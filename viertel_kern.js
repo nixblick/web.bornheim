@@ -78,5 +78,5 @@ export function starteViertel(X, TEILE) {
     const st = { nacht: world.night ? 1 : 0, nass: weather.wet || 0, stunde: world.hour };
     for (const t of teile) if (t.update) t.update(dt, st);
   }
-  return { update, get fertig() { return !!K && naechster >= TEILE.length; }, get teile() { return teile.map(t => t.group.name); } };
+  return { update, /** für Proben: warum (nicht) gebaut wird */ get lage() { return { stufe: opts.quality, potato: !!opts.potato, bereit: bereit(), haeuser: kartendaten(X).buildings.length, begonnen: !!K, teil: naechster, fronten: K ? K.fronten.length : 0 }; }, get fertig() { return !!K && naechster >= TEILE.length; }, get teile() { return teile.map(t => t.group.name); } };
 }
