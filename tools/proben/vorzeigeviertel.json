@@ -8,7 +8,7 @@
   "pitch": 0.12,
   "hour": 11,
   "wait": 5000,
-  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 11; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'klar'; G.opts.weather = 'klar'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; return JSON.stringify({ q: G.opts.quality, wetter: G.weather.kind, calls: s.calls, dreiecke: s.triangles }); })()"
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 11; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; return JSON.stringify({ q: G.opts.quality, wetter: G.weather.kind, calls: s.calls, dreiecke: s.triangles }); })()"
  },
  {
   "n": "turm_platz",
@@ -19,7 +19,7 @@
   "pitch": 0.02,
   "hour": 11,
   "wait": 5000,
-  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 11; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'klar'; G.opts.weather = 'klar'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; return JSON.stringify({ q: G.opts.quality, wetter: G.weather.kind, calls: s.calls, dreiecke: s.triangles }); })()"
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 11; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; return JSON.stringify({ q: G.opts.quality, wetter: G.weather.kind, calls: s.calls, dreiecke: s.triangles }); })()"
  },
  {
   "n": "turm_gegen",
@@ -30,7 +30,7 @@
   "pitch": 0.02,
   "hour": 16,
   "wait": 5000,
-  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 16; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'klar'; G.opts.weather = 'klar'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; return JSON.stringify({ q: G.opts.quality, wetter: G.weather.kind, calls: s.calls, dreiecke: s.triangles }); })()"
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 16; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; return JSON.stringify({ q: G.opts.quality, wetter: G.weather.kind, calls: s.calls, dreiecke: s.triangles }); })()"
  },
  {
   "n": "strasse_sued",
@@ -41,7 +41,7 @@
   "pitch": 0.0,
   "hour": 11,
   "wait": 5000,
-  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 11; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'klar'; G.opts.weather = 'klar'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; return JSON.stringify({ q: G.opts.quality, wetter: G.weather.kind, calls: s.calls, dreiecke: s.triangles }); })()"
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 11; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; return JSON.stringify({ q: G.opts.quality, wetter: G.weather.kind, calls: s.calls, dreiecke: s.triangles }); })()"
  },
  {
   "n": "strasse_nord",
@@ -52,7 +52,7 @@
   "pitch": 0.0,
   "hour": 11,
   "wait": 5000,
-  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 11; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'klar'; G.opts.weather = 'klar'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; return JSON.stringify({ q: G.opts.quality, wetter: G.weather.kind, calls: s.calls, dreiecke: s.triangles }); })()"
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 11; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; return JSON.stringify({ q: G.opts.quality, wetter: G.weather.kind, calls: s.calls, dreiecke: s.triangles }); })()"
  },
  {
   "n": "turm_abend",
@@ -63,7 +63,7 @@
   "pitch": 0.05,
   "hour": 18.5,
   "wait": 5000,
-  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 18.5; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'klar'; G.opts.weather = 'klar'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; return JSON.stringify({ q: G.opts.quality, wetter: G.weather.kind, calls: s.calls, dreiecke: s.triangles }); })()"
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 18.5; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; return JSON.stringify({ q: G.opts.quality, wetter: G.weather.kind, calls: s.calls, dreiecke: s.triangles }); })()"
  },
  {
   "n": "turm_nacht",
@@ -74,7 +74,7 @@
   "pitch": 0.05,
   "hour": 23,
   "wait": 5000,
-  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'klar'; G.opts.weather = 'klar'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; return JSON.stringify({ q: G.opts.quality, wetter: G.weather.kind, calls: s.calls, dreiecke: s.triangles }); })()"
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; return JSON.stringify({ q: G.opts.quality, wetter: G.weather.kind, calls: s.calls, dreiecke: s.triangles }); })()"
  },
  {
   "n": "turm_regen",
@@ -85,6 +85,6 @@
   "pitch": 0.05,
   "hour": 22,
   "wait": 9000,
-  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 22; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'regen'; G.opts.weather = 'regen'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; return JSON.stringify({ q: G.opts.quality, wetter: G.weather.kind, calls: s.calls, dreiecke: s.triangles }); })()"
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 22; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'rain'; G.opts.weather = 'rain'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; return JSON.stringify({ q: G.opts.quality, wetter: G.weather.kind, calls: s.calls, dreiecke: s.triangles }); })()"
  }
 ]
