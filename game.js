@@ -2367,12 +2367,13 @@ function saneSave(d) {
   const c = d.car; s.car = c && typeof c === 'object' && Number.isFinite(c.x) && Number.isFinite(c.z) ? Object.assign({}, c, { h: num(c.h, 0) }) : null; // Auto ohne gültige Lage entfällt, sonst würde die Spielerposition NaN
   return s;
 }
-function loadGame() {
+/** amStart: „Fortsetzen“ beginnt am Uhrtürmchen, ohne das Auto vom alten Ort */
+function loadGame(amStart = false) {
   let d; try { d = saneSave(JSON.parse(localStorage.getItem('notgta.save'))); } catch (e) {} if (!d) { showMsg('SPIELSTAND UNBRAUCHBAR', 1500); return false; }
   if (INTERIORS && INTERIORS.inside) INTERIORS.leave(); // sonst bleibt der Innenraum-Zustand (kein Verkehr, Karte versteckt) aktiv
   if (player.car) exitCar(); player.pos.set(d.pos[0], d.pos[1], d.pos[2]); camYaw.v = Number.isFinite(d.yaw) ? d.yaw : 0; player.hp = clamp(+d.hp || 100, 1, 100); /* Werte aus importierten Dateien absichern */ WPN.load(d.inv); player.money = d.money || 0; player.score = d.score || 0; player.wanted = d.wanted || 0; world.hour = d.hour ?? 19.5; world.tag = d.tag; player.dead = false; msgEl.style.display = 'none';
   if (player.mesh) player.mesh.position.copy(player.pos);
-  if (d.car) { const c = makeCar(/police/.test(d.car.type || ''), typeof d.car.type === 'string' ? d.car.type : null); c.position.set(d.car.x, TH(d.car.x, d.car.z), d.car.z); c.userData.heading = d.car.h; c.rotation.y = d.car.h; setCarColor(c, d.car.col); scene.add(c); cars.push(c); shootables.push(c); player.car = c; c.userData.mode = 'player'; c.userData.driver = 'player'; if (player.mesh) player.mesh.visible = !!c.userData.bike; player.pos.copy(c.position); }
+  if (amStart) zumStart(); else if (d.car) { const c = makeCar(/police/.test(d.car.type || ''), typeof d.car.type === 'string' ? d.car.type : null); c.position.set(d.car.x, TH(d.car.x, d.car.z), d.car.z); c.userData.heading = d.car.h; c.rotation.y = d.car.h; setCarColor(c, d.car.col); scene.add(c); cars.push(c); shootables.push(c); player.car = c; c.userData.mode = 'player'; c.userData.driver = 'player'; if (player.mesh) player.mesh.visible = !!c.userData.bike; player.pos.copy(c.position); }
   for (const c of cars) if (c.userData.police && c !== player.car) c.userData.mode = 'parked';
   saveLock = false; showMsg('GELADEN', 900, 'ok'); return true;
 }
@@ -3162,7 +3163,7 @@ $('o_weather').onchange = () => { opts.weather = $('o_weather').value; if (opts.
 $('o_traffic').oninput = () => { opts.traffic = +$('o_traffic').value; applyOpts(); };
 WET = initWetter({ THREE, scene, camera, get opts() { return opts; }, get pocket() { return POCKET; }, sfx: (k, v) => sfx(k, v) });
 $('cont').style.display = hasSave() ? 'inline-block' : 'none'; try { const w = JSON.parse(localStorage.getItem('notgta.save') || '{}').when; if (w) { const m = Math.round((Date.now() - w) / 60000); $('cont').textContent = 'Fortsetzen (' + (m < 1 ? 'gerade eben' : m < 60 ? 'vor ' + m + ' min' : m < 1440 ? 'vor ' + Math.round(m / 60) + ' h' : 'vor ' + Math.round(m / 1440) + ' Tagen') + ')'; } } catch (e) {}
-$('cont').onclick = () => { let d = null; try { d = JSON.parse(localStorage.getItem('notgta.save')); } catch (e) {} if (d && typeof d === 'object') player.female = !!d.female; $('go').onclick(); saveLock = false; /* Fortsetzen: dieser Stand wird weitergespielt */ if (d && loadGame()) { if (player.car) exitCar(); zumStart(); } world.hour = 8; applyTime(); /* auch beim Fortsetzen morgens um 8 (André 12.11.2026) */ };
+$('cont').onclick = () => { let d = null; try { d = JSON.parse(localStorage.getItem('notgta.save')); } catch (e) {} if (d && typeof d === 'object') player.female = !!d.female; $('go').onclick(); saveLock = false; /* Fortsetzen: dieser Stand wird weitergespielt */ if (d) loadGame(true); world.hour = 8; applyTime(); /* auch beim Fortsetzen morgens um 8 (André 12.11.2026) */ };
 // Start: immer Bornheim Mitte, am Uhrtürmchen mit Blick darauf (André 14.12.2026), neues Spiel wie „Fortsetzen“
 function zumStart() { player.pos.set(START.x, surfAt(START.x, START.z, 1e4), START.z); player.vy = 0; camYaw.v = Math.atan2(START.x - START.tx, START.z - START.tz); if (player.mesh) player.mesh.position.copy(player.pos); }
 zumStart();
