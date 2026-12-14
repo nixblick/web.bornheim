@@ -147,6 +147,9 @@ export interface Ctx {
   fHooks?: any;
   heliDrive?: any;
   ignite?: any;
+  surfAt?: any;
+  sperre?: any;
+  VIERTEL?: any;
   interiors?: any;
   onG?: any;
   perks?: any;

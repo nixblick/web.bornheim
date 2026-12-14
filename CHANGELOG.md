@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-14
+
+- **Start immer in Bornheim Mitte:** Neues Spiel und „Fortsetzen“ beginnen am Uhrtürmchen mit Blick darauf; Geld, Waffen und Story bleiben. „Laden“ im Pausenmenü bringt weiter an die gespeicherte Stelle.
+
 ## 2026-12-13
 
 - **Credits am Handy:** Die Tabellen passen in die Breite.
