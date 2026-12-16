@@ -1594,7 +1594,6 @@ function* buildCity() { CITY_PART = 'c0';
   // Straßen als Bänder
   const wSurf = (x, z) => { const c = waterGrid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))); if (c) for (const w of c) if (x >= w.x0 && x <= w.x1 && z >= w.z0 && z <= w.z1 && pointInPoly(x, z, w.p)) return (w.wy ?? (TH(x, z) + 0.2)) + 0.04; return TH(x, z); };
   const randH = (x, z) => Math.max(TH(x, z), wSurf(x, z)); // Wegrand an der Kaimauer: bleibt auf Kaihöhe, auch wenn er im Gewässerpolygon liegt
-  const ribbon = (lines, y, widthFn, folgt = null) => { const it = ribbonG(lines, y, widthFn, folgt); let r; while (!(r = it.next()).done); return r.value; }; // am Stück
   function* ribbonG(lines, y, widthFn, folgt = null) { // in Stücken (#290: city:c19 bis 61 ms, c12 30 ms); folgt(r): Band liegt auch quer auf dem Gelände (Fußwege), sonst waagerechter Querschnitt
     const v = []; // ein großes Dreiecksnetz: Segment-Quads + Kreis-Kappen an den Knoten
     const tri = (a, b, c) => v.push(a[0], y + (a[2] ?? wSurf(a[0], a[1])), a[1], b[0], y + (b[2] ?? wSurf(b[0], b[1])), b[1], c[0], y + (c[2] ?? wSurf(c[0], c[1])), c[1]);
@@ -2991,15 +2990,15 @@ function makeUpgrade(t) { return { t, steps: ['det', 'det2', 'park'], gen: null,
 function runJob(j, budget) {
   const t0 = performance.now(); const d = j.t.data; const any = !!(d.buildings || d.roads || d.green);
   while (j.steps.length) { const st = j.steps[0]; if (!j.gen) j.gen = (st === 'ground' || any) ? STEP_FN[st](j.t) : null; let done = !j.gen; const a = performance.now();
-    while (!done) { BUILD_TILE = j.t; const s0 = performance.now(); const res = withBuildSet(d, () => { try { done = j.gen.next().done; } finally { BUILD_TILE = null; } }, j.grp); res.owned.forEach((o, i) => { if (o.length) j.owned[i].push(...o); }); const sl = performance.now() - s0; if (sl > BUILD_STAT.max) { BUILD_STAT.max = sl; BUILD_STAT.step = st === 'city' ? 'city:' + CITY_PART : st === 'det' ? 'det:' + DET_PART : st; } if (performance.now() - t0 > budget) break; }
+    while (!done) { BUILD_TILE = j.t; const s0 = performance.now(); const res = withBuildSet(d, () => { try { done = j.gen.next().done; } finally { BUILD_TILE = null; } }, j.grp); res.owned.forEach((o, i) => { if (o.length) j.owned[i].push(...o); }); const sl = performance.now() - s0; BUILD_STAT.nS++; if (sl > BUILD_STAT.cMax) { BUILD_STAT.cMax = sl; BUILD_STAT.cStep = st === 'city' ? 'city:' + CITY_PART : st === 'det' ? 'det:' + DET_PART : st; } if (sl > BUILD_STAT.max) { BUILD_STAT.max = sl; BUILD_STAT.step = st === 'city' ? 'city:' + CITY_PART : st === 'det' ? 'det:' + DET_PART : st; } if (performance.now() - t0 > budget) break; }
     j.t.prof[st] = (j.t.prof[st] || 0) + Math.round(performance.now() - a); if (done) { j.steps.shift(); j.gen = null; } if (performance.now() - t0 > budget) break; }
   if (j.steps.length) return false; if (j.upgrade) { if (!j.t.built) return true; j.t.lod = 'near'; j.t.ms = Object.values(j.t.prof).reduce((a, b) => a + b, 0); return true; } finishTile(j.t, j.grp, j.owned); return true;
 }
 function buildTileNow(t) { runJob(makeJob(t), Infinity); }
 let job = null; // Kachel, die gerade schrittweise gebaut wird
 let BUILD_BUDGET = 8, _smoothFt = 16.7; // ms Hauptthread je Bild für den Kachelbau, höchstens 8 (#173)
-const BUILD_STAT = { ms: 0, max: 0, step: '', sync: 0, syncN: 0 }; // Kachelbau im laufenden Bild (F3, G.PERF): Summe, längstes Stück ohne yield, dessen Schritt
-function stepJob() { const b = opts.potato ? 4 : (_smoothFt > 26 ? 4.5 : BUILD_BUDGET); const t0 = performance.now(); const done = runJob(job, b); if (done) { job = null; refreshActive(); } BUILD_STAT.ms += performance.now() - t0; }
+const BUILD_STAT = { ms: 0, max: 0, step: '', sync: 0, syncN: 0, cMax: 0, cStep: '', nS: 0, lang: [] }; // lang: die letzten 20 Bauaufrufe über 9 ms (ms, längstes Stück, dessen Schritt, Stücke), #290; // Kachelbau im laufenden Bild (F3, G.PERF): Summe, längstes Stück ohne yield, dessen Schritt
+function stepJob() { const b = opts.potato ? 4 : (_smoothFt > 26 ? 4.5 : BUILD_BUDGET); const t0 = performance.now(); BUILD_STAT.cMax = 0; BUILD_STAT.nS = 0; const done = runJob(job, b); if (done) { job = null; refreshActive(); } const ms = performance.now() - t0; BUILD_STAT.ms += ms; if (ms > 9) { BUILD_STAT.lang.push([+ms.toFixed(1), +BUILD_STAT.cMax.toFixed(1), BUILD_STAT.cStep, BUILD_STAT.nS]); if (BUILD_STAT.lang.length > 20) BUILD_STAT.lang.shift(); } }
 function cancelJob() { if (!job) return; const t = { built: true, grp: job.grp, owned: job.owned }; scene.add(job.grp); unbuildTile(t); if (!job.upgrade) { BODEN.weg(job.t.tx, job.t.tz); barrierDrop(job.t); barrierDrop(job.t, 'barH'); } /* halb gebaute Kachel: ihre Hindernisse (Zäune, Hecken) wieder aus dem Raster; beim Aufwerten gehören sie der stehenden Kachel */ job = null; }
 function unbuildTile(t) { BODEN.weg(t.tx, t.tz); barrierDrop(t); barrierDrop(t, 'barH');
   if (!t.built) return; if (job && job.upgrade && job.t === t) job = null; /* laufende Aufwertung dieser Kachel verwerfen: sie baute sonst in die entfernte Gruppe weiter (unsichtbare Parkautos) */ scene.remove(t.grp); const L = OWN_LISTS();
