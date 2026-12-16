@@ -1,11 +1,11 @@
 // Kamera hinter der Figur bzw. dem Fahrzeug (#273, aus game.js ausgelagert, Verhalten unverändert): Abstand und Höhe
 // nach Fahrzeugmaß, Ankerpunkt rechts neben der Figur, Verdeckung durch Wände und nahe Autos, Mindesthöhe über
-// Boden und Brückendeck, Decke im Innenraum, Sichtfeld je Tempo und Blickpunkt, Mausdrehung und Wackeln (camShake).
-// Das Nachführen hinter dem Auto (camYaw) steht in der Fahrzeugsteuerung von update() in game.js.
+// Boden und Brückendeck, Decke im Innenraum, Sichtfeld je Tempo und Blickpunkt, Mausdrehung, Nachführen hinter dem Fahrzeug
+// und Wackeln (camShake).
 
-/** @param {any} X Objekte aus game.js; pocket und locked als Getter, weil game.js POCKET und locked neu zuweist */
+/** @param {any} X Objekte aus game.js; pocket, locked und WPN als Getter, weil game.js POCKET und locked neu zuweist und WPN erst später anlegt */
 export function initKamera(X) {
-  const { THREE, camera, player, opts, camYaw, camPitch, creative, cars, TH, solidAtH, surfAt, inPocket, rnd, clamp, vibrate } = X;
+  const { THREE, camera, player, opts, camYaw, camPitch, creative, cars, TH, solidAtH, surfAt, inPocket, rnd, clamp, vibrate, lerpAngle } = X;
   addEventListener('mousemove', e => { if (!X.locked) return; camYaw.lastMove = performance.now(); camYaw.v -= e.movementX * 0.0022 * opts.sens; camPitch.v = clamp(camPitch.v + e.movementY * 0.0018 * opts.sens * (opts.invy ? -1 : 1), player.car ? -0.5 : -1.25, 1.1); /* zu Fuß steil nach oben zielen (Hubschrauber, Dächer; André 12.11.2026) */ });
   // Wackeln bei Treffern und Explosionen, abklingend; auf dem Handy dazu Vibration
   let shakeT = 0; function camShake(t) { shakeT = Math.max(shakeT, t); if (t >= 0.3) vibrate(Math.min(80, Math.round(t * 95))); }
@@ -62,5 +62,7 @@ export function initKamera(X) {
       camY0 + 1.5 + (player.car ? 0 : -Math.sin(camPitch.v) * look * (camPitch.v < 0 ? 0.6 + 2.2 * Math.min(1, -camPitch.v / 1.25) : 0.6)),
       az + cy0 * look);
   }
-  return { update, camShake, wackeln };
+  /** im Fahrzeug: ohne Zielen und ohne Mausbewegung seit 1,5 s dreht die Kamera hinter das Fahrzeug. @param {number} dt */
+  function nachfuehren(dt) { if (player.car && !(player.aimHold || player.aimT > 0 || X.WPN.trigger) && performance.now() - (camYaw.lastMove || 0) > 1500 && Math.abs(player.car.userData.speed) > 2) { camYaw.v = lerpAngle(camYaw.v, player.car.userData.heading + (player.car.userData.speed < 0 ? Math.PI : 0), Math.min(1, dt * 2.5)); camPitch.v += (0.22 - camPitch.v) * Math.min(1, dt); } }
+  return { update, camShake, wackeln, nachfuehren };
 }

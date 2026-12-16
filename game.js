@@ -2592,7 +2592,7 @@ $('go').onclick = () => { audioInit(); world.hour = 8; applyTime(); /* jedes neu
 };
 
 // ---------- Schleife ----------
-const CAM = initKamera({ rnd, clamp, vibrate, get locked() { return locked; }, THREE, camera, player, opts, camYaw, camPitch, creative, cars, TH, solidAtH, surfAt, inPocket, get pocket() { return POCKET; } });
+const CAM = initKamera({ rnd, clamp, vibrate, lerpAngle, get locked() { return locked; }, get WPN() { return WPN; }, THREE, camera, player, opts, camYaw, camPitch, creative, cars, TH, solidAtH, surfAt, inPocket, get pocket() { return POCKET; } });
 function update(dt) {
   ANIM_DT = dt;
   dynRes(); if (!started || menuOpen) return; bildNr++; streamUpdate(dt); if (!hereReady()) { showBuild(true); waitMsg = true; return; } else if (waitMsg) { waitMsg = false; showBuild(false); } updateWeather(dt); if (mapOpen && Math.floor(worldT * 2) !== Math.floor((worldT - dt) * 2)) drawBigMap(); worldT += dt; zeitVor(dt * world.speed); applyTime();
@@ -2608,7 +2608,7 @@ function update(dt) {
       const rel = ((camYaw.v - bu.heading + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
       poseBikeRider(m, !!bu.moto, walkT, aiming, rel, camPitch.v);
       mu.recoil = (mu.recoil || 0) * 0.75; } // Figur sitzt realistisch im Sattel und kann in jede Richtung zielen/schießen
-    if (player.car && !(player.aimHold || player.aimT > 0 || WPN.trigger) && performance.now() - (camYaw.lastMove || 0) > 1500 && Math.abs(player.car.userData.speed) > 2) { camYaw.v = lerpAngle(camYaw.v, player.car.userData.heading + (player.car.userData.speed < 0 ? Math.PI : 0), Math.min(1, dt * 2.5)); camPitch.v += (0.22 - camPitch.v) * Math.min(1, dt); }
+    CAM.nachfuehren(dt);
   } else {
     const wy = !creative.on ? waterAt(player.pos.x, player.pos.z, player.pos.y) : null;
     const swimming = wy !== null;
