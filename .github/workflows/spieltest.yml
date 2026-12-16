@@ -124,18 +124,58 @@ jobs:
           retention-days: 7
 
   befund:
-    # Sammelt die zweimal roten Proben. Schlägt absichtlich nie fehl (keine Mail), der Befund steht im Log und im Summary.
-    needs: [probe]
+    # Sammelt die zweimal roten Proben. Schlägt absichtlich nie fehl: ein roter Job schickt André eine Mail (14./15.11.2026).
+    # Stattdessen (#271): Commit-Status „Spieltest-Befund“ am geprüften Commit (failure bei ROT oder unvollständigem Lauf,
+    # success bei GRÜN; ein Commit-Status schickt keine Mail) und ein einziger PR-Kommentar, der bei jedem Lauf aktualisiert
+    # wird. Gesperrt wird der Merge erst, wenn „Spieltest-Befund“ in den Branch-Regeln als nötige Prüfung steht.
+    # Rechte nur hier und nur das Nötigste: Status setzen, PR kommentieren. Kein Checkout, kein Code aus dem PR läuft in
+    # diesem Job; bei PRs aus Forks ist das Token nur lesend, dann fehlen Status und Kommentar (Warnung, kein Fehler).
+    needs: [liste, probe]
     if: ${{ !cancelled() && needs.probe.result != 'skipped' }}
     runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+      pull-requests: write
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: probe-*
           path: art
       - name: Befund
+        id: b
+        env:
+          SOLL: ${{ needs.liste.outputs.proben }}
         run: |
           ROT="$(cat art/*/rot.txt 2>/dev/null | sort | tr '\n' ' ' || true)"
           N="$(ls -d art/*/ 2>/dev/null | wc -l)"
-          if [ -n "$ROT" ]; then echo "BEFUND: ROT ($N Proben gelaufen): $ROT"; echo "::warning::Rote Proben: $ROT"; echo "### Befund: rot: $ROT" >> "$GITHUB_STEP_SUMMARY"
-          else echo "BEFUND: GRUEN ($N Proben gelaufen)"; echo "### Befund: alle $N Proben grün" >> "$GITHUB_STEP_SUMMARY"; fi
+          S="$(jq length <<<"$SOLL")"
+          if [ -n "$ROT" ]; then Z="ROT ($N Proben gelaufen): $ROT"; Z_ST=failure; echo "::warning::Rote Proben: $ROT"; echo "### Befund: rot: $ROT" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$N" -lt "$S" ]; then Z="ROT (unvollständig: $N von $S Proben mit Ergebnis)"; Z_ST=failure; echo "::warning::$Z"; echo "### Befund: $Z" >> "$GITHUB_STEP_SUMMARY"
+          else Z="GRUEN ($N Proben gelaufen)"; Z_ST=success; echo "### Befund: alle $N Proben grün" >> "$GITHUB_STEP_SUMMARY"; fi
+          echo "BEFUND: $Z"
+          { echo "zeile=$Z"; echo "status=$Z_ST"; } >> "$GITHUB_OUTPUT"
+      - name: Commit-Status und PR-Kommentar (scheitert nie)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          REF: ${{ inputs.ref || github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+          ZEILE: ${{ steps.b.outputs.zeile }}
+          ST: ${{ steps.b.outputs.status }}
+          LAUF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set +e
+          SHA="$(gh api "repos/$R/commits/$REF" -q .sha)"
+          [ -n "$SHA" ] || { echo "::warning::Commit zu $REF nicht gefunden, kein Status"; exit 0; }
+          gh api "repos/$R/statuses/$SHA" -f state="$ST" -f context=Spieltest-Befund -f description="${ZEILE:0:139}" -f target_url="$LAUF" >/dev/null \
+            && echo "Status $ST an $SHA" || echo "::warning::Commit-Status nicht gesetzt (Token ohne Schreibrecht, z. B. PR aus einem Fork)"
+          # Handstart: PR zum Zweig suchen (nur wenn ref ein Zweigname ist)
+          [ -n "$PR" ] || PR="$(gh pr list -R "$R" --head "$REF" --state open --json number -q '.[0].number' 2>/dev/null)"
+          [ -n "$PR" ] || { echo "kein offener PR, kein Kommentar"; exit 0; }
+          M='<!-- spieltest-befund -->'
+          if [ "$ST" = success ]; then K="✅ **Spieltest: grün**"; else K="❌ **Spieltest: rot**, Merge gesperrt"; fi
+          printf '%s\n%s\n\nBEFUND: %s\nCommit `%s` · [Lauf %s](%s)\n' "$M" "$K" "$ZEILE" "${SHA:0:7}" "$GITHUB_RUN_ID" "$LAUF" > k.md
+          ID="$(gh api "repos/$R/issues/$PR/comments" --paginate -q ".[] | select(.body | startswith(\"$M\")) | .id" 2>/dev/null | tail -1)"
+          if [ -n "$ID" ]; then gh api -X PATCH "repos/$R/issues/comments/$ID" -F body=@k.md >/dev/null && echo "Kommentar $ID aktualisiert"
+          else gh api "repos/$R/issues/$PR/comments" -F body=@k.md >/dev/null && echo "Kommentar angelegt"; fi || echo "::warning::PR-Kommentar nicht geschrieben"
+          exit 0
