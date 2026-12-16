@@ -1,0 +1,30 @@
+[
+ {
+  "n": "a_wie_bugs",
+  "x": -138,
+  "z": 372,
+  "wait": 15000,
+  "js": "(async () => { const G = window.G;  await new Promise(r => setTimeout(r, 4000)); const P = G.PERF; const s = P ? await P.measure({ frames: 10, maxMs: 30000, groups: false }) : {}; const V = G.VIERTEL; return JSON.stringify({ wet: G.weather.wet, rain: G.weather.rain, kind: G.weather.kind, hour: G.world.hour, q: G.opts.quality, potato: G.opts.potato, viertel: V ? V.teile : null, bild: s.frameMs, cpu: s.cpuMs, calls: s.calls, autos: G.cars.filter(c => c && !c.userData?.parked).length }); })()"
+ },
+ {
+  "n": "b_ohne_viertel",
+  "x": -138,
+  "z": 372,
+  "wait": 3000,
+  "js": "(async () => { const G = window.G; G.opts.viertel = false; await new Promise(r => setTimeout(r, 4000)); const P = G.PERF; const s = P ? await P.measure({ frames: 10, maxMs: 30000, groups: false }) : {}; const V = G.VIERTEL; return JSON.stringify({ wet: G.weather.wet, rain: G.weather.rain, kind: G.weather.kind, hour: G.world.hour, q: G.opts.quality, potato: G.opts.potato, viertel: V ? V.teile : null, bild: s.frameMs, cpu: s.cpuMs, calls: s.calls, autos: G.cars.filter(c => c && !c.userData?.parked).length }); })()"
+ },
+ {
+  "n": "c_viertel_trocken",
+  "x": -138,
+  "z": 372,
+  "wait": 3000,
+  "js": "(async () => { const G = window.G; G.opts.viertel = true; G.weather.kind = 'clear'; G.opts.weather = 'clear'; G.weather.rain = 0; G.weather.wet = 0; await new Promise(r => setTimeout(r, 4000)); const P = G.PERF; const s = P ? await P.measure({ frames: 10, maxMs: 30000, groups: false }) : {}; const V = G.VIERTEL; return JSON.stringify({ wet: G.weather.wet, rain: G.weather.rain, kind: G.weather.kind, hour: G.world.hour, q: G.opts.quality, potato: G.opts.potato, viertel: V ? V.teile : null, bild: s.frameMs, cpu: s.cpuMs, calls: s.calls, autos: G.cars.filter(c => c && !c.userData?.parked).length }); })()"
+ },
+ {
+  "n": "d_viertel_nass",
+  "x": -138,
+  "z": 372,
+  "wait": 3000,
+  "js": "(async () => { const G = window.G; G.weather.kind = 'rain'; G.opts.weather = 'rain'; G.weather.rain = 1; G.weather.wet = 1; await new Promise(r => setTimeout(r, 4000)); const P = G.PERF; const s = P ? await P.measure({ frames: 10, maxMs: 30000, groups: false }) : {}; const V = G.VIERTEL; return JSON.stringify({ wet: G.weather.wet, rain: G.weather.rain, kind: G.weather.kind, hour: G.world.hour, q: G.opts.quality, potato: G.opts.potato, viertel: V ? V.teile : null, bild: s.frameMs, cpu: s.cpuMs, calls: s.calls, autos: G.cars.filter(c => c && !c.userData?.parked).length }); })()"
+ }
+]
