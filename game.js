@@ -58,6 +58,7 @@ import { initRagdoll } from './ragdoll.js';
 import { initFahrradstaender } from './fahrradstaender.js';
 import { initVerkehr } from './verkehr.js';
 import { initFussgaenger } from './fussgaenger.js';
+import { initEinsteigen } from './einsteigen.js';
 const GradeShader = { uniforms: { tDiffuse: { value: null }, vig: { value: 0.32 }, wet: { value: 0 }, night: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
   fragmentShader: 'uniform sampler2D tDiffuse; uniform float vig, wet, night; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv); vec3 col=c.rgb; float l=dot(col,vec3(0.299,0.587,0.114)); col=mix(vec3(l),col,1.12-wet*0.25); col=(col-0.5)*1.06+0.5; col*=mix(vec3(1.0),vec3(0.92,0.97,1.06),wet*0.7+night*0.5); col=mix(col,col*vec3(1.04,1.0,0.94),0.6*(1.0-night)); vec2 d=vUv-0.5; col*=1.0-vig*dot(d,d)*2.2; gl_FragColor=vec4(clamp(col,0.0,1.0),c.a); }' };
 let aoPass = null, gradePass = null;
@@ -2004,45 +2005,9 @@ function archCheck() { const o = player.car || null; if (o && !o.userData.bike) 
     if (ARCH_COUNT === 1) showMsg('ÜBER DEN BOGEN! (1/2 GEDULDET)', 1600); else if (ARCH_COUNT === 2) showMsg('NOCHMAL GUTGEGANGEN (2/2)', 1600); else { showMsg('POLIZEI: RUNTER VOM BRÜCKENBOGEN!', 2000); raiseWanted(1, 2); } return; } }
 
 // ---------- Auto fahren ----------
-function toggleCar(key) {
-  if (!started || player.dead) return;
-  if (player.car) { const c = player.car, u = c.userData; if (u.heli) { if (!u.landed) { showMsg('ERST LANDEN', 900); return; } exitCar(); return; }
-    // Aussteigen bei Fahrt: das Fahrzeug rollt aus (u.shove) statt in einem Bild zu stehen. Sturz und Schaden nur per Taste (key), Werkzeuge über G.toggleCar() bleiben heil
-    const v = u.speed || 0, av = Math.abs(v);
-    if (key && u.bike && av > 4) { tipBike(c, 'player'); return; }
-    exitCar(); u.speed = 0; if (u.vel) u.vel.set(0, 0);
-    u.shove = av > 3 && !u.sunk ? new THREE.Vector2(Math.sin(u.heading) * v, Math.cos(u.heading) * v) : null; u.shoveSpin = 0;
-    if (key && !u.bike && av > 8 && !u.sunk) { hurtPlayer('boom', Math.min(30, (av - 8) * 1.5)); showMsg('ABSPRUNG BEI FAHRT', 900); }
-    return; }
-  let best = null, bd = 4;
-  for (const c of cars) { if (c.userData.mode === 'wreck' && !remountable(c.userData)) continue; const d = c.position.distanceTo(player.pos) - (c.userData.cannon ? 3 : c.userData.heli ? 4.5 : 0); if (d < bd) { bd = d; best = c; } }
-  if (!best) { let sb = null, sd = 3.6; for (const sp of staticParked) { if (!sp.active) continue; const d = Math.hypot(sp.x - player.pos.x, sp.z - player.pos.z); if (d < sd) { sd = d; sb = sp; } } if (!sb) return; best = activateParked(sb); }
-  const u = best.userData;
-  if (remountable(u)) { best.rotation.z = 0; u.hp = u.moto ? 90 : 40; u.wreckT = 0; u.speed = 0; showMsg(u.moto ? 'MOTORRAD AUFGESTELLT' : 'RAD AUFGESTELLT', 900); }
-  if (u.voi) { if (player.money < 1) { showMsg('VOI: ZU WENIG GELD', 1200); return; } player.money -= 1; u.voiT = 0; showMsg('VOI ENTSPERRT · 1 € + 2 € JE MINUTE', 1600); }
-  if (u.mode === 'ai' || u.mode === 'police' || u.mode === 'medicAI') {
-    if (u.bike) dropRider(best, true); else { const d = spawnPedAt(best.position.x + Math.cos(u.heading) * 2.2, best.position.z - Math.sin(u.heading) * 2.2); if (d) { d.userData.state = 'flee'; d.userData.fleeT = 8; } }
-    raiseWanted(u.police ? 1 : u.ambulance ? 1 : u.bike && !u.moto ? 0.3 : 0.5, u.police ? 3 : u.ambulance ? 2 : 1); showMsg(u.police ? 'STREIFENWAGEN GEKLAUT' : u.ambulance ? 'RETTUNGSWAGEN GEKLAUT' : u.moto ? 'MOTORRAD GEKLAUT' : u.bike ? 'RAD GEKLAUT' : 'AUTO GEKLAUT', 1200);
-  }
-  if (u.ambulance && !u.healedPlayer && player.hp < 100) { player.hp = Math.min(100, player.hp + 35); u.healedPlayer = true; showMsg('+35 LEBEN (VERBANDKASTEN)', 1200, 'ok'); }
-  sfx(u.bike && !u.moto ? 'bell' : 'door'); player.car = best; if (u.moto && !player.mesh.userData.helmet) addHelmet(player.mesh, 0x111111); if (player.mesh.userData.helmet) player.mesh.userData.helmet.visible = !!u.moto; u.mode = 'player'; u.driver = 'player'; player.mesh.visible = !!u.bike; player.pos.copy(best.position); vehName(best);
-}
-// Fahrzeugname beim Einsteigen unten rechts einblenden (wie in den Vorbildern)
-const VEH_NAMES = { sedan: 'Limousine', small: 'Kleinwagen', suv: 'SUV', taxi: 'Taxi', police: 'Streifenwagen', hatchback: 'Kompaktwagen', wagon: 'Kombi', bike: 'Fahrrad', moto: 'Motorrad', heli: 'Christoph 2', cannon: 'Wasserwerfer', firetruck: 'Löschfahrzeug', ambulance: 'Rettungswagen' };
-function vehName(c) { const u = c.userData; const n = u.heli ? 'Christoph 2' : u.ambulance ? 'Rettungswagen' : u.cannon ? (u.fireTruck ? 'Löschfahrzeug' : 'Wasserwerfer') : u.police && !u.bike ? 'Streifenwagen' : VEH_NAMES[u.type] || 'Auto'; let el = document.getElementById('vehname'); if (!el) { el = document.createElement('div'); el.id = 'vehname'; el.style.cssText = 'position:fixed;right:28px;bottom:140px;z-index:15;font:italic 900 34px system-ui,sans-serif;color:#fff;letter-spacing:1px;text-shadow:0 2px 0 #000,0 0 12px #000a;pointer-events:none;transition:opacity .6s;opacity:0'; document.body.appendChild(el); } el.textContent = n; el.style.opacity = '1'; clearTimeout(el._t); el._t = setTimeout(() => el.style.opacity = '0', 2200); }
-function exitCar() {
-  const c = player.car; if (!c) return; const u = c.userData; sfx(u.bike ? 'click' : 'door'); u.mode = u.sunk ? 'wreck' : 'parked'; u.driver = null; if (player.mesh.userData.helmet) player.mesh.userData.helmet.visible = false;
-  if (u.heli) { player.pos.set(c.position.x + Math.cos(u.heading) * 2.6, 0, c.position.z - Math.sin(u.heading) * 2.6); player.pos.y = floorAt(player.pos.x, player.pos.z, c.position.y + 1); player.vy = 0; player.car = null; player.mesh.visible = true; player.mesh.position.copy(player.pos); return; }
-  const hs = Math.sin(u.heading), hc = Math.cos(u.heading), cx = c.position.x, cz = c.position.z;
-  const cand = [[hc * 2.2, -hs * 2.2], [-hc * 2.2, hs * 2.2], [-hs * 3.5, -hc * 3.5], [hs * 3.5, hc * 3.5], [hc * 1.4, -hs * 1.4], [-hc * 1.4, hs * 1.4]];
-  // rechts, links, hinten, vorn, dann eng am Fahrzeug: erst ohne Zaun, dann nur hausfrei; ist alles zu, bleibt die Figur am Fahrzeug stehen statt im Haus
-  const spot = cand.find(([ox, oz]) => solidAt(cx + ox, cz + oz) < 0 && !barrierHit(cx + ox, cz + oz, 0.35)) || cand.find(([ox, oz]) => solidAt(cx + ox, cz + oz) < 0) || [0, 0];
-  player.pos.set(cx + spot[0], 0, cz + spot[1]);
-  player.pos.y = surfAt(player.pos.x, player.pos.z, c.position.y + 0.5); player.vy = 0; // Brücken/Hochstraßen: auf dem Deck aussteigen, nicht darunter
-  player.car = null; player.mesh.visible = true; player.mesh.position.copy(player.pos);
-  if (player.mesh.userData.hand) player.mesh.userData.hand.rotation.set(0, Math.PI, 0);
-  player.mesh.userData.curAnim = null; playAnim(player.mesh, 'idle', { fade: 0 });
-}
+const EIN = initEinsteigen({ THREE, activateParked, addHelmet, barrierHit, cars, dropRider, floorAt, hurtPlayer, playAnim, player, raiseWanted, remountable, sfx, showMsg, solidAt, spawnPedAt, staticParked, surfAt, tipBike, get started() { return started; } });
+function toggleCar(key) { return EIN.toggleCar(key); }
+function exitCar() { return EIN.exitCar(); }
 
 
 // Blechschaden: Karosserie an der Aufprallstelle eindrücken (Geometrie wird beim ersten Schaden je Auto kopiert)
