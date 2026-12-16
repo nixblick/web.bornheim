@@ -1,0 +1,130 @@
+[
+ {
+  "n": "nass_23_niedrig",
+  "x": -119,
+  "z": 342,
+  "hour": 23,
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; G.weather.wet = 1; if (G.opts.quality !== 'niedrig' || !G.opts.ao) { G.opts.quality = 'niedrig'; G.opts.ao = true; G.applyQuality(); } const N = G.NASS; if (!N.__r) N.__r = N.pass.render; N.pass.render = N.__r; await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { stufe: G.opts.quality, uhr: 23, regen: 1, art: '-', nass: +(G.weather.wet || 0).toFixed(2), an: N.an, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 6000,
+  "expect": "window.__S.an === false",
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.0
+ },
+ {
+  "n": "nass_23_mittel",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; G.weather.wet = 1; if (G.opts.quality !== 'mittel' || !G.opts.ao) { G.opts.quality = 'mittel'; G.opts.ao = true; G.applyQuality(); } const N = G.NASS; if (!N.__r) N.__r = N.pass.render; N.pass.render = N.__r; await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { stufe: G.opts.quality, uhr: 23, regen: 1, art: '-', nass: +(G.weather.wet || 0).toFixed(2), an: N.an, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "expect": "window.__S.an === false",
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.0
+ },
+ {
+  "n": "nass_23_hoch_0_an",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; G.weather.wet = 1; if (G.opts.quality !== 'hoch' || !G.opts.ao) { G.opts.quality = 'hoch'; G.opts.ao = true; G.applyQuality(); } const N = G.NASS; if (!N.__r) N.__r = N.pass.render; N.pass.render = N.__r; await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { stufe: G.opts.quality, uhr: 23, regen: 1, art: 'an', nass: +(G.weather.wet || 0).toFixed(2), an: N.an, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "shot": true,
+  "expect": "window.__S.an === true",
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.0
+ },
+ {
+  "n": "nass_23_hoch_1_aus",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; G.weather.wet = 1; if (G.opts.quality !== 'hoch' || !G.opts.ao) { G.opts.quality = 'hoch'; G.opts.ao = true; G.applyQuality(); } const N = G.NASS; if (!N.__r) N.__r = N.pass.render; N.pass.render = function () {}; await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { stufe: G.opts.quality, uhr: 23, regen: 1, art: 'aus', nass: +(G.weather.wet || 0).toFixed(2), an: N.an, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "shot": true,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.0
+ },
+ {
+  "n": "nass_23_hoch_2_an",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; G.weather.wet = 1; if (G.opts.quality !== 'hoch' || !G.opts.ao) { G.opts.quality = 'hoch'; G.opts.ao = true; G.applyQuality(); } const N = G.NASS; if (!N.__r) N.__r = N.pass.render; N.pass.render = N.__r; await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { stufe: G.opts.quality, uhr: 23, regen: 1, art: 'an', nass: +(G.weather.wet || 0).toFixed(2), an: N.an, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "shot": false,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.0
+ },
+ {
+  "n": "nass_23_hoch_3_aus",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; G.weather.wet = 1; if (G.opts.quality !== 'hoch' || !G.opts.ao) { G.opts.quality = 'hoch'; G.opts.ao = true; G.applyQuality(); } const N = G.NASS; if (!N.__r) N.__r = N.pass.render; N.pass.render = function () {}; await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { stufe: G.opts.quality, uhr: 23, regen: 1, art: 'aus', nass: +(G.weather.wet || 0).toFixed(2), an: N.an, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "shot": false,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.0
+ },
+ {
+  "n": "nass_23_ultra_0_an",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; G.weather.wet = 1; if (G.opts.quality !== 'ultra' || !G.opts.ao) { G.opts.quality = 'ultra'; G.opts.ao = true; G.applyQuality(); } const N = G.NASS; if (!N.__r) N.__r = N.pass.render; N.pass.render = N.__r; await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { stufe: G.opts.quality, uhr: 23, regen: 1, art: 'an', nass: +(G.weather.wet || 0).toFixed(2), an: N.an, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "shot": true,
+  "expect": "window.__S.an === true",
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.0
+ },
+ {
+  "n": "nass_23_ultra_1_aus",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; G.weather.wet = 1; if (G.opts.quality !== 'ultra' || !G.opts.ao) { G.opts.quality = 'ultra'; G.opts.ao = true; G.applyQuality(); } const N = G.NASS; if (!N.__r) N.__r = N.pass.render; N.pass.render = function () {}; await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { stufe: G.opts.quality, uhr: 23, regen: 1, art: 'aus', nass: +(G.weather.wet || 0).toFixed(2), an: N.an, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "shot": true,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.0
+ },
+ {
+  "n": "nass_23_ultra_2_an",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; G.weather.wet = 1; if (G.opts.quality !== 'ultra' || !G.opts.ao) { G.opts.quality = 'ultra'; G.opts.ao = true; G.applyQuality(); } const N = G.NASS; if (!N.__r) N.__r = N.pass.render; N.pass.render = N.__r; await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { stufe: G.opts.quality, uhr: 23, regen: 1, art: 'an', nass: +(G.weather.wet || 0).toFixed(2), an: N.an, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "shot": false,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.0
+ },
+ {
+  "n": "nass_23_ultra_3_aus",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; G.weather.wet = 1; if (G.opts.quality !== 'ultra' || !G.opts.ao) { G.opts.quality = 'ultra'; G.opts.ao = true; G.applyQuality(); } const N = G.NASS; if (!N.__r) N.__r = N.pass.render; N.pass.render = function () {}; await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { stufe: G.opts.quality, uhr: 23, regen: 1, art: 'aus', nass: +(G.weather.wet || 0).toFixed(2), an: N.an, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "shot": false,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.0
+ },
+ {
+  "n": "nass_23_hoch_trocken",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.wet = 0; if (G.opts.quality !== 'hoch' || !G.opts.ao) { G.opts.quality = 'hoch'; G.opts.ao = true; G.applyQuality(); } const N = G.NASS; if (!N.__r) N.__r = N.pass.render; N.pass.render = N.__r; await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { stufe: G.opts.quality, uhr: 23, regen: 0, art: 'an', nass: +(G.weather.wet || 0).toFixed(2), an: N.an, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "expect": "window.__S.an === false",
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.0
+ },
+ {
+  "n": "nass_19_hoch",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 19; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; G.weather.wet = 1; if (G.opts.quality !== 'hoch' || !G.opts.ao) { G.opts.quality = 'hoch'; G.opts.ao = true; G.applyQuality(); } const N = G.NASS; if (!N.__r) N.__r = N.pass.render; N.pass.render = N.__r; await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { stufe: G.opts.quality, uhr: 19, regen: 1, art: 'an', nass: +(G.weather.wet || 0).toFixed(2), an: N.an, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.0
+ },
+ {
+  "n": "nass_13_hoch",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 13; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; G.weather.wet = 1; if (G.opts.quality !== 'hoch' || !G.opts.ao) { G.opts.quality = 'hoch'; G.opts.ao = true; G.applyQuality(); } const N = G.NASS; if (!N.__r) N.__r = N.pass.render; N.pass.render = N.__r; await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { stufe: G.opts.quality, uhr: 13, regen: 1, art: 'an', nass: +(G.weather.wet || 0).toFixed(2), an: N.an, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.0
+ },
+ {
+  "n": "nass_23_hoch_quer",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; G.weather.wet = 1; if (G.opts.quality !== 'hoch' || !G.opts.ao) { G.opts.quality = 'hoch'; G.opts.ao = true; G.applyQuality(); } const N = G.NASS; if (!N.__r) N.__r = N.pass.render; N.pass.render = N.__r; await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { stufe: G.opts.quality, uhr: 23, regen: 1, art: 'an', nass: +(G.weather.wet || 0).toFixed(2), an: N.an, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "tx": -18,
+  "tz": 252,
+  "pitch": -0.05
+ }
+]
