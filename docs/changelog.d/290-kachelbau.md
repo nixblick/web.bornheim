@@ -1,0 +1,1 @@
+- Probe `sparmodus` misst jetzt, während Kacheln wirklich gebaut werden (Sprung um eine Kachel vor der Messung), statt kachelbau p95 = 0 (#290).
