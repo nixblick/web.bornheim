@@ -1,0 +1,1 @@
+- Schatten in Stufen (#314): Probe gfx-schatten misst Bildzeit, Draw-Calls und Schattenkarten um 17 Uhr auf der Berger Straße.
