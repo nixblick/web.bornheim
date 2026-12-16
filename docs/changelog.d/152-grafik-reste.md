@@ -1,1 +1,1 @@
-- Licht aus dem Himmel (#152): Probe gfx-lichtsonde misst Bildzeit, Draw-Calls, Umgebung und Halbkugellicht je Stufe.
+- Licht aus dem Himmel (#152, Punkte 1, 4, 5): ab „Hoch“ spiegeln Autolack und Fenster den aktuellen Himmel statt eines Innenraums (Lichtsonde, nur bei merklicher Farbänderung und höchstens alle 8 s neu gebacken, lichtsonde.js); das Halbkugellicht nimmt Himmels- und Dunstfarbe auf; der Höhendunst ist auch bei „Niedrig“ eingebaut (dort aus) und wirkt nach dem Hochstellen ohne Neustart.
