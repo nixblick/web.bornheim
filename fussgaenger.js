@@ -1,0 +1,35 @@
+// Fußgänger einsetzen und entfernen (#273, aus game.js ausgelagert, Verhalten unverändert): Passanten am Gehweg einsetzen, nächster
+// Gehweg zu einem Punkt, Abstand zu Hauswänden. Die Steuerung je Bild steht weiter in update() in game.js.
+/** @param {any} CTX Objekte aus game.js; player als Getter, weil game.js sie neu zuweist oder erst später anlegt */
+export function initFussgaenger(CTX) {
+  const { TH, freeSkel, makeHuman, nearestRoadSeg, peds, pick, randomRoadPoint, rnd, roadsNear, scene, shootables, solidAt } = CTX;
+  function spawnPed(near = null) {
+    const pool = roadsNear(CTX.player.pos.x, CTX.player.pos.z, 1, false); if (!pool.length) return null; let r, p, side, x, z, ok = false;
+    // im Spiel (near) 40 bis 200 m vom Spieler, sonst tauchen Passanten direkt vor der Kamera auf; bis zu 4 Versuche, vor dem Figurenbau
+    for (let k = 0; k < (near ? 4 : 1) && !ok; k++) { r = pick(pool); p = randomRoadPoint(r); side = Math.random() < 0.5 ? 1 : -1; const w = r.w / 2 + 1.5;
+      x = p.x + Math.cos(p.heading) * side * w; z = p.z - Math.sin(p.heading) * side * w;
+      if (solidAt(x, z) >= 0) continue; const dn = near ? Math.hypot(x - near.x, z - near.z) : 0; ok = !near || (dn <= 200 && dn >= 40); }
+    if (!ok) return null;
+    const h = makeHuman(Math.random() < 0.5); h.position.set(x, TH(x, z), z);
+    Object.assign(h.userData, { road: r, seg: p.seg, dir: p.dir, side, speed: rnd(1.0, 1.7), hp: 100, state: 'walk', t: Math.random() * 10 });
+    scene.add(h); peds.push(h); shootables.push(h); return h;
+  }
+  // nächster Gehweg zu einem Punkt: Straße, Segment, Seite (sonst laufen Figuren quer durch die Stadt zu einer fernen Straße)
+  function nearestPedRoad(x, z) { const n = nearestRoadSeg(x, z, false, 25) || nearestRoadSeg(x, z, false); /* kurze Einzelstücke (Durchfahrt, Kachelrest) nur notfalls: sonst Pendeln auf 10 m */ if (!n) return null; const [ax, az] = n.road.p[n.seg], [bx, bz] = n.road.p[n.seg + 1]; n.side = (bx - ax) * (z - az) - (bz - az) * (x - ax) > 0 ? 1 : -1; return n; }
+  function rehome(u, pos) { const n = nearestPedRoad(pos.x, pos.z); if (!n) return false; const fwd = Math.random() < 0.5; u.road = n.road; u.dir = fwd ? 1 : -1; u.seg = fwd ? n.seg : n.seg + 1; u.side = n.side; u.offSeg = -1; return true; }
+  /* Seitenversatz gegen Hauswände: Gehweg bzw. Fahrspur liegt auf schmalen Straßen laut OSM teils schon im Haus. Dann näher zur Mitte rücken
+     (nie unter kMin), zurück nach außen nur, wenn der volle Versatzpunkt frei ist (sonst Pendeln an der Wand). Prüfung alle 12 Bilder.
+     W = voller Versatz in m, sgn = Seite (+1 links der Fahrtrichtung). Ergebnis: Faktor u.offK für den Versatz. */
+  function sideGuard(u, pos, W, kMin, sgn) {
+    if (u.offRoad !== u.road) { u.offRoad = u.road; u.offK = 1; } if ((u.offT = (u.offT || 0) - 1) > 0) return u.offK; u.offT = 12;
+    const nx = -Math.cos(u.heading || 0), nz = Math.sin(u.heading || 0); const inWall = (px, pz) => solidAt(px, pz) >= 0 && pos.y < TH(px, pz) + 2;
+    if (inWall(pos.x, pos.z)) u.offK = Math.max(kMin, u.offK - 0.25);
+    else if (u.offK < 1) { const d = W * (1 - u.offK); if (!inWall(pos.x + nx * sgn * d, pos.z + nz * sgn * d)) u.offK = Math.min(1, u.offK + 0.25); }
+    return u.offK;
+  }
+  const pedSidewalk = (u, h) => { const W = u.road.w / 2 + 1.5, kMin = Math.min(1, u.road.w / 2 * 0.8 / W); const k0 = u.offK; sideGuard(u, h.position, W, kMin, u.side * u.dir);
+    /* schon am Fahrbahnrand und trotzdem in der Wand: auf die andere Straßenseite wechseln (höchstens alle 8 s, sonst Pendeln) */ if (k0 !== undefined && k0 <= kMin + 1e-6 && u.offT === 12 && solidAt(h.position.x, h.position.z) >= 0 && (u.sideT || 0) < performance.now()) { u.side = -u.side; u.offK = 1; u.sideT = performance.now() + 8000; } };
+  function spawnPedAt(x, z) { if (solidAt(x, z) >= 0) return null; const u0 = {}; if (!rehome(u0, { x, z })) return null; const h = makeHuman(Math.random() < 0.5); h.position.set(x, TH(x, z), z); Object.assign(h.userData, u0, { speed: 1.4, hp: 100, state: 'walk', t: 0 }); scene.add(h); peds.push(h); shootables.push(h); return h; }
+  function despawnPed(h) { freeSkel(h); scene.remove(h); const i = peds.indexOf(h); if (i >= 0) peds.splice(i, 1); const j = shootables.indexOf(h); if (j >= 0) shootables.splice(j, 1); }
+  return { spawnPed, rehome, sideGuard, spawnPedAt, despawnPed, pedSidewalk };
+}

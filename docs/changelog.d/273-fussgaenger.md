@@ -1,0 +1,1 @@
+- Fußgänger einsetzen und entfernen als eigenes Modul fussgaenger.js (Teil von #273): reines Verschieben, Verhalten unverändert.
