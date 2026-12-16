@@ -5,7 +5,7 @@
   "bis": "!!window.PASSANTEN",
   "wait": 500,
   "shot": false,
-  "js": "(() => { const P = window.PASSANTEN; const k = new Set(['tag', 'mittag', 'klar', 'bornheim']); const t0 = 1e9; const seit = new Map(); let doppelt = 0, n = 0, still = 0; for (let i = 0; i < 300; i++) { const jetzt = t0 + i * 2000; const s = P.waehle(k, jetzt); if (!s) { still++; continue; } n++; if (seit.has(s) && jetzt - seit.get(s) < 600000) doppelt++; seit.set(s, jetzt); } const spaeter = P.waehle(k, t0 + 300 * 2000 + 600001); window.__p1 = { sprueche: P.SPRUECHE.length, gesagt: n, still, doppelt, wieder: !!spaeter }; return JSON.stringify(window.__p1); })()",
+  "js": "(() => { const P = window.PASSANTEN; const k = new Set(['tag', 'mittag', 'klar', 'bornheim']); const t0 = 1e9, m = new Map(); const seit = new Map(); let doppelt = 0, n = 0, still = 0; for (let i = 0; i < 300; i++) { const jetzt = t0 + i * 2000; const s = P.waehle(k, jetzt, m); if (!s) { still++; continue; } n++; if (seit.has(s) && jetzt - seit.get(s) < 600000) doppelt++; seit.set(s, jetzt); } const spaeter = P.waehle(k, t0 + 300 * 2000 + 600001, m); window.__p1 = { sprueche: P.SPRUECHE.length, gesagt: n, still, doppelt, wieder: !!spaeter }; return JSON.stringify(window.__p1); })()",
   "expect": "(r => !!r && r.sprueche >= 60 && r.gesagt >= 20 && r.doppelt === 0 && r.wieder)(window.__p1)"
  },
  {
@@ -18,8 +18,8 @@
  {
   "n": "pass_3_sprechblase",
   "wait": 1200,
-  "js": "(async () => { const P = window.PASSANTEN, h = window.__pp; let ok = P.blasen > 0; if (!ok && h) ok = P.sprechen(h); await warteBilder(2); const el = document.querySelector('.sprechblase'); window.__p3 = { ok, blasen: P.blasen, text: el ? el.textContent : '' }; return JSON.stringify(window.__p3); })()",
-  "expect": "(r => !!r && r.blasen >= 1 && r.text.length > 2)(window.__p3)"
+  "js": "(async () => { const P = window.PASSANTEN, h = window.__pp; let ok = P.blasen > 0; if (!ok && h) ok = P.sprechen(h); await warteBilder(2); const el = document.querySelector('.sprechblase'); const text = el ? el.textContent : ''; const sp = P.SPRUECHE.find(s => s.t === text); const k = P.lage(); window.__p3 = { ok, blasen: P.blasen, text, lage: [...k], passt: !!sp && (!sp.k || sp.k.every(x => k.has(x))) }; return JSON.stringify(window.__p3); })()",
+  "expect": "(r => !!r && r.blasen >= 1 && r.text.length > 2 && r.passt)(window.__p3)"
  },
  {
   "n": "pass_4_kosten",

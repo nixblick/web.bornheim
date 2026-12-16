@@ -4,7 +4,7 @@
 // Stufe 2: kurze Sprechblasen mit Frankfurter Sprüchen, passend zu Stadtteil, Wetter und Uhrzeit. Kein Spruch kommt
 // innerhalb von zehn Minuten zweimal; sind alle passenden verbraucht, schweigen die Leute eben.
 // Alle Sprüche sind erfunden und freundlich, ohne echte Namen oder Marken.
-// Kosten: nur Passanten im Umkreis von 6 m werden angefasst; die Messung steht in PASSANTEN.stats (ms je Bild).
+// Kosten: Passanten weiter als 21 m fallen nach zwei Vergleichen heraus, den Kopf dreht nur, wer näher als 4 m ist; die Messung steht in PASSANTEN.stats (ms je Bild).
 
 const NAH = 4, WEG = 7, KOPF_MAX = 1.15, SPERRE_MS = 10 * 60 * 1000, PAUSE_S = 5, BLASE_S = 3.6;
 
@@ -43,7 +43,7 @@ export function initPassanten(X) {
   const benutzt = new Map(); // Spruch → Zeitpunkt (ms)
   const stats = { ms: 0, max: 0, bilder: 0, summe: 0, blicke: 0, nicken: 0, ausweichen: 0, blasen: 0, schweigen: 0 };
   /** @type {{ el: HTMLElement, h: any, t: number }[]} */ const blasen = [];
-  let pause = 2, kontextT = 0, kontext = /** @type {Set<string>} */ (new Set());
+  let pause = 2;
 
   const winkel = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 
@@ -59,12 +59,12 @@ export function initPassanten(X) {
     if (A.wasserSpiegel) { for (const [dx, dz] of [[0, 60], [0, -60], [60, 0], [-60, 0]]) if (A.wasserSpiegel(player.pos.x + dx, player.pos.z + dz) !== null) { k.add('main'); break; } }
     return k;
   }
-  /** Spruch für die Lage k, der in den letzten zehn Minuten nicht kam; Ortssprüche bevorzugt. null = alle verbraucht */
-  function waehle(k, jetzt = performance.now()) {
-    const frei = SPRUECHE.filter(s => (!s.k || s.k.every(x => k.has(x))) && !(jetzt - (benutzt.get(s.t) ?? -1e12) < SPERRE_MS));
+  /** Spruch für die Lage k (karte: eigene Merkliste, nur für Proben), der in den letzten zehn Minuten nicht kam; Ortssprüche bevorzugt. null = alle verbraucht */
+  function waehle(k, jetzt = performance.now(), karte = benutzt) {
+    const frei = SPRUECHE.filter(s => (!s.k || s.k.every(x => k.has(x))) && !(jetzt - (karte.get(s.t) ?? -1e12) < SPERRE_MS));
     if (!frei.length) return null;
     const besonders = frei.filter(s => s.k), wahl = besonders.length && Math.random() < 0.6 ? besonders : frei;
-    const s = wahl[Math.floor(Math.random() * wahl.length)]; benutzt.set(s.t, jetzt); return s.t;
+    const s = wahl[Math.floor(Math.random() * wahl.length)]; karte.set(s.t, jetzt); return s.t;
   }
 
   // ---------- Sprechblasen ----------
@@ -76,7 +76,7 @@ export function initPassanten(X) {
   }
   function sprechen(h) {
     if (blasen.length >= 2 || blasen.some(b => b.h === h)) return false;
-    const t = waehle(kontext); if (!t) { stats.schweigen++; return false; }
+    const t = waehle(lage()); if (!t) { stats.schweigen++; return false; }
     sagen(h, t); pause = PAUSE_S + Math.random() * 4; return true;
   }
   function blasenSetzen(dt) {
@@ -109,11 +109,10 @@ export function initPassanten(X) {
   function update(dt) {
     const t0 = performance.now();
     const peds = A.peds || [], px = player.pos.x, pz = player.pos.z, zuFuss = !player.car && !player.dead && !A.shopOpen;
-    kontextT -= dt; if (kontextT <= 0) { kontextT = 2; kontext = lage(); }
     pause -= dt;
     let leise = null, leiseD = 1e9;
     for (const h of peds) {
-      const u = h.userData; const dx = px - h.position.x, dz = pz - h.position.z; if (Math.abs(dx) > 14 || Math.abs(dz) > 14) { if (u.ps && u.ps.w > 0) u.ps.w = 0; continue; }
+      const u = h.userData; const dx = px - h.position.x, dz = pz - h.position.z; if (Math.abs(dx) > 21 || Math.abs(dz) > 21) { if (u.ps && u.ps.w > 0) u.ps.w = 0; continue; }
       const d = Math.hypot(dx, dz); const ok = zuFuss && h.visible && u.state === 'walk' && !u.cop && !u.lod;
       const ps = u.ps || (u.ps = { w: 0, art: Math.random() < 0.3 ? 'nick' : Math.random() < 0.45 ? 'weich' : '', da: false, nickT: 0, sw: 0, qBase: null, qMod: null });
       const rel = winkel(Math.atan2(dx, dz) - h.rotation.y);
@@ -121,7 +120,7 @@ export function initPassanten(X) {
       ps.w += Math.max(-dt * 3, Math.min(dt * 3, ziel - ps.w));
       if (ok && d < NAH && !ps.da) { ps.da = true; stats.blicke++; if (ps.art === 'nick') { ps.nickT = 0.9; stats.nicken++; } if (pause <= 0 && Math.random() < 0.55) sprechen(h); }
       else if (d > WEG) ps.da = false;
-      if (ok && d < 12 && d > NAH && d < leiseD) { leise = h; leiseD = d; }
+      if (ok && d < 20 && d > NAH && d < leiseD) { leise = h; leiseD = d; }
       // Ausweichen: kommt der Passant direkt auf die Figur zu, einen halben Schritt zur Seite (weg von ihr)
       let zielSw = 0; if (ok && ps.art === 'weich' && d < 2.8 && Math.abs(rel) < 0.6) zielSw = rel >= 0 ? -0.7 : 0.7;
       if (zielSw && !ps.sw) stats.ausweichen++;
