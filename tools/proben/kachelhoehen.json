@@ -20,5 +20,49 @@
   "wait": 6000,
   "js": "(async () => { const G = window.G, T = G.THREE; await new Promise(r => setTimeout(r, 2500)); const b = G.WORLD.buildings.find(q => q && q.n === \"Access Tower\"); if (!b) return 'nicht geladen'; let cx = 0, cz = 0; for (const q of b.p) { cx += q[0]; cz += q[1]; } cx /= b.p.length; cz /= b.p.length; const rc = new T.Raycaster(new T.Vector3(cx, 600, cz), new T.Vector3(0, -1, 0)); rc.far = 900; rc.camera = G.camera; const hit = rc.intersectObjects(G.scene.children, true).find(h => h.object.isMesh && h.object.visible && !h.object.isSprite); window.__last = JSON.stringify({ bau: b.n, kachel_h: b.h, oben_m: hit ? +(hit.point.y - G.TH(cx, cz)).toFixed(1) : null }); return window.__last; })()",
   "expect": "(() => { try { const r = JSON.parse(window.__last); return r.kachel_h >= 70 && r.oben_m >= 70 - 3; } catch (e) { return false; } })()"
+ },
+ {
+  "n": "horizon_tower",
+  "x": -9523,
+  "z": -219,
+  "tx": -9523,
+  "tz": -419,
+  "pitch": 0.6,
+  "wait": 6000,
+  "js": "(async () => { const G = window.G, T = G.THREE; await new Promise(r => setTimeout(r, 2500)); const b = G.WORLD.buildings.find(q => q && q.n === \"Horizon Tower\"); if (!b) return 'nicht geladen'; let cx = 0, cz = 0; for (const q of b.p) { cx += q[0]; cz += q[1]; } cx /= b.p.length; cz /= b.p.length; const rc = new T.Raycaster(new T.Vector3(cx, 600, cz), new T.Vector3(0, -1, 0)); rc.far = 900; rc.camera = G.camera; const hit = rc.intersectObjects(G.scene.children, true).find(h => h.object.isMesh && h.object.visible && !h.object.isSprite); window.__last = JSON.stringify({ bau: b.n, kachel_h: b.h, oben_m: hit ? +(hit.point.y - G.TH(cx, cz)).toFixed(1) : null }); return window.__last; })()",
+  "expect": "(() => { try { const r = JSON.parse(window.__last); return r.kachel_h >= 85.8 && r.oben_m >= 85.8 - 3; } catch (e) { return false; } })()"
+ },
+ {
+  "n": "taunus_tower",
+  "x": -9910,
+  "z": -581,
+  "tx": -9910,
+  "tz": -781,
+  "pitch": 0.6,
+  "wait": 6000,
+  "js": "(async () => { const G = window.G, T = G.THREE; await new Promise(r => setTimeout(r, 2500)); const b = G.WORLD.buildings.find(q => q && q.n === \"Taunus Tower\"); if (!b) return 'nicht geladen'; let cx = 0, cz = 0; for (const q of b.p) { cx += q[0]; cz += q[1]; } cx /= b.p.length; cz /= b.p.length; const rc = new T.Raycaster(new T.Vector3(cx, 600, cz), new T.Vector3(0, -1, 0)); rc.far = 900; rc.camera = G.camera; const hit = rc.intersectObjects(G.scene.children, true).find(h => h.object.isMesh && h.object.visible && !h.object.isSprite); window.__last = JSON.stringify({ bau: b.n, kachel_h: b.h, oben_m: hit ? +(hit.point.y - G.TH(cx, cz)).toFixed(1) : null }); return window.__last; })()",
+  "expect": "(() => { try { const r = JSON.parse(window.__last); return r.kachel_h >= 70.9 && r.oben_m >= 70.9 - 3; } catch (e) { return false; } })()"
+ },
+ {
+  "n": "central_tower",
+  "x": -9800,
+  "z": -342,
+  "tx": -9800,
+  "tz": -542,
+  "pitch": 0.6,
+  "wait": 6000,
+  "js": "(async () => { const G = window.G, T = G.THREE; await new Promise(r => setTimeout(r, 2500)); const b = G.WORLD.buildings.find(q => q && q.n === \"Central Tower\"); if (!b) return 'nicht geladen'; let cx = 0, cz = 0; for (const q of b.p) { cx += q[0]; cz += q[1]; } cx /= b.p.length; cz /= b.p.length; const rc = new T.Raycaster(new T.Vector3(cx, 600, cz), new T.Vector3(0, -1, 0)); rc.far = 900; rc.camera = G.camera; const hit = rc.intersectObjects(G.scene.children, true).find(h => h.object.isMesh && h.object.visible && !h.object.isSprite); window.__last = JSON.stringify({ bau: b.n, kachel_h: b.h, oben_m: hit ? +(hit.point.y - G.TH(cx, cz)).toFixed(1) : null }); return window.__last; })()",
+  "expect": "(() => { try { const r = JSON.parse(window.__last); return r.kachel_h >= 52.6 && r.oben_m >= 52.6 - 3; } catch (e) { return false; } })()"
+ },
+ {
+  "n": "wasserturm_eschersheim",
+  "x": -3086,
+  "z": -2648,
+  "tx": -3086,
+  "tz": -2848,
+  "pitch": 0.6,
+  "wait": 6000,
+  "js": "(async () => { const G = window.G, T = G.THREE; await new Promise(r => setTimeout(r, 2500)); const b = G.WORLD.buildings.find(q => q && q.n === \"Wasserturm Eschersheim\"); if (!b) return 'nicht geladen'; let cx = 0, cz = 0; for (const q of b.p) { cx += q[0]; cz += q[1]; } cx /= b.p.length; cz /= b.p.length; const rc = new T.Raycaster(new T.Vector3(cx, 600, cz), new T.Vector3(0, -1, 0)); rc.far = 900; rc.camera = G.camera; const hit = rc.intersectObjects(G.scene.children, true).find(h => h.object.isMesh && h.object.visible && !h.object.isSprite); window.__last = JSON.stringify({ bau: b.n, kachel_h: b.h, oben_m: hit ? +(hit.point.y - G.TH(cx, cz)).toFixed(1) : null }); return window.__last; })()",
+  "expect": "(() => { try { const r = JSON.parse(window.__last); return r.kachel_h >= 22.8 && r.oben_m >= 22.8 - 3; } catch (e) { return false; } })()"
  }
 ]
