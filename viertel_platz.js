@@ -243,8 +243,8 @@ export function bauePlatz(K) {
   const nassU = { value: 0 }, varU = { value: tex(256, 256, backeVar(256), false) }, envU = { uEnvG: { value: 1 }, uEnvK: { value: 1 }, uIrr: { value: 1 }, uBoxMin: { value: BOX[0] }, uBoxMax: { value: BOX[1] }, uCubePos: { value: new THREE.Vector3(CP[0], CP[1], CP[2]) } };
   const PA1 = 'reflectVec = inverseTransformDirection( reflectVec, viewMatrix );', PA2 = 'return envMapColor.rgb * envMapIntensity;', PA3 = 'return PI * envMapColor.rgb * envMapIntensity;';
   const EP = THREE.ShaderChunk.envmap_physical_pars_fragment, boxOk = EP.includes(PA1) && EP.includes(PA2) && EP.includes(PA3);
-  const BOXFN = 'vec3 boxProj( vec3 rv ) {\n  vec3 P = clamp( vWpos, uBoxMin + 0.5, uBoxMax - 0.5 );\n  vec3 d = rv + vec3( 0.00001 );\n  vec3 t1 = ( uBoxMax - P ) / d;\n  vec3 t2 = ( uBoxMin - P ) / d;\n  vec3 tf = max( t1, t2 );\n  float tt = min( min( tf.x, tf.y ), tf.z );\n  return normalize( P + d * tt - uCubePos );\n}\n';
-  const EPNEU = boxOk ? BOXFN + EP.replace(PA1, PA1 + '\n\t\t\treflectVec = boxProj( reflectVec );').replace(PA2, 'return pow( max( envMapColor.rgb, vec3( 0.0 ) ), vec3( uEnvG ) ) * uEnvK * envMapIntensity;').replace(PA3, 'return PI * envMapColor.rgb * envMapIntensity * uIrr;') : EP;
+  const BOXFN = 'vec3 boxProj( vec3 rv ) {\n  vec3 P = clamp( vWpos, uBoxMin + 0.5, uBoxMax - 0.5 );\n  vec3 d = rv;\n  d.x = abs( d.x ) < 1e-4 ? 1e-4 : d.x;\n  d.y = abs( d.y ) < 1e-4 ? 1e-4 : d.y;\n  d.z = abs( d.z ) < 1e-4 ? 1e-4 : d.z;\n  vec3 t1 = ( uBoxMax - P ) / d;\n  vec3 t2 = ( uBoxMin - P ) / d;\n  vec3 tf = max( t1, t2 );\n  float tt = clamp( min( min( tf.x, tf.y ), tf.z ), 0.0, 1000.0 );\n  vec3 r = P + d * tt - uCubePos;\n  return dot( r, r ) > 1e-6 ? normalize( r ) : rv;\n}\n';
+  const EPNEU = boxOk ? BOXFN + EP.replace(PA1, PA1 + '\n\t\t\treflectVec = boxProj( reflectVec );').replace(PA2, 'vec3 ec = clamp( envMapColor.rgb, 0.0, 8.0 ); if ( any( isnan( ec ) ) ) ec = vec3( 0.0 ); return pow( ec, vec3( uEnvG ) ) * uEnvK * envMapIntensity;').replace(PA3, 'vec3 ic = clamp( envMapColor.rgb, 0.0, 8.0 ); if ( any( isnan( ic ) ) ) ic = vec3( 0.0 ); return PI * ic * envMapIntensity * uIrr;') : EP;
   const nass = (m, off) => { m.polygonOffsetFactor = off; m.polygonOffsetUnits = off;
     m.onBeforeCompile = sh => { sh.uniforms.uNass = nassU; sh.uniforms.uVar = varU; for (const k in envU) sh.uniforms[k] = envU[k];
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWp;\nvarying vec3 vWpos;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position.xz;\nvWpos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
@@ -252,8 +252,8 @@ export function bauePlatz(K) {
         .replace('#include <envmap_physical_pars_fragment>', boxOk ? EPNEU : '#include <envmap_physical_pars_fragment>')
         .replace('#include <map_fragment>', '#include <map_fragment>\n  vec3 vr = texture2D( uVar, vWp * 0.0104 ).rgb;\n  diffuseColor.rgb *= mix( 0.84, 1.16, vr.r ) * ( 1.0 - 0.14 * vr.b );\n  float pud = smoothstep( 0.56, 0.70, vr.g ) * uNass;\n  diffuseColor.rgb *= 1.0 - 0.42 * uNass - 0.3 * pud;')
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix( roughnessFactor, roughnessFactor * 0.5, uNass );\n  roughnessFactor = mix( roughnessFactor, 0.03, pud );')
-        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = normalize( mix( normal, nonPerturbedNormal, pud * 0.9 ) );'); };
-    m.customProgramCacheKey = () => 'platz-belag-3'; return m; };
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  vec3 nm = mix( normal, nonPerturbedNormal, pud * 0.9 ); normal = dot( nm, nm ) > 1e-6 ? normalize( nm ) : nonPerturbedNormal;'); };
+    m.customProgramCacheKey = () => 'platz-belag-4'; return m; };
   const mPflaster = nass(baue(backePflaster(1024), 1024, 1024, 1.4), -1), mGehbahn = nass(baue(backeGehbahn(512, 1024), 512, 1024, 1.0), -2), mKreis = nass(baue(backeKreis(768), 768, 768, 1.2), -3);
   const flaeche = (mat, p, n, u, c) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = false; group.add(m); return m; };
@@ -474,7 +474,7 @@ export function bauePlatz(K) {
   const belaege = [mPflaster, mGehbahn, mKreis]; let zeit = 0, letzte = -99, schluessel = '', hatEnv = false, rt = null, cam = null, aus = false, nachtW = 0;
   const setEnv = t => { for (const m of belaege) { m.envMap = t; m.envMapIntensity = 1; m.needsUpdate = true; } hatEnv = !!t; };
   const aufnahme = () => { const R = X.renderer; try {
-    if (!rt) { const hf = R.extensions && (R.extensions.has('EXT_color_buffer_float') || R.extensions.has('EXT_color_buffer_half_float')); rt = new THREE.WebGLCubeRenderTarget(256, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, type: hf ? THREE.HalfFloatType : THREE.UnsignedByteType });
+    if (!rt) { rt = new THREE.WebGLCubeRenderTarget(256, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, type: THREE.UnsignedByteType });
       cam = new THREE.CubeCamera(0.3, 400, rt); cam.position.set(CP[0], CP[1], CP[2]); }
     group.visible = false; cam.update(R, X.scene); group.visible = true; if (!hatEnv) setEnv(rt.texture);
   } catch (e) { group.visible = true; aus = true; console.warn('Platz: Spiegelung aus', e); } };
