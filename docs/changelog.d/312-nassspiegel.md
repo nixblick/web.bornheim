@@ -1,1 +1,1 @@
-- Nasse Straßen spiegeln (#312): Messprobe gfx-nassspiegel für die Kosten einer Bildschirm-Spiegelung in halber Auflösung.
+- Nasse Straßen spiegeln (#312): ab „Hoch“ spiegeln nasse, waagrechte Flächen Laternen, Schaufenster und Häuser aus dem Bild selbst (halbe Auflösung, nutzt Tiefe und Normalen des AO-Durchgangs, trocken aus, nassspiegel.js). „Mittel“, „Niedrig“ und „Hoch“ ohne AO unverändert. Probe gfx-nassspiegel mit A/B im selben Lauf.
