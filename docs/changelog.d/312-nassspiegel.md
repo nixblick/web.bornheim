@@ -1,1 +1,0 @@
-- Nasse Straßen spiegeln (#312): ab „Hoch“ spiegeln nasse, waagrechte Flächen Laternen, Schaufenster und Häuser aus dem Bild selbst (halbe Auflösung, nutzt Tiefe und Normalen des AO-Durchgangs, trocken aus, nassspiegel.js). „Mittel“, „Niedrig“ und „Hoch“ ohne AO unverändert. Probe gfx-nassspiegel mit A/B im selben Lauf (Strahlengang +7 bis 9 % Bildzeit auf dem Testrechner).
