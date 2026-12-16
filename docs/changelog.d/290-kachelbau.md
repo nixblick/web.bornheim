@@ -1,3 +1,3 @@
 - Probe `sparmodus` misst jetzt, während Kacheln wirklich gebaut werden (Sprung um eine Kachel vor der Messung), statt kachelbau p95 = 0; F3 und Probe nennen langsame Bauaufrufe (#290).
-- Kachelbau in kleineren Stücken: Boden, Dachgauben und Grünflächen samt Geländeanpassung (city:c8), Zäune und Mauern (det:zaun), Wegbänder (city:c12–c21) und Schilder-Atlas geben öfter ab, Schriftgrößen der Schilder werden einmal für alle Kacheln gemessen (#290).
+- Kachelbau in kleineren Stücken: Boden, Dachgauben und Grünflächen samt Geländeanpassung nach Dreieckszahl (city:c8), Zäune und Mauern (det:zaun), Wegbänder (city:c12–c21) und Schilder-Atlas geben öfter ab, Schriftgrößen der Schilder werden einmal für alle Kacheln gemessen (#290).
 - Kachelbau hält das Zeitbudget je Bild ein: kein neues Stück mehr, das über das Budget liefe (#290).
