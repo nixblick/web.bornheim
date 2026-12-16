@@ -28,7 +28,7 @@ export function initMarkt(X) {
   const W = /** @type {any} */ (window);
   const cent = v => Math.round(v * 100) / 100, eur = v => cent(v).toFixed(2).replace('.', ',') + ' €';
   const stats = { gekauft: 0, ausgegeben: 0, kunden: 0, richtig: 0, falsch: 0, schichten: 0, kraeuter: 0, sossen: 0 };
-  let quelle = null, lesT = 0, staende = [], offen = null, ui = null, wasLocked = false, job = null;
+  let quelle = null, lesT = 0, seitT = 0, staende = [], offen = null, ui = null, wasLocked = false, job = null;
   let soss = null; try { soss = JSON.parse(localStorage.getItem('marktKraeuter') || 'null'); } catch (e) { soss = null; }
   const sossSichern = () => { try { localStorage.setItem('marktKraeuter', JSON.stringify(soss)); } catch (e) { /* privat */ } };
 
@@ -41,7 +41,7 @@ export function initMarkt(X) {
     if (L === quelle) return; quelle = L;
     staende = L.map((s, i) => ({ art: s.art, name: NAME[s.art] || 'Marktstand', x: s.x + s.nx * VOR, z: s.z + s.nz * VOR, sx: s.x, sz: s.z, i, kraut: [] }));
     KRAEUTER.forEach((k, i) => { if (staende.length) staende[i % staende.length].kraut.push(k); });
-    if (!staende.length && offen) schliessen();
+    if (!staende.length && offen) schliessen('abgebaut');
   }
   function naechster(r = REICH) {
     if (!marktZeit()) return null; let best = null, bd = r * r;
@@ -86,12 +86,12 @@ export function initMarkt(X) {
   }
   function oeffnen(s) {
     if (!s || offen || blocked()) return false;
-    offen = s; A.shopOpen = true; W.__noAutoMenu = true; wasLocked = !!document.pointerLockElement; if (wasLocked) try { document.exitPointerLock(); } catch (e) { /* ohne Maussperre */ }
+    offen = s; seitT = performance.now(); A.shopOpen = true; W.__noAutoMenu = true; wasLocked = !!document.pointerLockElement; if (wasLocked) try { document.exitPointerLock(); } catch (e) { /* ohne Maussperre */ }
     for (const k in keys) keys[k] = false;
     zeigen(); return true;
   }
-  function schliessen() {
-    if (!offen) return false;
+  function schliessen(grund = 'knopf') {
+    if (!offen) return false; stats.zu = grund;
     if (job) jobEnde();
     offen = null; A.shopOpen = false; W.__noAutoMenu = false; if (ui) ui.style.display = 'none';
     if (wasLocked) { wasLocked = false; try { A.renderer.domElement.requestPointerLock(); } catch (e) { /* ohne Maussperre */ } }
@@ -168,9 +168,9 @@ export function initMarkt(X) {
   A.fHooks = A.fHooks || [];
   A.fHooks.push(() => { if (offen || blocked()) return null; const s = naechster(); return s ? { label: `F · ${s.name}: einkaufen`, act: () => oeffnen(s) } : null; });
   addEventListener('keydown', e => {
-    if (!offen || e.repeat) return;
+    if (!offen || e.repeat || e.code === 'KeyF' && performance.now() - seitT < 300) return; // dasselbe F, das geöffnet hat, kommt danach hier an (Hörer am window in Anmeldereihenfolge, wie sitzen.js)
     const d = /^Digit([1-9])$/.exec(e.code);
-    if (d) waehle(+d[1] - 1); else if (e.code === 'Escape' || e.code === 'KeyF') schliessen(); else return;
+    if (d) waehle(+d[1] - 1); else if (e.code === 'Escape' || e.code === 'KeyF') schliessen(e.code); else return;
     e.preventDefault(); e.stopImmediatePropagation();
   }, true);
 
@@ -179,7 +179,7 @@ export function initMarkt(X) {
     lesT -= dt; if (lesT <= 0) { lesT = 1; lesen(); }
     if (!offen) return;
     const weg = Math.hypot(player.pos.x - offen.x, player.pos.z - offen.z) > REICH * 2;
-    if (weg || player.dead || player.car || (player.wanted || 0) > 0 || !marktZeit() && !job) { schliessen(); return; }
+    if (weg || player.dead || player.car || (player.wanted || 0) > 0 || !marktZeit() && !job) { schliessen(weg ? 'weg' : player.dead ? 'tot' : player.car ? 'auto' : player.wanted > 0 ? 'fahndung' : 'zeit'); return; }
     if (job) {
       job.rest -= dt; if (job.kunde) { job.kunde.warte += dt; if (job.kunde.warte > KUNDE_GEDULD) { job.falsch++; stats.falsch++; showMsg('DIE KUNDIN GEHT WEITER', 1200); neuerKunde(); } }
       if (job.rest <= 0) { jobEnde(); zeigen(); return; }
