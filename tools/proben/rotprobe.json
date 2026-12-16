@@ -1,0 +1,9 @@
+[
+ {
+  "n": "absichtlich_rot",
+  "wait": 0,
+  "shot": false,
+  "js": "'Testprobe #271: muss rot sein'",
+  "expect": "false"
+ }
+]
