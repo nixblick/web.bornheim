@@ -725,7 +725,8 @@ function nearestEdge(x, z, maxD = 20) { // nächste Gebäudekante über das Koll
 }
 const SIGN_STYLES = { pharmacy: ['#c8102e', '#ffffff'], bank: ['#1a4f9c', '#ffffff'], cafe: ['#5b3a1e', '#f6e7c8'], restaurant: ['#2b2b2b', '#f2d16b'], fast_food: ['#d8471c', '#ffffff'], bakery: ['#d99a2b', '#3a2a10'], bar: ['#1f1f2e', '#ff6f91'], pub: ['#163a2a', '#e8d9a0'], supermarket: ['#1d6fb8', '#ffffff'], convenience: ['#2a7f3e', '#ffffff'], hairdresser: ['#7a2e8e', '#ffffff'], clothes: ['#222222', '#ffffff'], kiosk: ['#c4342d', '#ffe9a0'], florist: ['#2f7d4a', '#ffd1dc'], ice_cream: ['#ff9ab3', '#3a1a2a'], doctors: ['#ffffff', '#1a4f9c'], dentist: ['#ffffff', '#1a8f8f'], post_office: ['#ffcc00', '#000000'], butcher: ['#b3272d', '#ffffff'], books: ['#3a3a7a', '#ffffff'], optician: ['#ffffff', '#222222'], beauty: ['#c77dba', '#ffffff'], chemist: ['#1a5fb4', '#ffffff'], default: ['#2b3a67', '#ffffff'] };
 // Flächen aufs Gelände legen: Dreiecke teilen, bis sie dem Gelände auf ~10 cm folgen (flache Stellen bleiben grob)
-function drape(geo, lift, minLen = 2.5, tol = 0.1, maxLen = 40, withUV = false) { // maxLen: Kanten darüber werden immer geteilt; die Prüfung an Kantenmitten und Schwerpunkt übersieht sonst Buckel im 4-m-Raster
+function drape(geo, lift, minLen = 2.5, tol = 0.1, maxLen = 40, withUV = false) { const it = drapeG(geo, lift, minLen, tol, maxLen, withUV); let r; while (!(r = it.next()).done); return r.value; } // am Stück
+function* drapeG(geo, lift, minLen = 2.5, tol = 0.1, maxLen = 40, withUV = false) { // in Stücken (#290: city:c8g bis 21 ms); // maxLen: Kanten darüber werden immer geteilt; die Prüfung an Kantenmitten und Schwerpunkt übersieht sonst Buckel im 4-m-Raster
   const src = geo.index ? geo.toNonIndexed() : geo; const p = src.attributes.position; const out = []; const H = (x, z) => TH(x, z) + lift;
   const tri = (a, b, c, depth) => { const ha = H(a[0], a[1]), hb = H(b[0], b[1]), hc = H(c[0], c[1]);
     const lab = Math.hypot(a[0] - b[0], a[1] - b[1]), lbc = Math.hypot(b[0] - c[0], b[1] - c[1]), lca = Math.hypot(c[0] - a[0], c[1] - a[1]); const L = Math.max(lab, lbc, lca);
@@ -733,10 +734,10 @@ function drape(geo, lift, minLen = 2.5, tol = 0.1, maxLen = 40, withUV = false) 
       const dev = Math.max(Math.abs(H(...m(a, b)) - (ha + hb) / 2), Math.abs(H(...m(b, c)) - (hb + hc) / 2), Math.abs(H(...m(c, a)) - (hc + ha) / 2), Math.abs(H(...ce) - (ha + hb + hc) / 3));
       if (dev > tol || L > maxLen) { if (L === lab) { const q = m(a, b); tri(a, q, c, depth + 1); tri(q, b, c, depth + 1); } else if (L === lbc) { const q = m(b, c); tri(a, b, q, depth + 1); tri(a, q, c, depth + 1); } else { const q = m(c, a); tri(a, b, q, depth + 1); tri(q, b, c, depth + 1); } return; } }
     out.push(a[0], ha, a[1], b[0], hb, b[1], c[0], hc, c[1]); };
-  for (let i = 0; i < p.count; i += 3) tri([p.getX(i), p.getZ(i)], [p.getX(i + 1), p.getZ(i + 1)], [p.getX(i + 2), p.getZ(i + 2)], 0);
+  let bis = 0; for (let i = 0; i < p.count; i += 3) { if (out.length - bis > 9 * 600) { bis = out.length; yield; } tri([p.getX(i), p.getZ(i)], [p.getX(i + 1), p.getZ(i + 1)], [p.getX(i + 2), p.getZ(i + 2)], 0); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
   if (withUV) { const uv = new Float32Array(out.length / 3 * 2); for (let i = 0, j = 0; i < out.length; i += 3, j += 2) { uv[j] = out[i]; uv[j + 1] = out[i + 2]; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
-  g.computeVertexNormals(); return g;
+  yield; g.computeVertexNormals(); return g;
 }
 // Zäune, Mauern, Hecken einer Kachel. Eigene Funktion, damit auch der Sparmodus (ohne buildDetails) sie baut:
 // sonst gab es dort weder Bild noch Kollision (Nachttest 12.11.2026).
@@ -744,8 +745,8 @@ function* buildFences() { // Generator: gibt je 3 Stücke den Hauptthread frei (
   // --- Zäune, Mauern, Hecken ---
   const fenceRail = [], fencePost = [], wall = [], hedge = [], rwall = [];
   // Stücke bis 4 m, jedes auf dem Gelände: lange gerade Kästen lagen über Kuppen im Boden (Hindernis ohne Bild)
-  const BSEG = barrierSegs(CITY); if (BUILD_TILE) barrierRegister(BUILD_TILE, BSEG);
-  for (const [ax, az, bx, bz, k] of BSEG) { if (++YC % 3 === 0) yield; const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 4), ang = Math.atan2(bx - ax, bz - az);
+  const BSEG = barrierSegs(CITY); if (BUILD_TILE) barrierRegister(BUILD_TILE, BSEG); yield; let stuecke = 0;
+  for (const [ax, az, bx, bz, k] of BSEG) { const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 4); if ((stuecke += n) >= 12) { stuecke = 0; yield; } /* #290: nach Stückzahl statt je 3 Abschnitte (det:zaun bis 41 ms) */ const ang = Math.atan2(bx - ax, bz - az);
     for (let j = 0; j < n; j++) { const px = ax + (bx - ax) * j / n, pz = az + (bz - az) * j / n, qx = ax + (bx - ax) * (j + 1) / n, qz = az + (bz - az) * (j + 1) / n, l = L / n, mx = (px + qx) / 2, mz = (pz + qz) / 2; const ty = TH(mx, mz), slope = Math.atan2(TH(px, pz) - TH(qx, qz), l);
       const box = (w, h, d, y, arr) => { const g = new THREE.BoxGeometry(w, h, d); g.rotateX(slope); g.rotateY(ang); g.translate(mx, ty + y, mz); arr.push(g); };
       if (k === 'fence') { box(0.05, 0.07, l, 1.2, fenceRail); box(0.05, 0.07, l, 0.65, fenceRail); box(0.05, 0.07, l, 0.15, fenceRail); for (const [x, z] of j === n - 1 ? [[px, pz], [qx, qz]] : [[px, pz]]) { const g = new THREE.BoxGeometry(0.09, 1.3, 0.09); g.translate(x, TH(x, z) + 0.65, z); fencePost.push(g); } }
@@ -756,8 +757,9 @@ function* buildFences() { // Generator: gibt je 3 Stücke den Hauptthread frei (
     } }
   const addMerged = (arr, mat, shadow = true) => { if (!arr.length) return; const m = new THREE.Mesh(mergeGeometries(arr), mat); m.castShadow = shadow; m.receiveShadow = true; scene.add(m); };
   yield; addMerged(fenceRail, shLambert(0x55575a), false); yield; addMerged(fencePost, shLambert(0x55575a), false);
-  yield; addMerged(wall, shLambert(0x9a9388)); addMerged(rwall, shLambert(0x8a847a)); addMerged(hedge, shLambert(0x3f6f2f));
+  yield; addMerged(wall, shLambert(0x9a9388)); yield; addMerged(rwall, shLambert(0x8a847a)); yield; addMerged(hedge, shLambert(0x3f6f2f));
 }
+const SIGN_FS = new Map(); // Schriftgröße je Schildtext, gemessen einmal für alle Kacheln (#290: Textbreiten zwischenspeichern)
 function* buildDetails() {
   DET_PART = 'd0';
   // --- Schilder: ein Atlas, ein Mesh ---
@@ -766,9 +768,9 @@ function* buildDetails() {
   for (const b of CITY.buildings) if (b.n && (b.k === 'public' || b.k === 'hall' || b.k === 'church' || b.shop)) { let e = 0, best = 0; for (let i = 0; i < b.p.length; i++) { const l = edgeNormal(b.p, i).l; if (l > best) { best = l; e = i; } } items.push({ n: b.n, k: b.shop || b.k, b, e, px: null }); }
   const COLS = 8, ROWS = Math.max(1, Math.min(64, Math.ceil(items.length / 8))), CW = 256, CH = 32; const atlas = document.createElement('canvas'); atlas.width = COLS * CW; atlas.height = ROWS * CH; const ac = atlas.getContext('2d');
   const sv = [], suv = [], sn = []; let si = 0; yield;
-  for (const it of items.slice(0, COLS * ROWS)) { if (++YC % 8 === 0) yield; /* Schilder-Atlas: Text messen kostet, Probe sparmodus 16.11.2026 */
+  for (const it of items.slice(0, COLS * ROWS)) { if (++YC % 2 === 0) yield; /* Schilder-Atlas: Text messen kostet, Probe sparmodus 16.11.2026; #290 alle 2 statt 8 */
     const col = si % COLS, row = Math.floor(si / COLS); const [bg, fg] = /Waschsalon|Eco.?Express/i.test(it.n) ? ['#ffffff', '#1a8a8a'] : /Frisier|Friseur/i.test(it.n) ? ['#f4f1ea', '#2a1a14'] : /Trinkhalle|Wasserhäusche/i.test(it.n) ? ['#f2efe6', '#2a2a2a'] : /Sparkasse|1822/i.test(it.n) ? ['#e2001a', '#ffffff'] : /^nahkauf$/i.test(it.n) ? ['#d8101c', '#ffffff'] : /Eifler/.test(it.n) ? ['#b6ff2e', '#e0141c'] : /D[öo]neria/.test(it.n) ? ['#dff5ec', '#d4165a'] : SIGN_STYLES[it.k] || SIGN_STYLES.default;
-    ac.fillStyle = bg; ac.fillRect(col * CW, row * CH, CW, CH); ac.fillStyle = fg; let fs = 20; ac.font = `bold ${fs}px Arial, sans-serif`; let txt = it.n.length > 26 ? it.n.slice(0, 25) + '…' : it.n; while (ac.measureText(txt).width > CW - 12 && fs > 9) { fs--; ac.font = `bold ${fs}px Arial, sans-serif`; } ac.textBaseline = 'middle'; ac.textAlign = 'center'; ac.fillText(txt, col * CW + CW / 2, row * CH + CH / 2 + 1);
+    ac.fillStyle = bg; ac.fillRect(col * CW, row * CH, CW, CH); ac.fillStyle = fg; let txt = it.n.length > 26 ? it.n.slice(0, 25) + '…' : it.n; let fs = SIGN_FS.get(txt); if (fs === undefined) { fs = 20; ac.font = `bold ${fs}px Arial, sans-serif`; while (ac.measureText(txt).width > CW - 12 && fs > 9) { fs--; ac.font = `bold ${fs}px Arial, sans-serif`; } SIGN_FS.set(txt, fs); } ac.font = `bold ${fs}px Arial, sans-serif`; ac.textBaseline = 'middle'; ac.textAlign = 'center'; ac.fillText(txt, col * CW + CW / 2, row * CH + CH / 2 + 1);
     const en = edgeNormal(it.b.p, it.e); const w = Math.min(en.l - 0.6, Math.max(2.4, txt.length * 0.32)); if (w < 1.5) { si++; continue; }
     let t = 0.5; if (it.px !== null) t = clamp(((it.px - en.ax) * en.dx + (it.pz - en.az) * en.dz) / (en.l * en.l), (w / 2 + 0.2) / en.l, 1 - (w / 2 + 0.2) / en.l);
     const mx = en.ax + en.dx * t, mz = en.az + en.dz * t; const ux = en.dx / en.l, uz = en.dz / en.l; const off = 0.14; const y0 = (it.b.base || 0) + 2.75, y1 = y0 + 0.65;
@@ -1510,17 +1512,17 @@ function* buildCity() { CITY_PART = 'c0';
   yield; CITY_PART = 'c6'; if (roofGeos.length) { const rm = new THREE.Mesh(mergeGeometries(roofGeos), roofMat); rm.receiveShadow = true; scene.add(rm); rayTargets.push(rm); }
   yield; CITY_PART = 'c7'; if (tileGeos.length) { if (!TILE_ROOF_MAT) { TILE_ROOF_MAT = new THREE.MeshLambertMaterial(TEX.tiles ? { map: TEX.tiles, normalMap: TEX.tilesN, side: THREE.DoubleSide } : { map: roofTileTex, side: THREE.DoubleSide }); TILE_ROOF_MAT.userData.shared = true; } const tm = new THREE.Mesh(mergeGeometries(tileGeos), TILE_ROOF_MAT); tm.castShadow = true; tm.receiveShadow = true; scene.add(tm); rayTargets.push(tm); }
   yield; CITY_PART = 'c8'; { const wG = dW.concat(gableGeos); /* Giebel und Gaubenwände: gleiches Material, ein Mesh */ if (wG.length) { const mw = new THREE.Mesh(mergeGeometries(wG), shLambert(0xd9cbb6, THREE.DoubleSide)); mw.castShadow = mw.receiveShadow = true; scene.add(mw); } }
-  if (dR.length) { const mr = new THREE.Mesh(mergeGeometries(dR), shLambert(0x6a3a2c, THREE.DoubleSide)); mr.castShadow = mr.receiveShadow = true; scene.add(mr); }
-  if (dG.length) { if (!DORMER_GLASS_MAT) { DORMER_GLASS_MAT = new THREE.MeshLambertMaterial({ color: 0x2a3340, emissive: 0x000000, side: THREE.DoubleSide }); DORMER_GLASS_MAT.userData.shared = true; }
+  yield; if (dR.length) { const mr = new THREE.Mesh(mergeGeometries(dR), shLambert(0x6a3a2c, THREE.DoubleSide)); mr.castShadow = mr.receiveShadow = true; scene.add(mr); }
+  yield; if (dG.length) { if (!DORMER_GLASS_MAT) { DORMER_GLASS_MAT = new THREE.MeshLambertMaterial({ color: 0x2a3340, emissive: 0x000000, side: THREE.DoubleSide }); DORMER_GLASS_MAT.userData.shared = true; }
     const mg = new THREE.Mesh(mergeGeometries(dG), DORMER_GLASS_MAT); scene.add(mg); }
   // Boden
   // Grün- und Freiflächen je Art
   const greenCol = { park: 0x6f9a52, grass: 0x7aa35a, garden: 0x6a9450, meadow: 0x86a85c, forest: 0x4e7d3a, allotments: 0x7f9a5a, dog_park: 0x7aa35a, cemetery: 0x6f9a52, recreation_ground: 0x72a052, playground: 0xd2bb8e, parking: 0x6d6d70, track: 0xb0563c };
   const sportCol = { soccer: 0x3f8a3a, tennis: 0xb0563c, basketball: 0x7a7f86, multi: 0x7a7f86, petanque: 0xc8b48a, table_tennis: 0x7aa35a, volleyball: 0xd2bb8e };
   const byCol = new Map();
-  for (const g of CITY.green) { if (++YC % 3 === 0) yield;
+  yield; CITY_PART = 'c8g'; for (const g of CITY.green) { yield; /* #290: je Fläche (drape bis 30 ms je 3 Flächen) */
     const shape = new THREE.Shape(g.p.map(([x, z]) => new THREE.Vector2(x, -z)));
-    const lawn = RASEN_KINDS.has(g.k); let geo = new THREE.ShapeGeometry(shape); geo.rotateX(-Math.PI / 2); geo = drape(geo, g.k === 'pitch' || g.k === 'playground' ? 0.07 : 0.05, 2.5, 0.05, 10, lawn);
+    const lawn = RASEN_KINDS.has(g.k); let geo = new THREE.ShapeGeometry(shape); geo.rotateX(-Math.PI / 2); yield; geo = yield* drapeG(geo, g.k === 'pitch' || g.k === 'playground' ? 0.07 : 0.05, 2.5, 0.05, 10, lawn);
     const col = g.k === 'pitch' ? (sportCol[g.s] || 0x7a7f86) : (greenCol[g.k] || 0x6f9a52); const bk = lawn ? 'r' + col : col; /* Rasen: Bodentextur aus rasen.js (uv in Weltmetern) */
     if (!byCol.has(bk)) byCol.set(bk, []); byCol.get(bk).push(geo);
   }
@@ -1598,12 +1600,12 @@ function* buildCity() { CITY_PART = 'c0';
   // Straßen als Bänder
   const wSurf = (x, z) => { const c = waterGrid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))); if (c) for (const w of c) if (x >= w.x0 && x <= w.x1 && z >= w.z0 && z <= w.z1 && pointInPoly(x, z, w.p)) return (w.wy ?? (TH(x, z) + 0.2)) + 0.04; return TH(x, z); };
   const randH = (x, z) => Math.max(TH(x, z), wSurf(x, z)); // Wegrand an der Kaimauer: bleibt auf Kaihöhe, auch wenn er im Gewässerpolygon liegt
-  const ribbon = (lines, y, widthFn, folgt = null) => { // folgt(r): Band liegt auch quer auf dem Gelände (Fußwege), sonst waagerechter Querschnitt
+  function* ribbonG(lines, y, widthFn, folgt = null) { // in Stücken (#290: city:c19 bis 61 ms, c12 30 ms); folgt(r): Band liegt auch quer auf dem Gelände (Fußwege), sonst waagerechter Querschnitt
     const v = []; // ein großes Dreiecksnetz: Segment-Quads + Kreis-Kappen an den Knoten
     const tri = (a, b, c) => v.push(a[0], y + (a[2] ?? wSurf(a[0], a[1])), a[1], b[0], y + (b[2] ?? wSurf(b[0], b[1])), b[1], c[0], y + (c[2] ?? wSurf(c[0], c[1])), c[1]);
     for (const r of lines) {
       const w = widthFn(r) / 2, fq = !!folgt && folgt(r);
-      for (let i = 0; i < r.p.length - 1; i++) {
+      for (let i = 0; i < r.p.length - 1; i++) { if ((++YC & 3) === 0) yield;
         const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1];
         const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1, nx = -dz / l * w, nz = dx / l * w;
         const el = r.ry && (r.el[i] || r.el[i + 1]); const ya = el ? (r.el[i] ? r.ry[i] : wSurf(ax, az)) : undefined, yb = el ? (r.el[i + 1] ? r.ry[i + 1] : wSurf(bx, bz)) : undefined;
@@ -1622,21 +1624,21 @@ function* buildCity() { CITY_PART = 'c0';
     if (!v.length) return null;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
     const n = new Float32Array(v.length), uv = new Float32Array(v.length / 3 * 2);
-    for (let i = 0, j = 0; i < v.length; i += 3, j += 2) { uv[j] = v[i]; uv[j + 1] = v[i + 2]; }
+    yield; for (let i = 0, j = 0; i < v.length; i += 3, j += 2) { uv[j] = v[i]; uv[j + 1] = v[i + 2]; }
     /* echte Flächennormale je Dreieck statt (0,1,0): Gefälle von Wegen und Straßen wird im Licht sichtbar (André 13.11.2026, Günthersburgpark) */
-    for (let i = 0; i < v.length; i += 9) { const ax = v[i + 3] - v[i], ay = v[i + 4] - v[i + 1], az = v[i + 5] - v[i + 2], bx = v[i + 6] - v[i], by = v[i + 7] - v[i + 1], bz = v[i + 8] - v[i + 2];
+    for (let i = 0; i < v.length; i += 9) { if (i && i % 36000 === 0) yield; const ax = v[i + 3] - v[i], ay = v[i + 4] - v[i + 1], az = v[i + 5] - v[i + 2], bx = v[i + 6] - v[i], by = v[i + 7] - v[i + 1], bz = v[i + 8] - v[i + 2];
       let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; } const l = Math.hypot(nx, ny, nz) || 1;
       for (let k = 0; k < 9; k += 3) { n[i + k] = nx / l; n[i + k + 1] = ny / l; n[i + k + 2] = nz / l; } }
     g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g;
-  };
+  }
   const flatMat = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; scene.add(m); };
-  yield; CITY_PART = 'c12'; const walkT = []; for (let i = 0; i < CITY.roads.length; i += 60) { const g = ribbon(CITY.roads.slice(i, i + 60), 0.02, r => r.w + (r.mw ? 1.6 : r.fb ? 0.6 : 5), quer); if (g) walkT.push(g); yield; } /* in Portionen: in der Innenstadt 44 000 Dreiecke */ if (!WALK_MAT) { WALK_MAT = new THREE.MeshLambertMaterial({ map: gehwegTex }); /* gezeichnete Betonplatten statt Fototextur (12.11.2026) */ WALK_MAT.userData.shared = true; WALK_MAT.polygonOffset = true; WALK_MAT.polygonOffsetFactor = 1; WALK_MAT.polygonOffsetUnits = 4; /* Gehweg der Querstraße liegt am Hang bis 3 cm über der Fahrbahn: Fahrbahn gewinnt im Tiefenpuffer */ }
+  yield; CITY_PART = 'c12'; const walkT = []; for (let i = 0; i < CITY.roads.length; i += 60) { const g = yield* ribbonG(CITY.roads.slice(i, i + 60), 0.02, r => r.w + (r.mw ? 1.6 : r.fb ? 0.6 : 5), quer); if (g) walkT.push(g); yield; } /* in Portionen: in der Innenstadt 44 000 Dreiecke */ if (!WALK_MAT) { WALK_MAT = new THREE.MeshLambertMaterial({ map: gehwegTex }); /* gezeichnete Betonplatten statt Fototextur (12.11.2026) */ WALK_MAT.userData.shared = true; WALK_MAT.polygonOffset = true; WALK_MAT.polygonOffsetFactor = 1; WALK_MAT.polygonOffsetUnits = 4; /* Gehweg der Querstraße liegt am Hang bis 3 cm über der Fahrbahn: Fahrbahn gewinnt im Tiefenpuffer */ }
   yield; CITY_PART = 'c13'; const plazas = []; for (const r of CITY.roads) if (isPedArea(r)) { const sh = new THREE.Shape(r.p.map(([x, z]) => new THREE.Vector2(x, -z))); const pg = new THREE.ShapeGeometry(sh); pg.rotateX(-Math.PI / 2); plazas.push(drape(pg, 0.025, 2.5, 0.05, 10, true)); }
   for (const r of CITY.plaetze) { const pg = new THREE.ShapeGeometry(new THREE.Shape(r.p.map(([x, z]) => new THREE.Vector2(x, -z)))); pg.rotateX(-Math.PI / 2); plazas.push(drape(pg, 0.023, 2.5, 0.05, 10, true)); yield; } // Plätze über Kachelgrenzen (tools/wege_stufen.py)
   { const parts = [...walkT, ...plazas]; if (parts.length) flatMat(parts.length > 1 ? mergeGeometries(parts) : parts[0], WALK_MAT); } // Gehwegband und Plätze: gleiches Material, ein Mesh
-  yield; CITY_PART = 'c14'; { const pedG = ribbon(CITY.roads.filter(r => r.ped && !isPedArea(r) && r.w >= 4), 0.042, r => r.w, quer); if (pedG) flatMat(pedG, GRANIT_MAT || (GRANIT_MAT = Object.assign(new THREE.MeshLambertMaterial({ map: canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#9c9a96'; c.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { c.fillStyle = pick(['#6e6c69', '#c4c2bd', '#888682', '#b0aea9']); c.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } c.strokeStyle = 'rgba(40,40,40,0.55)'; c.lineWidth = 1.5; for (let y = 0; y < h; y += 32) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); for (let x = (y / 32) % 2 ? 0 : 32; x < w; x += 64) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 32); c.stroke(); } } }, 1 / 4, 1 / 4) }), { userData: { shared: true } }))); } // Granitplatten in Fußgängerzonen (Foto TG Bornheim, Innenstadt)
-  yield; CITY_PART = 'c15'; const fahrRoads = CITY.roads.filter(r => !isPedArea(r) && !(r.ped && r.w >= 4)); const roadG = ribbon(fahrRoads.filter(r => !STR.sorte(r)), 0.04, r => r.w); /* Sorte 0: bisheriger Asphalt; 1–3 (neuer Asphalt, Pflaster) darunter, ab Mittel (#153) */ if (roadG) { const rm = new THREE.Mesh(roadG, roadMatRef || ((LOW_GFX || opts.potato) ? new THREE.MeshLambertMaterial({ map: fahrbahnTex, color: 0xb8b8b8 }) : new THREE.MeshStandardMaterial(Object.assign({ map: fahrbahnTex, normalMap: TEX.asphaltN, color: 0xb8b8b8 }, { roughness: 0.92, metalness: 0, roughnessMap: null })))); /* Sparmodus und „Sehr schwacher Rechner“: Lambert mit Map */ if (rm.material.userData.pud === undefined) { rm.material.userData.pud = rm.material.isMeshStandardMaterial ? null : puddleTex(); rm.material.userData.rv = rm.material.isMeshStandardMaterial ? roughVarTex() : null; rm.material.userData.shared = true; STR.nass(rm.material); /* Pfützen jetzt im Shader (#153) */ } rm.receiveShadow = true; scene.add(rm); roadMatRef = rm.material; }
-  yield; CITY_PART = 'c16'; for (const so of [1, 2, 3]) { const g = ribbon(fahrRoads.filter(r => STR.sorte(r) === so), 0.04 + so * 0.002, r => r.w); if (g) flatMat(g, STR.belagMat(so, TEX.asphaltN)); }
+  yield; CITY_PART = 'c14'; { const pedG = yield* ribbonG(CITY.roads.filter(r => r.ped && !isPedArea(r) && r.w >= 4), 0.042, r => r.w, quer); if (pedG) flatMat(pedG, GRANIT_MAT || (GRANIT_MAT = Object.assign(new THREE.MeshLambertMaterial({ map: canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#9c9a96'; c.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { c.fillStyle = pick(['#6e6c69', '#c4c2bd', '#888682', '#b0aea9']); c.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } c.strokeStyle = 'rgba(40,40,40,0.55)'; c.lineWidth = 1.5; for (let y = 0; y < h; y += 32) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); for (let x = (y / 32) % 2 ? 0 : 32; x < w; x += 64) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 32); c.stroke(); } } }, 1 / 4, 1 / 4) }), { userData: { shared: true } }))); } // Granitplatten in Fußgängerzonen (Foto TG Bornheim, Innenstadt)
+  yield; CITY_PART = 'c15'; const fahrRoads = CITY.roads.filter(r => !isPedArea(r) && !(r.ped && r.w >= 4)); const roadG = yield* ribbonG(fahrRoads.filter(r => !STR.sorte(r)), 0.04, r => r.w); /* Sorte 0: bisheriger Asphalt; 1–3 (neuer Asphalt, Pflaster) darunter, ab Mittel (#153) */ if (roadG) { const rm = new THREE.Mesh(roadG, roadMatRef || ((LOW_GFX || opts.potato) ? new THREE.MeshLambertMaterial({ map: fahrbahnTex, color: 0xb8b8b8 }) : new THREE.MeshStandardMaterial(Object.assign({ map: fahrbahnTex, normalMap: TEX.asphaltN, color: 0xb8b8b8 }, { roughness: 0.92, metalness: 0, roughnessMap: null })))); /* Sparmodus und „Sehr schwacher Rechner“: Lambert mit Map */ if (rm.material.userData.pud === undefined) { rm.material.userData.pud = rm.material.isMeshStandardMaterial ? null : puddleTex(); rm.material.userData.rv = rm.material.isMeshStandardMaterial ? roughVarTex() : null; rm.material.userData.shared = true; STR.nass(rm.material); /* Pfützen jetzt im Shader (#153) */ } rm.receiveShadow = true; scene.add(rm); roadMatRef = rm.material; }
+  yield; CITY_PART = 'c16'; for (const so of [1, 2, 3]) { const g = yield* ribbonG(fahrRoads.filter(r => STR.sorte(r) === so), 0.04 + so * 0.002, r => r.w); if (g) flatMat(g, STR.belagMat(so, TEX.asphaltN)); }
   yield; CITY_PART = 'c17'; STR.ecken(CITY.roads, m => scene.add(m)); // Bordsteinecken als Bogen (ab Mittel)
   // Fußwege: Stücke, die im Gehwegband einer Straße liegen (in OSM oft als eigene Linie direkt neben der Fahrbahn), weglassen;
   // sonst liegen zwei Beläge übereinander (12.11.2026, Ticket #11: braune Streifen auf dem Gehweg)
@@ -1644,12 +1646,12 @@ function* buildCity() { CITY_PART = 'c0';
     for (let i = 0; i < pa.p.length - 1; i++) { const [ax, az] = pa.p[i], [bx, bz] = pa.p[i + 1]; const im = onOtherRoad((ax + bx) / 2, (az + bz) / 2, null, 2.3) && onOtherRoad(ax, az, null, 2.6) && onOtherRoad(bx, bz, null, 2.6);
       if (im) { if (run.length > 1) freiePfade.push(Object.assign({}, pa, { p: run })); run = []; } else { if (!run.length) run.push(pa.p[i]); run.push(pa.p[i + 1]); } }
     if (run.length > 1) freiePfade.push(Object.assign({}, pa, { p: run })); }
-  yield; CITY_PART = 'c19'; const pathG = ribbon(freiePfade, 0.03, () => 2, quer); if (pathG) { if (!PATH_MAT) { PATH_MAT = new THREE.MeshLambertMaterial({ map: kiesTex }); /* wassergebundene Decke statt buntem Pflaster-Foto (12.11.2026) */ PATH_MAT.userData.shared = true; PATH_MAT.polygonOffset = true; PATH_MAT.polygonOffsetFactor = 1; PATH_MAT.polygonOffsetUnits = 4; /* Gehweg der Querstraße liegt am Hang bis 3 cm über der Fahrbahn: Fahrbahn gewinnt im Tiefenpuffer */ } flatMat(pathG, PATH_MAT); }
+  yield; CITY_PART = 'c19'; const pathG = yield* ribbonG(freiePfade, 0.03, () => 2, quer); if (pathG) { if (!PATH_MAT) { PATH_MAT = new THREE.MeshLambertMaterial({ map: kiesTex }); /* wassergebundene Decke statt buntem Pflaster-Foto (12.11.2026) */ PATH_MAT.userData.shared = true; PATH_MAT.polygonOffset = true; PATH_MAT.polygonOffsetFactor = 1; PATH_MAT.polygonOffsetUnits = 4; /* Gehweg der Querstraße liegt am Hang bis 3 cm über der Fahrbahn: Fahrbahn gewinnt im Tiefenpuffer */ } flatMat(pathG, PATH_MAT); }
   if (treppen.length) { yield; const n = TREPPEN.netz(treppen); for (const [v, farbe] of [[n.stufen, 0xaaa59b], [n.gelaender, 0x55575a]]) if (v.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, shLambert(farbe, THREE.DoubleSide)); m.castShadow = m.receiveShadow = true; scene.add(m); if (v === n.stufen) rayTargets.push(m); } } // treppen.js
   yield; CITY_PART = 'c20'; buildBridges();
   // U-Bahn (railway=subway) fährt in Frankfurt unter der Erde: oben nie zeichnen, auch wenn OSM den Tunnel nicht markiert (André 12.11.2026)
   const SURF_RAILS = CITY.rails.filter(r => r.k !== 'subway');
-  yield; CITY_PART = 'c21'; const railG = ribbon(SURF_RAILS, 0.05, () => 3); if (railG) { const rm = shLambert(0x6b6258); rm.userData.onRoad = true; /* Gleisbett liegt gewollt auf der Fahrbahn */ flatMat(railG, rm); }
+  yield; CITY_PART = 'c21'; const railG = yield* ribbonG(SURF_RAILS, 0.05, () => 3); if (railG) { const rm = shLambert(0x6b6258); rm.userData.onRoad = true; /* Gleisbett liegt gewollt auf der Fahrbahn */ flatMat(railG, rm); }
   // Schienen
   const railLines = [];
   // Schienen in Stücken von höchstens 4 m, je Stück eigene Geländehöhe: vorher ein Balken je OSM-Abschnitt auf Höhe der Mitte,
@@ -2971,8 +2973,8 @@ const BODEN = initBoden({ TS, schritt: DEM.step, TH, groundH, wegNah: (x, z, s) 
   const k = key(Math.floor(x / CELL), Math.floor(z / CELL)), nah = ([r, i]) => { if (r.k || (r.w !== undefined && !r.ped)) return false; const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1]; return distSegSq(x, z, ax, az, bx, bz) < ((r.ped ? r.w / 2 + 2.5 : 1.2) + s * 0.75) ** 2; };
   const p = pathGrid.get(k), c = getRoadGrid().get(k); return (!!p && p.some(nah)) || (!!c && c.some(nah)); } });
 function* buildTileGround(t) {
-  const N = yield* BODEN.bau(t.tx, t.tz, groundMul()); const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(N.pos, 3)); gg.setAttribute('uv', new THREE.BufferAttribute(N.uv, 2)); gg.setIndex(new THREE.BufferAttribute(N.idx, 1)); gg.computeVertexNormals();
-  const nn = gg.attributes.normal, cc = new Float32Array(nn.count * 3), dirt = new THREE.Color(0x6e6a60), grass = new THREE.Color(0x5d7c3c), c = new THREE.Color(); for (let i = 0; i < nn.count; i++) { const k = clamp((1 - nn.getY(i) - 0.012) * 18, 0, 1); c.copy(dirt).lerp(grass, k); cc[i * 3] = c.r; cc[i * 3 + 1] = c.g; cc[i * 3 + 2] = c.b; } gg.setAttribute('color', new THREE.BufferAttribute(cc, 3));
+  const N = yield* BODEN.bau(t.tx, t.tz, groundMul()); const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(N.pos, 3)); gg.setAttribute('uv', new THREE.BufferAttribute(N.uv, 2)); gg.setIndex(new THREE.BufferAttribute(N.idx, 1)); gg.computeVertexNormals(); yield; /* #290: ground bis 33 ms am Stück */
+  const nn = gg.attributes.normal, cc = new Float32Array(nn.count * 3), dirt = new THREE.Color(0x6e6a60), grass = new THREE.Color(0x5d7c3c), c = new THREE.Color(); for (let i = 0; i < nn.count; i++) { if ((i & 4095) === 4095) yield; const k = clamp((1 - nn.getY(i) - 0.012) * 18, 0, 1); c.copy(dirt).lerp(grass, k); cc[i * 3] = c.r; cc[i * 3 + 1] = c.g; cc[i * 3 + 2] = c.b; } gg.setAttribute('color', new THREE.BufferAttribute(cc, 3));
   const m = new THREE.Mesh(gg, GROUND_MAT); m.receiveShadow = true; scene.add(m); rayTargets.push(m);
 }
 let YC = 0; const BUILD_STEPS = ['ground', 'city', 'det', 'det2', 'park'];
@@ -2995,17 +2997,17 @@ function makeJob(t, far = false) { t.prof = {}; t.lod = far ? 'far' : 'near'; t.
 function makeUpgrade(t) { return { t, steps: ['det', 'det2', 'park'], gen: null, grp: t.grp, owned: t.owned, upgrade: true }; }
 // arbeitet am Job, bis das Zeitbudget (ms) verbraucht ist; true = Kachel fertig
 function runJob(j, budget) {
-  const t0 = performance.now(); const d = j.t.data; const any = !!(d.buildings || d.roads || d.green);
+  const t0 = performance.now(); const d = j.t.data; const any = !!(d.buildings || d.roads || d.green); let voll = false;
   while (j.steps.length) { const st = j.steps[0]; if (!j.gen) j.gen = (st === 'ground' || any) ? STEP_FN[st](j.t) : null; let done = !j.gen; const a = performance.now();
-    while (!done) { BUILD_TILE = j.t; const s0 = performance.now(); const res = withBuildSet(d, () => { try { done = j.gen.next().done; } finally { BUILD_TILE = null; } }, j.grp); res.owned.forEach((o, i) => { if (o.length) j.owned[i].push(...o); }); const sl = performance.now() - s0; if (sl > BUILD_STAT.max) { BUILD_STAT.max = sl; BUILD_STAT.step = st === 'city' ? 'city:' + CITY_PART : st === 'det' ? 'det:' + DET_PART : st; } if (performance.now() - t0 > budget) break; }
-    j.t.prof[st] = (j.t.prof[st] || 0) + Math.round(performance.now() - a); if (done) { j.steps.shift(); j.gen = null; } if (performance.now() - t0 > budget) break; }
+    while (!done) { BUILD_TILE = j.t; const s0 = performance.now(); const res = withBuildSet(d, () => { try { done = j.gen.next().done; } finally { BUILD_TILE = null; } }, j.grp); res.owned.forEach((o, i) => { if (o.length) j.owned[i].push(...o); }); const sl = performance.now() - s0; BUILD_STAT.nS++; if (budget === Infinity) { /* Kachel am Stück (buildTileNow): zählt unter kachelSofort, nicht als Stück */ } else if (sl > BUILD_STAT.cMax) { BUILD_STAT.cMax = sl; BUILD_STAT.cStep = st === 'city' ? 'city:' + CITY_PART : st === 'det' ? 'det:' + DET_PART : st; } if (budget !== Infinity && sl > BUILD_STAT.max) { BUILD_STAT.max = sl; BUILD_STAT.step = st === 'city' ? 'city:' + CITY_PART : st === 'det' ? 'det:' + DET_PART : st; } if (performance.now() - t0 + sl > budget) { voll = true; break; } } /* #290: kein Stück mehr anfangen, das (so lang wie das letzte) über das Budget liefe; vorher Budget 4 + Stück 6 = 10 ms */
+    j.t.prof[st] = (j.t.prof[st] || 0) + Math.round(performance.now() - a); if (done) { j.steps.shift(); j.gen = null; } if (voll || performance.now() - t0 > budget) break; }
   if (j.steps.length) return false; if (j.upgrade) { if (!j.t.built) return true; j.t.lod = 'near'; j.t.ms = Object.values(j.t.prof).reduce((a, b) => a + b, 0); return true; } finishTile(j.t, j.grp, j.owned); return true;
 }
 function buildTileNow(t) { runJob(makeJob(t), Infinity); }
 let job = null; // Kachel, die gerade schrittweise gebaut wird
 let BUILD_BUDGET = 8, _smoothFt = 16.7; // ms Hauptthread je Bild für den Kachelbau, höchstens 8 (#173)
-const BUILD_STAT = { ms: 0, max: 0, step: '', sync: 0, syncN: 0 }; // Kachelbau im laufenden Bild (F3, G.PERF): Summe, längstes Stück ohne yield, dessen Schritt
-function stepJob() { const b = opts.potato ? 4 : (_smoothFt > 26 ? 4.5 : BUILD_BUDGET); const t0 = performance.now(); const done = runJob(job, b); if (done) { job = null; refreshActive(); } BUILD_STAT.ms += performance.now() - t0; }
+const BUILD_STAT = { ms: 0, max: 0, step: '', sync: 0, syncN: 0, cMax: 0, cStep: '', nS: 0, lang: [] }; // lang: die letzten 20 Bauaufrufe über 9 ms (ms, längstes Stück, dessen Schritt, Stücke), #290; // Kachelbau im laufenden Bild (F3, G.PERF): Summe, längstes Stück ohne yield, dessen Schritt
+function stepJob() { const b = opts.potato ? 4 : (_smoothFt > 26 ? 4.5 : BUILD_BUDGET); const t0 = performance.now(); BUILD_STAT.cMax = 0; BUILD_STAT.nS = 0; const done = runJob(job, b); if (done) { job = null; refreshActive(); } const ms = performance.now() - t0; BUILD_STAT.ms += ms; if (ms > 9) { BUILD_STAT.lang.push([+ms.toFixed(1), +BUILD_STAT.cMax.toFixed(1), BUILD_STAT.cStep, BUILD_STAT.nS]); if (BUILD_STAT.lang.length > 20) BUILD_STAT.lang.shift(); } }
 function cancelJob() { if (!job) return; const t = { built: true, grp: job.grp, owned: job.owned }; scene.add(job.grp); unbuildTile(t); if (!job.upgrade) { BODEN.weg(job.t.tx, job.t.tz); barrierDrop(job.t); barrierDrop(job.t, 'barH'); } /* halb gebaute Kachel: ihre Hindernisse (Zäune, Hecken) wieder aus dem Raster; beim Aufwerten gehören sie der stehenden Kachel */ job = null; }
 function unbuildTile(t) { BODEN.weg(t.tx, t.tz); barrierDrop(t); barrierDrop(t, 'barH');
   if (!t.built) return; if (job && job.upgrade && job.t === t) job = null; /* laufende Aufwertung dieser Kachel verwerfen: sie baute sonst in die entfernte Gruppe weiter (unsichtbare Parkautos) */ scene.remove(t.grp); const L = OWN_LISTS();

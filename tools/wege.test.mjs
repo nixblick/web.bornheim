@@ -11,8 +11,8 @@ function TH(x, z) { // wie game.js
   return (H[iz * 126 + ix] * (1 - u) + H[iz * 126 + ix + 1] * u) * (1 - v) + (H[(iz + 1) * 126 + ix] * (1 - u) + H[(iz + 1) * 126 + ix + 1] * u) * v;
 }
 // Kappen: alle Dreiecke eines Bandes mit Knick zeigen nach oben (sonst unsichtbar, Keil in der Kurve)
-{ const s = readFileSync(datei('game.js'), 'utf8'), a = s.indexOf('  const ribbon = (lines'), e = s.indexOf('if (!v.length) return null;', a); if (a < 0 || e < 0) throw new Error('ribbon nicht gefunden');
-  for (const h of [0, 0.2]) for (const folgt of [null, () => true]) { const f = x => x * h, v = new Function('wSurf', 'randH', s.slice(a, e) + 'return v; }; return ribbon;')(f, f)([{ p: [[0, 0], [10, 0], [14, 9]], w: 5 }], 0, () => 10, folgt); let ab = 0;
+{ const s = readFileSync(datei('game.js'), 'utf8'), a = s.indexOf('  function* ribbonG(lines'), e = s.indexOf('if (!v.length) return null;', a); if (a < 0 || e < 0) throw new Error('ribbonG nicht gefunden'); /* #290: Generator, hier am Stück durchlaufen */
+  for (const h of [0, 0.2]) for (const folgt of [null, () => true]) { const f = x => x * h, v = new Function('wSurf', 'randH', 'let YC = 0; ' + s.slice(a, e) + 'return v; } return (...q) => { const g = ribbonG(...q); let r; do r = g.next(); while (!r.done); return r.value; };')(f, f)([{ p: [[0, 0], [10, 0], [14, 9]], w: 5 }], 0, () => 10, folgt); let ab = 0;
     for (let i = 0; i < v.length; i += 9) if ((v[i + 5] - v[i + 2]) * (v[i + 6] - v[i]) - (v[i + 3] - v[i]) * (v[i + 8] - v[i + 2]) < -1e-9) ab++;
     sag(v.length > 100 && ab === 0, `Wegband, Gefälle ${h * 100} %, ${folgt ? 'Fußweg' : 'Straße'}: ${ab} Dreiecke zeigen nach unten`); } }
 // Plätze über Kachelgrenzen sind Flächen
