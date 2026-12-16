@@ -1,1 +1,2 @@
 - Diagnose: Probe bug99-autos vergleicht Wand- und Spielzeit-Fenster am Messort von bug99 (#311).
+- Diagnose: Probe terrasse-viertel prüft Café-Terrasse und Bänke am Uhrtürmchen mit gebautem Viertel (#311, #316).
