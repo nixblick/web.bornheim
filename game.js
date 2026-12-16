@@ -3172,6 +3172,7 @@ for (let i = 0; i < 200 && cars.length < 60; i++) spawnCar(false, player.pos, 10
 for (let i = 0; i < 55; i++) spawnPed(null);
 spawnPickups(40);
 spawnTrams(4);
+X.makeTram = makeTram; // bus.js baut damit die Bahn für die Mitfahrt (#280)
 setLoading(`Frankfurt bereit: ${Object.keys(WIDX.tiles).length} Kacheln, ${CITY.buildings.length} Gebäude in der Nähe geladen`, 1); $('go').disabled = false; $('cont').disabled = false; document.getElementById('loadwrap').classList.add('done');
 $('go').onclick = () => { audioInit(); world.hour = 8; applyTime(); /* jedes neue Spiel beginnt morgens um 8 */ saveLock = hasSave(); /* alten Stand nicht still per Autosave ersetzen */
   player.mesh = makeHuman(player.female, { model: player.female ? 'hero_woman' : 'hero_man', keepColors: true, shadow: true, top: player.female ? 0xd9403c : 0x2b3a67, pants: 0x222222, style: 'jacket', hair: player.female ? 'long' : 'short' }); player.mesh.userData.aiming = false;
@@ -3309,6 +3310,7 @@ function update(dt) {
     /* weit entfernte Passanten (nach U-Bahn-Fahrt, Reise) nach und nach in die Nähe holen, sonst bleibt die neue Gegend leer */ for (let k = 0, n = 0; k < peds.length && n < 2; k++) { const p = peds[k], u = p.userData; if (u.cop || u.demo || u.keep || u.follow || u.ff || u.medic || u.state === 'arrested' || !(u.state === 'walk' || u.state === 'flee' || u.state === 'dead') || p.position.distanceTo(player.pos) < 230 /* ab 200 m eingefroren und unsichtbar: Platz gleich freigeben */) continue; freeSkel(p); scene.remove(p); peds.splice(k, 1); unshoot(p); k--; n++; spawnPed(player.pos); } }
   updateBikeRacks(dt); updatePickups(dt); updateTrams(dt); updateFallenPoles(dt); WPN.update(dt); DEMO.update(dt); FIRE.update(dt); STORY.update(dt); updateFx(dt); updateDynLights();
   FX.update(dt); // Partikel (ein Pool, ein Draw-Call)
+  if (X.mitfahrt) X.mitfahrt(dt); // Bus- und Bahnfahrt (bus.js, #280)
   // Fahndung
   if (creative.on) player.wanted = 0;
   if (player.wanted > 0) { let n = 0, nah = false; for (const c of cars) if (c.userData.mode === 'police') { n++; if (!nah && c.position.distanceToSquared(player.pos) < 1225) nah = true; }
