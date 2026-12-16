@@ -35,8 +35,8 @@
   "x": -190,
   "z": 432,
   "hour": 13,
-  "wait": 2500,
-  "js": "(async () => { const G = window.G, P = window.PASSANTEN, W = G.X.weather; const alt = { kind: W.kind, rain: W.rain }; W.kind = 'rain'; W.rain = 1; P.schirmeSetzen(G.X.peds); await warteBilder(3); const sicht = G.X.peds.filter(h => h.visible && h.userData.state !== 'dead' && !h.userData.cop); const mit = sicht.filter(h => !!h.userData.schirm).length; const k = [...P.lage()]; window.__p6 = { sicht: sicht.length, mit, regen: k.includes('regen') }; setTimeout(() => { W.kind = alt.kind; W.rain = alt.rain; P.schirmeSetzen(G.X.peds); }, 2500); return JSON.stringify(window.__p6); })()",
+  "wait": 500,
+  "js": "(async () => { const G = window.G, P = window.PASSANTEN, W = G.X.weather; const alt = { kind: W.kind, rain: W.rain }; W.kind = 'rain'; W.rain = 1; P.schirmeSetzen(G.X.peds); await warteBilder(3); const sicht = G.X.peds.filter(h => h.visible && h.userData.state !== 'dead' && !h.userData.cop); const mit = sicht.filter(h => !!h.userData.schirm).length; const k = [...P.lage()]; window.__p6 = { sicht: sicht.length, mit, regen: k.includes('regen') }; window.__wetterAlt = alt; const h = sicht.filter(h => h.userData.schirm).sort((a, b) => a.position.distanceTo(G.player.pos) - b.position.distanceTo(G.player.pos))[0]; if (h) { const r = h.rotation.y, x = h.position.x + Math.sin(r) * 6, z = h.position.z + Math.cos(r) * 6; G.player.pos.set(x, G.TH(x, z), z); if (G.player.mesh) G.player.mesh.position.copy(G.player.pos); G.camYaw.v = Math.atan2(h.position.x - x, h.position.z - z); G.camPitch.v = 0.12; await warteBilder(4); } return JSON.stringify(window.__p6); })()",
   "expect": "(r => !!r && r.regen && (r.sicht === 0 || r.mit >= 1))(window.__p6)"
  },
  {
@@ -46,7 +46,7 @@
   "hour": 13,
   "wait": 0,
   "shot": false,
-  "js": "(async () => { const P = window.PASSANTEN; P.zuruecksetzen(); await new Promise(r => setTimeout(r, 45000)); const s = P.stats; window.__p4 = { bilder: s.bilder, mittel: Math.round(s.summe / Math.max(1, s.bilder) * 1000) / 1000, max: Math.round(s.max * 100) / 100, blasen: s.blasen, blicke: s.blicke, halte: s.halte, peds: window.G.X.peds.filter(h => h.visible).length }; return JSON.stringify(window.__p4); })()",
+  "js": "(async () => { const P = window.PASSANTEN, W = window.G.X.weather; if (window.__wetterAlt) { W.kind = window.__wetterAlt.kind; W.rain = window.__wetterAlt.rain; P.schirmeSetzen(window.G.X.peds); } P.zuruecksetzen(); await new Promise(r => setTimeout(r, 45000)); const s = P.stats; window.__p4 = { bilder: s.bilder, mittel: Math.round(s.summe / Math.max(1, s.bilder) * 1000) / 1000, max: Math.round(s.max * 100) / 100, blasen: s.blasen, blicke: s.blicke, halte: s.halte, peds: window.G.X.peds.filter(h => h.visible).length }; return JSON.stringify(window.__p4); })()",
   "expect": "(r => !!r && r.bilder > 20 && r.mittel < 0.5)(window.__p4)"
  }
 ]
