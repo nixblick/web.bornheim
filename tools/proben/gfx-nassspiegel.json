@@ -1,0 +1,104 @@
+[
+ {
+  "n": "nass_setup",
+  "x": -119,
+  "z": 342,
+  "hour": 23,
+  "wait": 6000,
+  "shot": false,
+  "js": "1",
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.05
+ },
+ {
+  "n": "nass_hoch_0_ohne",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; if (G.opts.quality !== 'hoch' || !G.opts.ao) { G.opts.quality = 'hoch'; G.opts.ao = true; G.applyQuality(); } if (window.__ssr) window.__ssr.aus(); await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { ssr: false, stufe: G.opts.quality, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "shot": true,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.05
+ },
+ {
+  "n": "nass_hoch_1_ssr",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; if (G.opts.quality !== 'hoch' || !G.opts.ao) { G.opts.quality = 'hoch'; G.opts.ao = true; G.applyQuality(); } if (!window.__ssr) { const r = await (async () => { const G = window.G, T = G.THREE, R = G.renderer, C = G.composerRef(); if (!C) return 'kein Composer'; const ao = C.passes.find(p => p.depthTexture && p.normalTexture); if (!ao) return 'kein GTAO'; const { Pass, FullScreenQuad } = await import('/vendor/three/examples/jsm/postprocessing/Pass.js'); const s = R.getDrawingBufferSize(new T.Vector2()); const half = new T.WebGLRenderTarget(Math.max(1, s.x >> 1), Math.max(1, s.y >> 1)); const m = new T.ShaderMaterial({ uniforms: { tDepth: { value: ao.depthTexture }, tNormal: { value: ao.normalTexture }, tColor: { value: null }, proj: { value: new T.Matrix4() }, invProj: { value: new T.Matrix4() } }, vertexShader: \"varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }\", fragmentShader: \"uniform sampler2D tDepth; uniform sampler2D tNormal; uniform sampler2D tColor; uniform mat4 proj; uniform mat4 invProj; varying vec2 vUv;\\nvec3 vp( vec2 uv ) { float d = texture2D( tDepth, uv ).x; vec4 c = vec4( uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0 ); vec4 v = invProj * c; return v.xyz / v.w; }\\nvoid main() { vec3 P = vp( vUv ); vec3 N = normalize( texture2D( tNormal, vUv ).xyz * 2.0 - 1.0 ); vec3 R = normalize( reflect( normalize( P ), N ) ); vec3 col = vec3( 0.0 ); float hit = 0.0;\\n for ( int i = 1; i <= 24; i ++ ) { vec3 Q = P + R * float( i ) * 0.8; vec4 c = proj * vec4( Q, 1.0 ); vec2 uv = c.xy / c.w * 0.5 + 0.5; if ( uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 ) break; float sd = vp( uv ).z; if ( sd > Q.z && sd - Q.z < 1.5 ) { col = texture2D( tColor, uv ).rgb; hit = 1.0; break; } }\\n gl_FragColor = vec4( col * hit * 0.3, 1.0 ); }\" }); const mk = new T.MeshBasicMaterial({ map: half.texture, transparent: true, blending: T.AdditiveBlending, depthTest: false, depthWrite: false }); const q1 = new FullScreenQuad(m), q2 = new FullScreenQuad(mk); class SSR extends Pass { constructor() { super(); this.needsSwap = false; } render(r, w, rb) { m.uniforms.tColor.value = rb.texture; m.uniforms.proj.value.copy(G.camera.projectionMatrix); m.uniforms.invProj.value.copy(G.camera.projectionMatrixInverse); r.setRenderTarget(half); q1.render(r); r.setRenderTarget(rb); q2.render(r); } } const p = new SSR(); const i = C.passes.indexOf(ao); C.insertPass(p, i + 1); window.__ssr = { aus: () => { C.removePass(p); half.dispose(); m.dispose(); mk.dispose(); window.__ssr = null; } }; return 'SSR an hinter ' + ao.constructor.name; })(); if (!window.__ssr) return r; } await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { ssr: true, stufe: G.opts.quality, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "shot": true,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.05
+ },
+ {
+  "n": "nass_hoch_2_ohne",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; if (G.opts.quality !== 'hoch' || !G.opts.ao) { G.opts.quality = 'hoch'; G.opts.ao = true; G.applyQuality(); } if (window.__ssr) window.__ssr.aus(); await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { ssr: false, stufe: G.opts.quality, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "shot": false,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.05
+ },
+ {
+  "n": "nass_hoch_3_ssr",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; if (G.opts.quality !== 'hoch' || !G.opts.ao) { G.opts.quality = 'hoch'; G.opts.ao = true; G.applyQuality(); } if (!window.__ssr) { const r = await (async () => { const G = window.G, T = G.THREE, R = G.renderer, C = G.composerRef(); if (!C) return 'kein Composer'; const ao = C.passes.find(p => p.depthTexture && p.normalTexture); if (!ao) return 'kein GTAO'; const { Pass, FullScreenQuad } = await import('/vendor/three/examples/jsm/postprocessing/Pass.js'); const s = R.getDrawingBufferSize(new T.Vector2()); const half = new T.WebGLRenderTarget(Math.max(1, s.x >> 1), Math.max(1, s.y >> 1)); const m = new T.ShaderMaterial({ uniforms: { tDepth: { value: ao.depthTexture }, tNormal: { value: ao.normalTexture }, tColor: { value: null }, proj: { value: new T.Matrix4() }, invProj: { value: new T.Matrix4() } }, vertexShader: \"varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }\", fragmentShader: \"uniform sampler2D tDepth; uniform sampler2D tNormal; uniform sampler2D tColor; uniform mat4 proj; uniform mat4 invProj; varying vec2 vUv;\\nvec3 vp( vec2 uv ) { float d = texture2D( tDepth, uv ).x; vec4 c = vec4( uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0 ); vec4 v = invProj * c; return v.xyz / v.w; }\\nvoid main() { vec3 P = vp( vUv ); vec3 N = normalize( texture2D( tNormal, vUv ).xyz * 2.0 - 1.0 ); vec3 R = normalize( reflect( normalize( P ), N ) ); vec3 col = vec3( 0.0 ); float hit = 0.0;\\n for ( int i = 1; i <= 24; i ++ ) { vec3 Q = P + R * float( i ) * 0.8; vec4 c = proj * vec4( Q, 1.0 ); vec2 uv = c.xy / c.w * 0.5 + 0.5; if ( uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 ) break; float sd = vp( uv ).z; if ( sd > Q.z && sd - Q.z < 1.5 ) { col = texture2D( tColor, uv ).rgb; hit = 1.0; break; } }\\n gl_FragColor = vec4( col * hit * 0.3, 1.0 ); }\" }); const mk = new T.MeshBasicMaterial({ map: half.texture, transparent: true, blending: T.AdditiveBlending, depthTest: false, depthWrite: false }); const q1 = new FullScreenQuad(m), q2 = new FullScreenQuad(mk); class SSR extends Pass { constructor() { super(); this.needsSwap = false; } render(r, w, rb) { m.uniforms.tColor.value = rb.texture; m.uniforms.proj.value.copy(G.camera.projectionMatrix); m.uniforms.invProj.value.copy(G.camera.projectionMatrixInverse); r.setRenderTarget(half); q1.render(r); r.setRenderTarget(rb); q2.render(r); } } const p = new SSR(); const i = C.passes.indexOf(ao); C.insertPass(p, i + 1); window.__ssr = { aus: () => { C.removePass(p); half.dispose(); m.dispose(); mk.dispose(); window.__ssr = null; } }; return 'SSR an hinter ' + ao.constructor.name; })(); if (!window.__ssr) return r; } await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { ssr: true, stufe: G.opts.quality, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "shot": false,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.05
+ },
+ {
+  "n": "nass_hoch_4_ohne",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; if (G.opts.quality !== 'hoch' || !G.opts.ao) { G.opts.quality = 'hoch'; G.opts.ao = true; G.applyQuality(); } if (window.__ssr) window.__ssr.aus(); await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { ssr: false, stufe: G.opts.quality, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "shot": false,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.05
+ },
+ {
+  "n": "nass_ultra_0_ohne",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; if (G.opts.quality !== 'ultra' || !G.opts.ao) { G.opts.quality = 'ultra'; G.opts.ao = true; G.applyQuality(); } if (window.__ssr) window.__ssr.aus(); await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { ssr: false, stufe: G.opts.quality, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "shot": true,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.05
+ },
+ {
+  "n": "nass_ultra_1_ssr",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; if (G.opts.quality !== 'ultra' || !G.opts.ao) { G.opts.quality = 'ultra'; G.opts.ao = true; G.applyQuality(); } if (!window.__ssr) { const r = await (async () => { const G = window.G, T = G.THREE, R = G.renderer, C = G.composerRef(); if (!C) return 'kein Composer'; const ao = C.passes.find(p => p.depthTexture && p.normalTexture); if (!ao) return 'kein GTAO'; const { Pass, FullScreenQuad } = await import('/vendor/three/examples/jsm/postprocessing/Pass.js'); const s = R.getDrawingBufferSize(new T.Vector2()); const half = new T.WebGLRenderTarget(Math.max(1, s.x >> 1), Math.max(1, s.y >> 1)); const m = new T.ShaderMaterial({ uniforms: { tDepth: { value: ao.depthTexture }, tNormal: { value: ao.normalTexture }, tColor: { value: null }, proj: { value: new T.Matrix4() }, invProj: { value: new T.Matrix4() } }, vertexShader: \"varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }\", fragmentShader: \"uniform sampler2D tDepth; uniform sampler2D tNormal; uniform sampler2D tColor; uniform mat4 proj; uniform mat4 invProj; varying vec2 vUv;\\nvec3 vp( vec2 uv ) { float d = texture2D( tDepth, uv ).x; vec4 c = vec4( uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0 ); vec4 v = invProj * c; return v.xyz / v.w; }\\nvoid main() { vec3 P = vp( vUv ); vec3 N = normalize( texture2D( tNormal, vUv ).xyz * 2.0 - 1.0 ); vec3 R = normalize( reflect( normalize( P ), N ) ); vec3 col = vec3( 0.0 ); float hit = 0.0;\\n for ( int i = 1; i <= 24; i ++ ) { vec3 Q = P + R * float( i ) * 0.8; vec4 c = proj * vec4( Q, 1.0 ); vec2 uv = c.xy / c.w * 0.5 + 0.5; if ( uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 ) break; float sd = vp( uv ).z; if ( sd > Q.z && sd - Q.z < 1.5 ) { col = texture2D( tColor, uv ).rgb; hit = 1.0; break; } }\\n gl_FragColor = vec4( col * hit * 0.3, 1.0 ); }\" }); const mk = new T.MeshBasicMaterial({ map: half.texture, transparent: true, blending: T.AdditiveBlending, depthTest: false, depthWrite: false }); const q1 = new FullScreenQuad(m), q2 = new FullScreenQuad(mk); class SSR extends Pass { constructor() { super(); this.needsSwap = false; } render(r, w, rb) { m.uniforms.tColor.value = rb.texture; m.uniforms.proj.value.copy(G.camera.projectionMatrix); m.uniforms.invProj.value.copy(G.camera.projectionMatrixInverse); r.setRenderTarget(half); q1.render(r); r.setRenderTarget(rb); q2.render(r); } } const p = new SSR(); const i = C.passes.indexOf(ao); C.insertPass(p, i + 1); window.__ssr = { aus: () => { C.removePass(p); half.dispose(); m.dispose(); mk.dispose(); window.__ssr = null; } }; return 'SSR an hinter ' + ao.constructor.name; })(); if (!window.__ssr) return r; } await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { ssr: true, stufe: G.opts.quality, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "shot": true,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.05
+ },
+ {
+  "n": "nass_ultra_2_ohne",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; if (G.opts.quality !== 'ultra' || !G.opts.ao) { G.opts.quality = 'ultra'; G.opts.ao = true; G.applyQuality(); } if (window.__ssr) window.__ssr.aus(); await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { ssr: false, stufe: G.opts.quality, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "shot": false,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.05
+ },
+ {
+  "n": "nass_ultra_3_ssr",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; if (G.opts.quality !== 'ultra' || !G.opts.ao) { G.opts.quality = 'ultra'; G.opts.ao = true; G.applyQuality(); } if (!window.__ssr) { const r = await (async () => { const G = window.G, T = G.THREE, R = G.renderer, C = G.composerRef(); if (!C) return 'kein Composer'; const ao = C.passes.find(p => p.depthTexture && p.normalTexture); if (!ao) return 'kein GTAO'; const { Pass, FullScreenQuad } = await import('/vendor/three/examples/jsm/postprocessing/Pass.js'); const s = R.getDrawingBufferSize(new T.Vector2()); const half = new T.WebGLRenderTarget(Math.max(1, s.x >> 1), Math.max(1, s.y >> 1)); const m = new T.ShaderMaterial({ uniforms: { tDepth: { value: ao.depthTexture }, tNormal: { value: ao.normalTexture }, tColor: { value: null }, proj: { value: new T.Matrix4() }, invProj: { value: new T.Matrix4() } }, vertexShader: \"varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }\", fragmentShader: \"uniform sampler2D tDepth; uniform sampler2D tNormal; uniform sampler2D tColor; uniform mat4 proj; uniform mat4 invProj; varying vec2 vUv;\\nvec3 vp( vec2 uv ) { float d = texture2D( tDepth, uv ).x; vec4 c = vec4( uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0 ); vec4 v = invProj * c; return v.xyz / v.w; }\\nvoid main() { vec3 P = vp( vUv ); vec3 N = normalize( texture2D( tNormal, vUv ).xyz * 2.0 - 1.0 ); vec3 R = normalize( reflect( normalize( P ), N ) ); vec3 col = vec3( 0.0 ); float hit = 0.0;\\n for ( int i = 1; i <= 24; i ++ ) { vec3 Q = P + R * float( i ) * 0.8; vec4 c = proj * vec4( Q, 1.0 ); vec2 uv = c.xy / c.w * 0.5 + 0.5; if ( uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 ) break; float sd = vp( uv ).z; if ( sd > Q.z && sd - Q.z < 1.5 ) { col = texture2D( tColor, uv ).rgb; hit = 1.0; break; } }\\n gl_FragColor = vec4( col * hit * 0.3, 1.0 ); }\" }); const mk = new T.MeshBasicMaterial({ map: half.texture, transparent: true, blending: T.AdditiveBlending, depthTest: false, depthWrite: false }); const q1 = new FullScreenQuad(m), q2 = new FullScreenQuad(mk); class SSR extends Pass { constructor() { super(); this.needsSwap = false; } render(r, w, rb) { m.uniforms.tColor.value = rb.texture; m.uniforms.proj.value.copy(G.camera.projectionMatrix); m.uniforms.invProj.value.copy(G.camera.projectionMatrixInverse); r.setRenderTarget(half); q1.render(r); r.setRenderTarget(rb); q2.render(r); } } const p = new SSR(); const i = C.passes.indexOf(ao); C.insertPass(p, i + 1); window.__ssr = { aus: () => { C.removePass(p); half.dispose(); m.dispose(); mk.dispose(); window.__ssr = null; } }; return 'SSR an hinter ' + ao.constructor.name; })(); if (!window.__ssr) return r; } await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { ssr: true, stufe: G.opts.quality, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "shot": false,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.05
+ },
+ {
+  "n": "nass_ultra_4_ohne",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; if (G.opts.quality !== 'ultra' || !G.opts.ao) { G.opts.quality = 'ultra'; G.opts.ao = true; G.applyQuality(); } if (window.__ssr) window.__ssr.aus(); await P.settle(12000); await new Promise(r => setTimeout(r, 3000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { ssr: false, stufe: G.opts.quality, ao: !!(G.composerRef() && G.composerRef().passes.find(p => p.normalTexture)), calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1000,
+  "shot": false,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.05
+ }
+]

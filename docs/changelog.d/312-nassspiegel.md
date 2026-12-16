@@ -1,0 +1,1 @@
+- Nasse Straßen spiegeln (#312): Messprobe gfx-nassspiegel für die Kosten einer Bildschirm-Spiegelung in halber Auflösung.
