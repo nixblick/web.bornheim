@@ -53,7 +53,7 @@ export function initNassSpiegel(X) {
       const u = mS.uniforms; u.tDepth.value = ao.depthTexture; u.tNormal.value = ao.normalTexture; u.tColor.value = rb.texture;
       u.proj.value.copy(camera.projectionMatrix); u.invProj.value.copy(camera.projectionMatrixInverse);
       u.upV.value.set(0, 1, 0).applyMatrix3(_m.setFromMatrix4(camera.matrixWorldInverse)).normalize();
-      r.setRenderTarget(halb); q1.render(r); r.setRenderTarget(rb); q2.render(r);
+      const ac = r.autoClear; r.setRenderTarget(halb); q1.render(r); r.autoClear = false; r.setRenderTarget(rb); q2.render(r); r.autoClear = ac; // ohne autoClear: sonst löschte das Mischen das Bild (Lauf 49794054710)
     }
     dispose() { /* Materialien und Ziel gehören dem Modul, sie überleben den Neubau des Composers */ }
   }
