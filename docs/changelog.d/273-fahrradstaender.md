@@ -1,1 +1,0 @@
-- Fahrradständer, Voi und Radler als eigenes Modul fahrradstaender.js (Teil von #273), reines Verschieben; die Abschnittsüberschriften „Fahrrad“ und „Rettungswagen (RTW)“ in game.js stehen wieder über dem passenden Code.
