@@ -4,6 +4,7 @@
 
 ### Neu im Spiel
 
+- Bus, Bahn, Taxi, Schiff: Wer mitfährt, sammelt kein Geld und keine Gesundheit mehr ein. Bei der sichtbaren Bus- und Bahnfahrt wird die Figur hinter dem Fahrzeug mitgeführt und las bisher Pickups am Weg auf (Probe tram: 154,60 statt 97,60 €). Probe tram, Schritt tram_2b_nichts_einsammeln.
 - **Straßenbahn (#279):** Fahrkartenautomat an Tram-Haltestellen mit echten Linien 11 bis 21 und Haltestellen aus OpenStreetMap (`tools/build_tramroutes.py`, `data/tramroutes.json`), gleiche Preise und Kontrolle wie beim Bus; Bus und Bahn am selben Halt in einem Automaten.
 - **Bus und Bahn sichtbar mitfahren (#280):** Das Fahrzeug mit echter Linienanzeige fährt die Linie ab und hält an jedem Zwischenhalt; Leertaste spult vor, E oder F steigt am nächsten Halt aus. Ein Code für Bus und Bahn.
 - **Eulen-Läufe, Marathon und Megamarsch (#278):** Linie und Richtungspfeil folgen benannten Straßen statt der Luftlinie; gemeinsames Straßennetz `strassennetz.js` mit der Laufrunde.
@@ -23,6 +24,9 @@
 
 ### Leistung, Proben und Veröffentlichung
 
+- Probe berger, Schritte *_abbau: prüft jetzt nur, was den Paketen gehört (ihre Gruppen und Meshes in der Szene sind nach dem Abbau weg, nichts hängt noch an der Szene), statt die Draw-Calls des ganzen Bilds zu vergleichen, die mit Verkehr und Passanten schwanken.
+- Probe tram, Schritt tram_3_aussteigen: räumt vor dem Aussteigen Pickups im Umkreis von 40 m um die Zielhaltestelle weg. Lag dort eine Münze, sammelte die Figur sie beim Aussteigen ein und die Probe war rot, obwohl die Fahrt stimmte (Lauf 49893766575).
+  Geräumt wird je Bild bis direkt nach dem Aussteigen.
 - Probe `sparmodus` misst jetzt, während Kacheln wirklich gebaut werden (Sprung um eine Kachel vor der Messung), statt kachelbau p95 = 0; F3 und Probe nennen langsame Bauaufrufe (#290).
 - Kachelbau in kleineren Stücken: Boden, Dachgauben und Grünflächen samt Geländeanpassung nach Dreieckszahl (city:c8), Zäune und Mauern (det:zaun), Wegbänder (city:c12–c21) und Schilder-Atlas geben öfter ab, Schriftgrößen der Schilder werden einmal für alle Kacheln gemessen (#290).
 - Kachelbau hält das Zeitbudget je Bild ein: kein neues Stück mehr, das über das Budget liefe (#290).
@@ -46,6 +50,14 @@
 - Figuren (Modelle, Animationen, Figur auf dem Rad, Pistole, Gehen) als eigenes Modul `figuren.js` aus game.js gelöst (#273, #118), Verhalten unverändert.
 - Partikel-Pool (Rauch, Spray, Funken, Explosionen) als eigenes Modul `partikel.js` aus game.js gelöst (#273, #118), Verhalten unverändert.
 - Fahren (Lenken, Gelände, Räder, Rauch, Bremsspuren, Zusammenstöße, umgefahrene Masten) als eigenes Modul `fahren.js` aus game.js gelöst (#273, #118), Verhalten unverändert.
+- Straßenbahn als eigenes Modul strassenbahn.js (Teil von #273): Modell, Verteilen auf die Gleise und Fahren der Bahnen, reines Verschieben, Verhalten unverändert.
+- Ragdoll als eigenes Modul ragdoll.js (Teil von #273): reines Verschieben, Verhalten unverändert.
+- Fahrradständer, Voi und Radler als eigenes Modul fahrradstaender.js (Teil von #273), reines Verschieben; die Abschnittsüberschriften „Fahrrad“ und „Rettungswagen (RTW)“ in game.js stehen wieder über dem passenden Code.
+- KI-Verkehr als eigenes Modul verkehr.js (Teil von #273): Fahrzeuge einsetzen, Fahrspur, Fahren entlang der Straßen und die KI-Fahrzeuge je Bild aus update(); reines Verschieben, Verhalten unverändert.
+- Fußgänger als eigenes Modul fussgaenger.js (Teil von #273): Einsetzen, Entfernen, Gehweg-Suche und die Passanten je Bild aus update(); reines Verschieben, Verhalten unverändert.
+- Ein- und Aussteigen als eigenes Modul einsteigen.js (Teil von #273): reines Verschieben, Verhalten unverändert.
+- Fahrzeugschäden als eigenes Modul schaeden.js (Teil von #273): Dellen, Ausrutschen, Freigeben; reines Verschieben, Verhalten unverändert.
+- Kamera-Rest nach kamera.js (Teil von #273): Mausdrehung, Nachführen hinter dem Fahrzeug und Wackeln; reines Verschieben, Verhalten unverändert.
 - `game.js` damit 2.818 statt 3.490 Zeilen (#118).
 
 ## 2026-12-14

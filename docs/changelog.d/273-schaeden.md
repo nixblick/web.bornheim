@@ -1,1 +1,0 @@
-- Fahrzeugschäden als eigenes Modul schaeden.js (Teil von #273): Dellen, Ausrutschen, Freigeben; reines Verschieben, Verhalten unverändert.

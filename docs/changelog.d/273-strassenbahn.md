@@ -1,1 +1,0 @@
-- Straßenbahn als eigenes Modul strassenbahn.js (Teil von #273): Modell, Verteilen auf die Gleise und Fahren der Bahnen, reines Verschieben, Verhalten unverändert.
