@@ -13,11 +13,17 @@ def xy(lat, lon):
     return [round(x,2), round(z,2)]
 
 # Benannte Hochhäuser, deren OSM-Höhe fehlt oder unter der belegten Bauwerkshöhe liegt (Dachhöhe ohne Antenne).
-# Nur Werte mit Quelle; ohne belegte Zahl bleibt es bei OSM (Blue Towers, Horizon/Taunus/Central Tower Eschborn,
-# Wasserturm Eschersheim: auf de.wikipedia keine Höhe gefunden, 13.11.2026, #96).
+# Nur Werte mit Quelle. LoD2 = 3D-Gebäudemodell LoD2 Hessen (HVBG, gds.hessen.de, Stand 29.06.2026), measuredHeight des
+# höchsten Gebäudeteils im OSM-Umriss, Genauigkeit laut Produktbeschreibung ca. 1 m; gemessen mit tools/lod2_messen.py --haus.
+# Der Wert hebt den ganzen OSM-Umriss, auch niedrigere Flügel (Horizon 36–48 m, Taunus 50–58 m). Blue Towers: der benannte
+# OSM-Umriss ist nur der 6–12 m hohe Sockel, die zwei Türme sind eigene Umrisse mit 55 m (LoD2 56,1/56,3 m), daher kein Eintrag.
 LANDMARK_H = {
     "Main Tower": 200.0,    # de.wikipedia.org/wiki/Main_Tower: offizielle Höhe 200,0 m, Spitze 240,0 m (#94)
     "Access Tower": 70.0,   # de.wikipedia.org/wiki/Liste_der_Hochhäuser_in_Frankfurt_am_Main: 70,0 m, 21 Etagen (#96)
+    "Horizon Tower": 85.8,  # LoD2 Eschborn-LoD2.zip, DEHE06200000kI0a, measuredHeight 85,806 m (#96)
+    "Taunus Tower": 70.9,   # LoD2 Eschborn-LoD2.zip, GUID_1488958994062_16094984, measuredHeight 70,876 m (#96)
+    "Central Tower": 52.6,  # LoD2 Eschborn-LoD2.zip, GUID_1592389822899_6091711, measuredHeight 52,622 m (#96)
+    "Wasserturm Eschersheim": 22.8,  # LoD2 Eschersheim-LoD2.zip, DEHE06200001la16, measuredHeight 22,839 m, Flachdach-Modell (#96)
 }
 
 def height(t):
