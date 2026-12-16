@@ -28,7 +28,7 @@ import { autolack } from './autolack.js';
 import { initVokabaum } from './vokabaum.js';
 import { initLaufrunden } from './laufrunden.js';
 import { initNebenjobs } from './nebenjobs.js';
-import { installDunst, initDunst } from './dunst.js'; import { makeHimmel } from './himmel.js'; import { initWasser } from './wasser.js';
+import { initSchatten } from './schatten.js'; import { installDunst, initDunst } from './dunst.js'; import { makeHimmel } from './himmel.js'; import { initWasser } from './wasser.js';
 import { weather, initWetter } from './wetter.js';
 import { initRasen, rasenMat, RASEN_KINDS } from './rasen.js';
 import { initLandmarks } from './landmarks.js';
@@ -139,6 +139,7 @@ sun.shadow.mapSize.set(1024, 1024);
 const sc = sun.shadow.camera; sc.left = -70; sc.right = 70; sc.top = 70; sc.bottom = -70; sc.near = 1; sc.far = 500;
 sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; // normalBias gegen Streifen und Treppen auf flachen Flächen (Fahrbahn, Gehweg)
 scene.add(sun, sun.target);
+const SCHATTEN = initSchatten({ THREE, scene, sun }); // ferne Schattenstufe ab „Hoch“ (#314, schatten.js)
 
 let composer = null, bloomPass = null, composerBroken = false, _qSig = '';
 // Seitenverhältnis nie NaN (Fenster mit Höhe 0, etwa ein Hintergrund-Tab): sonst wird die Projektionsmatrix ungültig und jeder Strahl (Schüsse, Kamera) NaN
@@ -154,7 +155,7 @@ function applyQuality() {
   const sig = [q, opts.scale || 1, !!opts.ao, devicePixelRatio || 1].join('|'), same = sig === _qSig; _qSig = sig; // ohne Fenstergröße: die stellt der resize-Listener selbst nach
   if (!same) renderer.setPixelRatio((window.__touch ? Math.min(2, devicePixelRatio || 1) * (q === 'niedrig' ? 0.6 : 0.75) /* Handy: ein CSS-Pixel sind 2–3 Gerätepixel, sonst wird das Bild matschig */ : q === 'niedrig' ? 0.75 : ultra ? Math.min(1.5, Math.max(1, devicePixelRatio || 1)) : 1) * (opts.scale || 1)); if (!same) renderer.setSize(innerWidth, innerHeight);
   if (same && innerWidth > 0 && innerHeight > 0) { const gs = renderer.getSize(new THREE.Vector2()); if (gs.x !== innerWidth || gs.y !== innerHeight) { renderer.setSize(innerWidth, innerHeight); if (composer) composer.setSize(innerWidth, innerHeight); } } // verpasster resize (Fenster war 0x0): nur Größe, Pixelverhältnis bleibt
-  const sm = ultra ? 4096 : q === 'hoch' ? 2048 : 1024; sun.shadow.mapSize.set(sm, sm); { const e = ultra ? 95 : q === 'mittel' ? 50 : 70; /* Mittel: 1024er Karte auf 100 m statt 140 m, ~10 statt 14 cm je Texel: weniger Treppen an Bordsteinkanten */ sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.updateProjectionMatrix(); } sun.shadow.radius = ultra ? 2 : 1;
+  const sm = ultra ? 4096 : q === 'hoch' ? 2048 : 1024; sun.shadow.mapSize.set(sm, sm); { const e = ultra ? 95 : q === 'mittel' ? 50 : 70; /* Mittel: 1024er Karte auf 100 m statt 140 m, ~10 statt 14 cm je Texel: weniger Treppen an Bordsteinkanten */ sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.updateProjectionMatrix(); } SCHATTEN.setStufe(q, WEAK_GPU);
   if (HIMMEL) HIMMEL.setStufe(himmelStufe(), !post); WIN_U.value = q === 'niedrig' ? 0 : 1; applyTreeQuality(); rebuildAllTiles();
   if (same) { if (composer && bloomPass) { bloomPass.strength = LOOK_PRESET[ultra ? 'ultra' : 'hoch'].bloom.strength * (opts.bloom ?? 1); bloomPass.baseStrength = bloomPass.strength; } return false; }
   { const an = ANISO = ultra ? renderer.capabilities.getMaxAnisotropy() : q === 'niedrig' ? 2 : 4;
@@ -3261,7 +3262,7 @@ function update(dt) {
   if (shakeT > 0 && opts.shake !== false) { shakeT = Math.max(0, shakeT - dt); const a = shakeT * 0.35; camera.position.x += rnd(-a, a); camera.position.y += rnd(-a, a); camera.position.z += rnd(-a, a); }
   { const sx = Math.round(player.pos.x / 8) * 8, sz = Math.round(player.pos.z / 8) * 8, sy = player.pos.y; const moved = sx !== shadowSnap.x || sz !== shadowSnap.z; shadowSnap.x = sx; shadowSnap.z = sz; shadowSnap.n++;
     sun.position.set(sx + world.sunDir.x, world.sunDir.y + sy, sz + world.sunDir.z); sun.target.position.set(sx, sy, sz);
-    renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = moved || shadowSnap.n % (WEAK_GPU ? 4 : 2) === 0; } updateSky(dt); updateParkedLOD(); updateTileVis();
+    renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = moved || shadowSnap.n % (WEAK_GPU ? 4 : 2) === 0; SCHATTEN.update(camera, player.pos.x, sy, player.pos.z, world.sunDir); } updateSky(dt); updateParkedLOD(); updateTileVis();
   // KI-Autos
   carInstBegin();
   for (const c of cars) {

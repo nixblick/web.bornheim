@@ -1,1 +1,1 @@
-- Schatten in Stufen (#314): Probe gfx-schatten misst Bildzeit, Draw-Calls und Schattenkarten um 17 Uhr auf der Berger Straße.
+- Schatten in Stufen (#314): ab „Hoch“ eine zweite, grobe Schattenkarte bis rund 400 m vor der Figur, weich an die nahe Karte angeblendet, nur alle 8 Bilder neu (schatten.js). Weichere Schattenränder je Stufe (#152): PCF-Radius 1 / 1,6 / 2,5 ohne Mehrkosten. „Niedrig“ und „Mittel“ unverändert.
