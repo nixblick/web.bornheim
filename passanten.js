@@ -1,0 +1,143 @@
+// Passanten mit Charakter (#318, André 14.12.2026: „Im Alltag schaut dich niemand an“), Stufen 1 und 2.
+// Stufe 1: Kommt die Figur einem Passanten näher als 4 m, dreht er den Kopf zu ihr (nicht nach hinten, weich ein und aus).
+// Manche nicken einmal, manche weichen beim Entgegenkommen einen halben Schritt zur Seite.
+// Stufe 2: kurze Sprechblasen mit Frankfurter Sprüchen, passend zu Stadtteil, Wetter und Uhrzeit. Kein Spruch kommt
+// innerhalb von zehn Minuten zweimal; sind alle passenden verbraucht, schweigen die Leute eben.
+// Alle Sprüche sind erfunden und freundlich, ohne echte Namen oder Marken.
+// Kosten: nur Passanten im Umkreis von 6 m werden angefasst; die Messung steht in PASSANTEN.stats (ms je Bild).
+
+const NAH = 4, WEG = 7, KOPF_MAX = 1.15, SPERRE_MS = 10 * 60 * 1000, PAUSE_S = 5, BLASE_S = 3.6;
+
+// Sprüche je Lage. k: Kennzeichen, die passen müssen (alle); ohne k passt der Spruch immer.
+/** @type {{ t: string, k?: string[] }[]} */
+export const SPRUECHE = [
+  { t: 'Gude!' }, { t: 'Ei gude, wie?' }, { t: 'Alles klar bei dir?' }, { t: 'Gell, so isses.' }, { t: 'Ei jo, des passt scho.' },
+  { t: 'Mach’s gut, gell!' }, { t: 'Nett hier, gell?' }, { t: 'Ei verbibbsch, schon so spät?' }, { t: 'Immer langsam mit de junge Gäul.' },
+  { t: 'Erst emol en Ebbelwoi.' }, { t: 'Des is doch ned dei Ernst.' }, { t: 'Schöne Gruß dahaam!' },
+  { t: 'Kennst du hier en gude Bäcker?' }, { t: 'Ich such mei Schlüssel, schon widder.' }, { t: 'Mer sieht sich, gell!' },
+  { t: 'Uff die Straßebahn wart ich jetzt aach schon ewisch.' }, { t: 'Heut is awwer viel los.' }, { t: 'Grie Soß gibt’s heut, des waaß ich.' },
+  { t: 'Morsche!', k: ['frueh'] }, { t: 'Erst emol en Kaffee, sonst geht gar nix.', k: ['frueh'] }, { t: 'So früh schon unnerwegs?', k: ['frueh'] },
+  { t: 'Die Brötcher sin noch warm.', k: ['frueh'] }, { t: 'Gude Morsche, gut geschlafe?', k: ['frueh'] },
+  { t: 'Mahlzeit!', k: ['mittag'] }, { t: 'Ich hab Hunger wie en Wolf.', k: ['mittag'] }, { t: 'Nur korz in die Mittagspaus.', k: ['mittag'] },
+  { t: 'Feierabend, endlich!', k: ['abend'] }, { t: 'Noch uff en Schoppe?', k: ['abend'] }, { t: 'Gude Abend aach!', k: ['abend'] },
+  { t: 'Heut Abend werd’s gemütlich.', k: ['abend'] }, { t: 'Gut Nacht, gell!', k: ['nacht'] }, { t: 'Noch unnerwegs um die Zeit?', k: ['nacht'] },
+  { t: 'Pssst, die Nachbarn schlafe.', k: ['nacht'] }, { t: 'Schön ruhig jetzt, gell?', k: ['nacht'] }, { t: 'Die Sterne sieht mer heut gut.', k: ['nacht', 'klar'] },
+  { t: 'Des schifft ja wie aus Eimern!', k: ['regen'] }, { t: 'Schirm vergesse, so e Mist.', k: ['regen'] }, { t: 'Schmuddelwetter, typisch.', k: ['regen'] },
+  { t: 'Nass bis uff die Knoche.', k: ['regen'] }, { t: 'Lauf ned in die Pfütz!', k: ['regen'] }, { t: 'Bei dem Wetter bleib ich dahaam.', k: ['regen'] },
+  { t: 'Man sieht ja die Hand vor Aache ned.', k: ['nebel'] }, { t: 'Herrlisch, die Sonn!', k: ['klar', 'tag'] }, { t: 'Heut is awwer schee.', k: ['klar', 'tag'] },
+  { t: 'Ab in de Park bei dem Wetter.', k: ['klar', 'tag'] }, { t: 'Grau in grau heut.', k: ['wolken'] }, { t: 'Gleich kimmt was runner.', k: ['wolken'] },
+  { t: 'Auf de Berjer is immer was los.', k: ['bornheim'] }, { t: 'Bernem, des lustigst Dorf!', k: ['bornheim'] }, { t: 'Treffe mer uns am Uhrtürmche?', k: ['bornheim'] },
+  { t: 'Uff’m Markt gibt’s heut Spargel.', k: ['bornheim'] }, { t: 'Ich wohn schon immer in Bernem.', k: ['bornheim'] },
+  { t: 'Am Main is es halt am schönste.', k: ['main'] }, { t: 'Gucke mer die Schiffe?', k: ['main'] }, { t: 'Die Skyline, da gugg!', k: ['main'] },
+  { t: 'Sach mal, wo geht’s zum Römer?', k: ['altstadt'] }, { t: 'So viele Leut am Römerberg.', k: ['altstadt'] }, { t: 'Gestern war ich im Dom, schee.', k: ['altstadt'] },
+  { t: 'In Dribbdebach schmeckt de Ebbelwoi am beste.', k: ['sachsenhausen'] }, { t: 'Rüber über de Steg?', k: ['sachsenhausen'] },
+  { t: 'Uff die Zeil zum Eikaafe?', k: ['innenstadt'] }, { t: 'Die Hochhäuser, schwindlich werd mer.', k: ['innenstadt'] },
+  { t: 'Wo is hier de nächste Grie-Soß-Stand?', k: ['nordend'] }, { t: 'Im Nordend gibt’s die beste Cafés.', k: ['nordend'] }
+];
+
+/** @param {import('./types').Ctx} X */
+export function initPassanten(X) {
+  const A = /** @type {any} */ (X);
+  const { THREE, player } = A;
+  const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _v = new THREE.Vector3(), _ax = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+  const benutzt = new Map(); // Spruch → Zeitpunkt (ms)
+  const stats = { ms: 0, max: 0, bilder: 0, summe: 0, blicke: 0, nicken: 0, ausweichen: 0, blasen: 0, schweigen: 0 };
+  /** @type {{ el: HTMLElement, h: any, t: number }[]} */ const blasen = [];
+  let pause = 2, kontextT = 0, kontext = /** @type {Set<string>} */ (new Set());
+
+  const winkel = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+
+  // ---------- Lage für die Sprüche ----------
+  function lage() {
+    const k = new Set(), h = A.world ? A.world.hour : 12, w = A.weather || {};
+    if (h >= 5 && h < 10) k.add('frueh'); else if (h >= 11.5 && h < 14) k.add('mittag'); else if (h >= 17.5 && h < 22) k.add('abend'); else if (h >= 22 || h < 5) k.add('nacht');
+    if (h >= 7 && h < 19) k.add('tag');
+    if ((w.rain || 0) > 0.2 || w.kind === 'rain' || w.kind === 'storm') k.add('regen'); else if (w.kind === 'fog' || (w.fog || 0) > 0.5) k.add('nebel'); else if ((w.cloud || 0) > 0.5 || w.kind === 'cloudy') k.add('wolken'); else k.add('klar');
+    let d = null; try { d = A.PROGRESS && A.PROGRESS.districtAt ? A.PROGRESS.districtAt(player.pos.x, player.pos.z) : null; } catch (e) { d = null; }
+    const n = d && d.n ? String(d.n).toLowerCase() : '';
+    if (/bornheim/.test(n)) k.add('bornheim'); else if (/altstadt/.test(n)) k.add('altstadt'); else if (/sachsenhausen/.test(n)) k.add('sachsenhausen'); else if (/innenstadt|bahnhof/.test(n)) k.add('innenstadt'); else if (/nordend/.test(n)) k.add('nordend');
+    if (A.wasserSpiegel) { for (const [dx, dz] of [[0, 60], [0, -60], [60, 0], [-60, 0]]) if (A.wasserSpiegel(player.pos.x + dx, player.pos.z + dz) !== null) { k.add('main'); break; } }
+    return k;
+  }
+  /** Spruch für die Lage k, der in den letzten zehn Minuten nicht kam; Ortssprüche bevorzugt. null = alle verbraucht */
+  function waehle(k, jetzt = performance.now()) {
+    const frei = SPRUECHE.filter(s => (!s.k || s.k.every(x => k.has(x))) && !(jetzt - (benutzt.get(s.t) ?? -1e12) < SPERRE_MS));
+    if (!frei.length) return null;
+    const besonders = frei.filter(s => s.k), wahl = besonders.length && Math.random() < 0.6 ? besonders : frei;
+    const s = wahl[Math.floor(Math.random() * wahl.length)]; benutzt.set(s.t, jetzt); return s.t;
+  }
+
+  // ---------- Sprechblasen ----------
+  function sagen(h, text) {
+    const el = document.createElement('div'); el.className = 'sprechblase'; el.textContent = text;
+    el.style.cssText = 'position:fixed;left:0;top:0;z-index:30;pointer-events:none;background:#fffdf6;color:#1b1b1b;font:600 14px system-ui,sans-serif;padding:6px 10px;border-radius:12px;box-shadow:0 2px 8px #0005;max-width:220px;text-align:center;transform:translate(-50%,-100%);transition:opacity .25s;opacity:0;white-space:normal';
+    document.body.appendChild(el); requestAnimationFrame(() => { el.style.opacity = '1'; });
+    blasen.push({ el, h, t: BLASE_S }); stats.blasen++;
+  }
+  function sprechen(h) {
+    if (blasen.length >= 2 || blasen.some(b => b.h === h)) return false;
+    const t = waehle(kontext); if (!t) { stats.schweigen++; return false; }
+    sagen(h, t); pause = PAUSE_S + Math.random() * 4; return true;
+  }
+  function blasenSetzen(dt) {
+    const cam = A.camera; if (!cam) return;
+    for (let i = blasen.length - 1; i >= 0; i--) {
+      const b = blasen[i]; b.t -= dt;
+      const tot = b.t <= 0 || !b.h.visible || (b.h.userData && b.h.userData.state === 'dead') || !b.h.parent;
+      if (tot) { b.el.remove(); blasen.splice(i, 1); continue; }
+      _v.set(b.h.position.x, b.h.position.y + 2.15, b.h.position.z).project(cam);
+      if (_v.z > 1 || _v.x < -1.2 || _v.x > 1.2) { b.el.style.display = 'none'; continue; }
+      b.el.style.display = ''; b.el.style.left = ((_v.x + 1) / 2 * innerWidth).toFixed(0) + 'px'; b.el.style.top = ((1 - _v.y) / 2 * innerHeight).toFixed(0) + 'px';
+      if (b.t < 0.3) b.el.style.opacity = '0';
+    }
+  }
+
+  // ---------- Blick, Nicken, Ausweichen ----------
+  /** Kopfknochen um die Welt-Hochachse drehen (yaw) und um die Querachse des Körpers nicken (nick) */
+  function kopf(h, ps, yaw, nick) {
+    const b = h.userData.bones && h.userData.bones.Head; if (!b || !b.parent) return false;
+    if (ps.qMod && b.quaternion.equals(ps.qMod)) b.quaternion.copy(ps.qBase); // Animation hat diesen Knochen in diesem Bild nicht gesetzt
+    if (Math.abs(yaw) < 0.002 && Math.abs(nick) < 0.002) { ps.qMod = null; return false; }
+    ps.qBase = (ps.qBase || new THREE.Quaternion()).copy(b.quaternion);
+    b.parent.updateWorldMatrix(true, false);
+    const pw = b.parent.getWorldQuaternion(_q2); const wq = _q.copy(pw).multiply(b.quaternion);
+    _qa.setFromAxisAngle(Y, yaw); wq.premultiply(_qa);
+    if (nick) { const r = h.rotation.y + yaw; _ax.set(Math.cos(r), 0, -Math.sin(r)); _qa.setFromAxisAngle(_ax, nick); wq.premultiply(_qa); }
+    b.quaternion.copy(pw.invert().multiply(wq)); b.updateMatrixWorld(true);
+    ps.qMod = (ps.qMod || new THREE.Quaternion()).copy(b.quaternion); return true;
+  }
+  function update(dt) {
+    const t0 = performance.now();
+    const peds = A.peds || [], px = player.pos.x, pz = player.pos.z, zuFuss = !player.car && !player.dead && !A.shopOpen;
+    kontextT -= dt; if (kontextT <= 0) { kontextT = 2; kontext = lage(); }
+    pause -= dt;
+    let leise = null, leiseD = 1e9;
+    for (const h of peds) {
+      const u = h.userData; const dx = px - h.position.x, dz = pz - h.position.z; if (Math.abs(dx) > 14 || Math.abs(dz) > 14) { if (u.ps && u.ps.w > 0) u.ps.w = 0; continue; }
+      const d = Math.hypot(dx, dz); const ok = zuFuss && h.visible && u.state === 'walk' && !u.cop && !u.lod;
+      const ps = u.ps || (u.ps = { w: 0, art: Math.random() < 0.3 ? 'nick' : Math.random() < 0.45 ? 'weich' : '', da: false, nickT: 0, sw: 0, qBase: null, qMod: null });
+      const rel = winkel(Math.atan2(dx, dz) - h.rotation.y);
+      const ziel = ok && d < NAH && Math.abs(rel) < 2.0 ? 1 : 0;
+      ps.w += Math.max(-dt * 3, Math.min(dt * 3, ziel - ps.w));
+      if (ok && d < NAH && !ps.da) { ps.da = true; stats.blicke++; if (ps.art === 'nick') { ps.nickT = 0.9; stats.nicken++; } if (pause <= 0 && Math.random() < 0.55) sprechen(h); }
+      else if (d > WEG) ps.da = false;
+      if (ok && d < 12 && d > NAH && d < leiseD) { leise = h; leiseD = d; }
+      // Ausweichen: kommt der Passant direkt auf die Figur zu, einen halben Schritt zur Seite (weg von ihr)
+      let zielSw = 0; if (ok && ps.art === 'weich' && d < 2.8 && Math.abs(rel) < 0.6) zielSw = rel >= 0 ? -0.7 : 0.7;
+      if (zielSw && !ps.sw) stats.ausweichen++;
+      ps.sw += Math.max(-dt * 1.5, Math.min(dt * 1.5, zielSw - ps.sw)); if (Math.abs(ps.sw) < 0.01 && !zielSw) ps.sw = 0;
+      if (ps.sw) { const r = h.rotation.y, ox = Math.cos(r) * ps.sw, oz = -Math.sin(r) * ps.sw; if (!A.solidAt || A.solidAt(h.position.x + ox, h.position.z + oz) < 0) { h.position.x += ox; h.position.z += oz; } } // game.js legt den Passanten jedes Bild neu auf seine Gehweglinie: der Versatz sammelt sich nicht an
+      ps.nickT = Math.max(0, ps.nickT - dt);
+      const nick = ps.nickT > 0 ? Math.sin(Math.PI * (1 - ps.nickT / 0.9)) * 0.32 : 0;
+      if (ps.w > 0.001 || nick || ps.qMod) kopf(h, ps, Math.max(-KOPF_MAX, Math.min(KOPF_MAX, rel)) * ps.w, nick);
+    }
+    // Ab und zu sagt jemand in der Nähe etwas, auch ohne Blickkontakt (die Straße soll leben)
+    if (zuFuss && leise && pause <= 0 && Math.random() < dt * 0.12) sprechen(leise);
+    blasenSetzen(dt);
+    const ms = performance.now() - t0; stats.bilder++; stats.summe += ms; stats.ms = stats.ms * 0.98 + ms * 0.02; if (ms > stats.max) stats.max = ms;
+  }
+
+  const api = { update, waehle, lage, sprechen, stats, SPRUECHE, get blasen() { return blasen.length; }, zuruecksetzen() { Object.assign(stats, { ms: 0, max: 0, bilder: 0, summe: 0, blicke: 0, nicken: 0, ausweichen: 0, blasen: 0, schweigen: 0 }); } };
+  /** @type {any} */ (window).PASSANTEN = api;
+  return api;
+}

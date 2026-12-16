@@ -1,0 +1,32 @@
+[
+ {
+  "n": "pass_1_sprueche",
+  "x": -190, "z": 432, "hour": 13,
+  "bis": "!!window.PASSANTEN",
+  "wait": 500,
+  "shot": false,
+  "js": "(() => { const P = window.PASSANTEN; const k = new Set(['tag', 'mittag', 'klar', 'bornheim']); const t0 = 1e9; const seit = new Map(); let doppelt = 0, n = 0, still = 0; for (let i = 0; i < 300; i++) { const jetzt = t0 + i * 2000; const s = P.waehle(k, jetzt); if (!s) { still++; continue; } n++; if (seit.has(s) && jetzt - seit.get(s) < 600000) doppelt++; seit.set(s, jetzt); } const spaeter = P.waehle(k, t0 + 300 * 2000 + 600001); window.__p1 = { sprueche: P.SPRUECHE.length, gesagt: n, still, doppelt, wieder: !!spaeter }; return JSON.stringify(window.__p1); })()",
+  "expect": "(r => !!r && r.sprueche >= 60 && r.gesagt >= 20 && r.doppelt === 0 && r.wieder)(window.__p1)"
+ },
+ {
+  "n": "pass_2_blick",
+  "wait": 0,
+  "shot": false,
+  "js": "(async () => { const G = window.G, P = window.PASSANTEN, pl = G.player; if (pl.car) G.toggleCar(); pl.wanted = 0; await warteBis(() => G.X.peds.some(h => h.visible && h.userData.state === 'walk' && h.userData.bones && h.userData.bones.Head), 20000); const h = G.X.peds.filter(h => h.visible && h.userData.state === 'walk' && !h.userData.cop && h.userData.bones && h.userData.bones.Head).sort((a, b) => a.position.distanceTo(pl.pos) - b.position.distanceTo(pl.pos))[0]; if (!h) { window.__p2 = { ped: false }; return JSON.stringify(window.__p2); } window.__pp = h; P.zuruecksetzen(); let w = 0; for (let i = 0; i < 40; i++) { const r = h.rotation.y; const x = h.position.x + Math.sin(r) * 2.6, z = h.position.z + Math.cos(r) * 2.6; pl.pos.set(x, h.position.y, z); if (pl.mesh) pl.mesh.position.copy(pl.pos); await warteBilder(1); w = Math.max(w, h.userData.ps ? h.userData.ps.w : 0); if (w > 0.8) break; } window.__p2 = { ped: true, w: Math.round(w * 100) / 100, blicke: P.stats.blicke, kopf: !!(h.userData.ps && h.userData.ps.qMod) }; return JSON.stringify(window.__p2); })()",
+  "expect": "(r => !!r && r.ped && r.w > 0.5 && r.blicke >= 1 && r.kopf)(window.__p2)"
+ },
+ {
+  "n": "pass_3_sprechblase",
+  "wait": 1200,
+  "js": "(async () => { const P = window.PASSANTEN, h = window.__pp; let ok = P.blasen > 0; if (!ok && h) ok = P.sprechen(h); await warteBilder(2); const el = document.querySelector('.sprechblase'); window.__p3 = { ok, blasen: P.blasen, text: el ? el.textContent : '' }; return JSON.stringify(window.__p3); })()",
+  "expect": "(r => !!r && r.blasen >= 1 && r.text.length > 2)(window.__p3)"
+ },
+ {
+  "n": "pass_4_kosten",
+  "x": -190, "z": 432, "hour": 13,
+  "wait": 0,
+  "shot": false,
+  "js": "(async () => { const P = window.PASSANTEN; P.zuruecksetzen(); await new Promise(r => setTimeout(r, 45000)); const s = P.stats; window.__p4 = { bilder: s.bilder, mittel: Math.round(s.summe / Math.max(1, s.bilder) * 1000) / 1000, max: Math.round(s.max * 100) / 100, blasen: s.blasen, blicke: s.blicke, peds: window.G.X.peds.filter(h => h.visible).length }; return JSON.stringify(window.__p4); })()",
+  "expect": "(r => !!r && r.bilder > 20 && r.mittel < 0.5)(window.__p4)"
+ }
+]
