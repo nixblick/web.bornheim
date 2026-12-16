@@ -22,9 +22,15 @@ export function initStory(X, W, D, F) {
   // ---------- Zustand ----------
   const fresh = () => ({ state: 'new', chap: 0, done: [], endings: [], flags: {} });
   const KEYS = { s1: 'notgta.story', s2: 'notgta.story2', s3: 'notgta.story3' };
-  const S1 = fresh(), S2 = fresh(), S3 = fresh(); try { Object.assign(S1, JSON.parse(localStorage.getItem(KEYS.s1) || '{}')); Object.assign(S2, JSON.parse(localStorage.getItem(KEYS.s2) || '{}')); Object.assign(S3, JSON.parse(localStorage.getItem(KEYS.s3) || '{}')); } catch (e) {}
+  // Gespeicherte Stände können aus einer eingelesenen Datei stammen (spielstaende.js): nur eigene Schlüssel übernehmen und die Felder prüfen, die ins Menü (innerHTML) und in den Ablauf gehen
+  const eigen = o => (o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).filter(([k]) => k !== '__proto__' && k !== 'constructor' && k !== 'prototype')) : {});
+  const zahlen = (ziel, q) => { for (const [k, v] of Object.entries(eigen(q))) if (typeof v === 'number' && Number.isFinite(v)) ziel[k] = v; };
+  const lade = (Q, key) => { try { Object.assign(Q, eigen(JSON.parse(localStorage.getItem(key) || '{}'))); } catch (e) { /* kaputter Stand: frisch beginnen */ }
+    if (!['new', 'active', 'paused', 'done'].includes(Q.state)) Q.state = 'new'; Q.chap = Math.max(0, Math.floor(+Q.chap) || 0); Q.done = Array.isArray(Q.done) ? Q.done.filter(Number.isInteger) : [];
+    Q.endings = Array.isArray(Q.endings) ? Q.endings.filter(e => typeof e === 'string' && /^\w{1,40}$/.test(e)) : []; Q.flags = eigen(Q.flags); };
+  const S1 = fresh(), S2 = fresh(), S3 = fresh(); lade(S1, KEYS.s1); lade(S2, KEYS.s2); lade(S3, KEYS.s3);
   let S = S1, sid = 's1';
-  try { const r = JSON.parse(localStorage.getItem('notgta.rep') || 'null') || { rep: S1.rep, stats: S1.stats }; if (r.rep) Object.assign(D.rep, r.rep); if (r.stats) Object.assign(D.stats, r.stats); } catch (e) {}
+  try { const r = eigen(JSON.parse(localStorage.getItem('notgta.rep') || 'null') || { rep: S1.rep, stats: S1.stats }); zahlen(D.rep, r.rep); zahlen(D.stats, r.stats); } catch (e) { /* ohne Ruf weiter */ }
   // Nur einfache Werte speichern (keine Figuren, Demos oder Mengen)
   const plain = v => { if (v === null || typeof v !== 'object') return true; if (v.isObject3D || v.members || v instanceof Set) return false; if (Array.isArray(v)) return v.every(plain); return Object.values(v).every(plain); };
   function persist() { const keep = {}; for (const k of Object.keys(S)) if (k !== 'rep' && k !== 'stats' && plain(S[k])) keep[k] = S[k]; try { localStorage.setItem(KEYS[sid], JSON.stringify(keep)); localStorage.setItem('notgta.rep', JSON.stringify({ rep: D.rep, stats: D.stats })); } catch (e) {} }
@@ -172,6 +178,7 @@ export function initStory(X, W, D, F) {
     s2: { id: 's2', S: S2, CH: ST2.CH, title: 'Freitag ist Pflicht', sub: 'Story 2 · Schulstreik', letter: 'S', color: '#4fd6ff', at: ST2.START, ends: ST2.ends, hint: 'Startet am blauen S vor der ' + ST2.schoolName + '.' } };
   STORIES.s3 = { id: 's3', S: S3, CH: ST3.CH, title: 'Der Kanzler kommt', sub: 'Story 3 · Bürgerdialog', letter: 'K', color: '#ff8c3a', at: ST3.START, ends: ST3.ends, lock: 'all', prefix: 'KANZLER · ', hint: 'Startet am orangen K vor dem Saalbau Bornheim. Ohne Waffen: Fragen statt Fotos.' };
   STORIES.s1.lock = STORIES.s2.lock = 'protest'; STORIES.s2.prefix = 'SCHULSTREIK · ';
+  for (const st of Object.values(STORIES)) { const Q = st.S; if (Q.chap >= st.CH.length) Q.chap = 0; Q.done = Q.done.filter(i => i >= 0 && i < st.CH.length); } // Kapitel aus einer eingelesenen Datei: nur vorhandene
   STORIES.s1.beacon = makeBeacon('B', 0xc86bff, UHR); STORIES.s2.beacon = makeBeacon('S', 0x4fd6ff, ST2.START); STORIES.s3.beacon = makeBeacon('K', 0xff8c3a, ST3.START);
   function useStory(id) { if (id === sid) return; sid = id; S = STORIES[id].S; CH = STORIES[id].CH; }
   for (const id of ['s2', 's3']) if (STORIES[id].S.state === 'active' && S1.state !== 'active') useStory(id);

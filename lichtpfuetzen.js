@@ -16,7 +16,9 @@ export function initLichtpfuetzen(X) {
     vertexShader: `attribute vec4 aPool; uniform float uNight; uniform float uMaxDistance; varying vec2 vUv; varying vec3 vColor;
 void main(){ vUv = uv; vec4 mv = viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
   float on = smoothstep(aPool.a, aPool.a + 0.25, uNight); float fade = 1.0 - smoothstep(uMaxDistance * 0.7, uMaxDistance, -mv.z);
-  vColor = aPool.rgb * on * fade; gl_Position = projectionMatrix * mv; }`,
+  // Kamera fast in der Scheibe (Laterne am Hang): sonst liegt ein milchiges Band quer über dem Bild
+  float ueber = cameraPosition.y - (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).y;
+  vColor = aPool.rgb * on * fade * smoothstep(0.3, 1.5, ueber); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform sampler2D uMap; uniform float uWet; varying vec2 vUv; varying vec3 vColor;
 void main(){ float s = texture2D(uMap, vUv).r; vec3 col = vColor * s * (1.0 + uWet * 0.6); if (max(col.r, max(col.g, col.b)) < 0.003) discard; gl_FragColor = vec4(col, 1.0); }`,
   });

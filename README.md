@@ -58,12 +58,12 @@ Linksklick schießen, R nachladen, Enter nach dem Tod, C Kreativmodus, B im Wass
 - Demos: spontan oder selbst angeführt (G sammelt junge Leute), Schilder, Transparent, Sprechchöre (optional vorgelesen), Trommeln und Pfeifen; Polizei eskaliert nach Spannung, mit G deeskalieren; Wasserwerfer auch selbst fahrbar; Filmen mit V für den Feed
 - Story 1 „Bornheim bleibt“: Start durch Demo anführen oder mitlaufen, lila B am Uhrtürmchen oder Menü; Missionsziele, GPS auf der Minikarte, Dialoge, Ruf bei Kollektiv, Polizei, Anwohnern und Investor
 - Fahndungssterne, Polizei spawnt und rammt, Tod und Neustart
-- Gelände aus EU-DEM: Straßen, Gebäude, Figuren und Autos folgen der Höhe (Bornheimer Hang)
+- Gelände aus dem DGM1 Hessen: Straßen, Gebäude, Figuren und Autos folgen der Höhe (Bornheimer Hang)
 - Gebäudetypen (Wohnhaus, Schule, Halle, Garage, Kirche) mit eigenen Fassaden, Erdgeschoss mit Türen, Schaufenstern und Toren, Sattel- und Walmdächer aus roof:shape
 - Spielplätze mit Geräten, Sportplätze mit Linien und Toren
 - Kreativmodus (Taste C): fliegen, alle Waffen ohne Limit, per Klick Feuerwerk, Demo, Polizei-Einheit, Wasserwerfer, Auto oder Mensch setzen; Leiste 1–0, Shift+1–0, ß, Mausrad, Komma/Punkt oder Klick. Unendlich Munition im normalen Spiel: Menü › Spiel
 - Verkehr: Rechtsverkehr, Einbahnstraßen und Tempolimits aus OSM, Ampelphasen, KI bremst vor Hindernissen
-- Sound komplett synthetisch (Web Audio): Motor, Schüsse, Sirene, Schritte, Crash, Explosion, Hupe (H), Pickups
+- Sound im Browser erzeugt (Web Audio), dazu CC0-Aufnahmen für Schritte, Schläge, Türen, Klicks und Nachladen (`assets/sfx/`): Motor, Schüsse, Sirene, Schritte, Crash, Explosion, Hupe (H), Pickups
 - Tag-Nacht-Zyklus mit Sonnenstand, Laternen und Scheinwerfern nur bei Dunkelheit
 - Menü (Esc): Speichern (F6), Laden (F9), Optionen (Maus, Lautstärke, Schatten, Zeitlauf, Uhrzeit); Spielstand im Browser
 - Karte (M) mit Straßennamen, Pickups für Geld, Munition, Leben; Lebensenergie regeneriert ohne Fahndung
@@ -99,8 +99,45 @@ Ganz Frankfurt in Kacheln zu 500 m (Ursprung bleibt Bornheim, 50.129441 N / 8.70
 
 `data/tiles/` und `data/dem/` sind eingecheckt, damit die Seite ohne Server-Logik läuft.
 
+## Quellen und Lizenzen
+
+- Karte © OpenStreetMap-Mitwirkende, ODbL 1.0 (https://www.openstreetmap.org/copyright); alle OSM-Dateien unter `data/` stehen als abgeleitete Datenbanken ebenfalls unter der ODbL.
+- Gelände: DGM1 Hessen, © HVBG, Datenlizenz Deutschland – Zero – 2.0.
+- Modelle, Texturen und Geräusche: CC0 bis auf eine Figur (CC BY 3.0), three.js unter MIT.
+- Die vollständige Liste je Datei steht in `CREDITS.md`, für Spieler in `credits.html` (verlinkt vom Startbildschirm und im Pausenmenü unter Hilfe).
+
 ## Veröffentlichung
 
 Jeder Push auf `main` baut die Seite über `.github/workflows/pages.yml` und
 veröffentlicht sie auf GitHub Pages. Auf die Seite kommen nur die Dateien, die der
 Browser braucht. Lokal testen geht mit jedem statischen Webserver.
+
+Jede Veröffentlichung bekommt eine Versionsnummer aus Commit-Datum und Commit, z. B.
+`v2026.12.10-60e5386`. Sie steht im Spiel (Pausenmenü unten und unter Hilfe, in jeder
+Rückmeldung) und als Git-Tag im Repo. Lokal zeigt das Spiel `dev`.
+
+### Zurück auf den letzten guten Stand
+
+1. Gute Version finden: die Nummer aus einer Rückmeldung, oder die letzten Veröffentlichungen
+   ansehen (neueste oben):
+
+   ```
+   git fetch --tags origin
+   git tag -l "v*" --sort=-creatordate | head
+   ```
+
+2. Diesen Stand als neuen Commit auf `main` legen. Der Push veröffentlicht ihn wie jeden anderen
+   Stand, die Geschichte bleibt erhalten (`v2026.12.09-abc1234` durch die gewählte Nummer ersetzen):
+
+   ```
+   git switch main && git pull --ff-only && git read-tree -u --reset v2026.12.09-abc1234 && git commit -m "Zurück auf v2026.12.09-abc1234" && git push
+   ```
+
+   Die Commit-Nachricht darf kein `[skip ci]` enthalten, sonst wird nichts veröffentlicht.
+   Spielstände der Spieler liegen im Browser und bleiben, wo sie sind. Die ältere Version liest
+   davon, was sie kennt. Was erst die neuere Version eingeführt hat, kann verloren gehen, sobald
+   die ältere Version speichert.
+   Spielstand-Formate und ihre Umrechnung: #274.
+
+3. Den Fehler danach in Ruhe auf einem Zweig beheben. Der nächste Merge auf `main` bringt den
+   neuen Stand zurück.

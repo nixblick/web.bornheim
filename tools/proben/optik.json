@@ -1,0 +1,102 @@
+[
+ {
+  "n": "karte_meldung_banner",
+  "x": -138,
+  "z": 372,
+  "wait": 600,
+  "js": "(() => { const R = id => { const e = document.querySelector(id), q = e.getBoundingClientRect(), s = getComputedStyle(e); return s.display === 'none' || s.visibility === 'hidden' || +s.opacity === 0 || !q.width ? null : q; }; const X = (a, b) => { const p = R(a), q = R(b); return !!(p && q && p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1); }; const G = window.G; G.X.card('MARATHON GESCHAFFT', 'Gold · Spielzeit 12:34 · entspricht etwa 3:59 echter Zeit für 42,2 km · +5.000 € · volles Leben · Bestenliste Platz 1', 8); G.X.showMsg('VERSCHLOSSEN', 6000); const b = document.getElementById('zoneban'); b.innerHTML = '<small>Medaille</small><b>Frankfurt Marathon 2026</b><i>Gold</i>'; b.style.transition = 'none'; b.style.opacity = '1'; window.__o1 = { da: !!R('#card') && !!R('#msg') && !!R('#zoneban'), cm: X('#card', '#msg'), cb: X('#card', '#zoneban'), mb: X('#msg', '#zoneban'), ob: X('#obj', '#zoneban') }; return JSON.stringify(window.__o1); })()",
+  "expect": "window.__o1.da && !window.__o1.cm && !window.__o1.cb && !window.__o1.mb && !window.__o1.ob"
+ },
+ {
+  "n": "leere_zielzeile",
+  "wait": 300,
+  "shot": false,
+  "js": "(() => { const o = document.getElementById('obj'), t = o.innerHTML, v = o.style.display; o.textContent = ''; o.style.display = 'block'; window.__o2 = getComputedStyle(o).display; o.innerHTML = t; o.style.display = v; return window.__o2; })()",
+  "expect": "window.__o2 === 'none'"
+ },
+ {
+  "n": "handy_ortsname",
+  "wait": 1500,
+  "js": "(() => { window.G.PHONE.open(); const z = getComputedStyle(document.getElementById('street')).visibility; window.__o3 = z; return z; })()",
+  "expect": "window.__o3 === 'hidden'"
+ },
+ {
+  "n": "schnelleinstellungen",
+  "wait": 1200,
+  "js": "(async () => { window.G.PHONE.close(); dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' })); document.querySelector('#menu .mn-nav [data-main=einst]').click(); await new Promise(r => setTimeout(r, 800)); const raus = []; let n = 0; for (const c of document.querySelectorAll('#menu .quick .qc')) { const k = c.getBoundingClientRect(); if (!k.width) continue; n++; for (const e of c.querySelectorAll('input,select,output')) { const q = e.getBoundingClientRect(); if (q.right > k.right + 1 || q.bottom > k.bottom + 1) raus.push(c.textContent.trim().slice(0, 20)); } } window.__o4 = { kacheln: n, raus }; return JSON.stringify(window.__o4); })()",
+  "expect": "window.__o4.kacheln > 5 && window.__o4.raus.length === 0"
+ },
+ {
+  "n": "waldstadion_innen",
+  "x": -4583,
+  "z": 6800,
+  "tx": -4583,
+  "tz": 6650,
+  "pitch": 0.05,
+  "wait": 9000,
+  "js": "(() => { window.G.X.closeMenu(); document.getElementById('zoneban').style.opacity = '0'; return 'zu'; })()"
+ },
+ {
+  "n": "waldstadion_eingang",
+  "x": -4582,
+  "z": 6925,
+  "tx": -4582,
+  "tz": 6800,
+  "pitch": 0.1,
+  "wait": 6000
+ },
+ {
+  "n": "fsv_innen",
+  "x": 948,
+  "z": 190,
+  "tx": 948,
+  "tz": 100,
+  "pitch": 0.05,
+  "wait": 8000
+ },
+ {
+  "n": "zufahrt_a661",
+  "x": 1004,
+  "z": -194,
+  "tx": 1030,
+  "tz": -214,
+  "pitch": 0.15,
+  "wait": 8000
+ },
+ {
+  "n": "zufahrt_giessener",
+  "x": -998,
+  "z": -771,
+  "tx": -975,
+  "tz": -779,
+  "pitch": 0.15,
+  "wait": 8000
+ },
+ {
+  "n": "parkende_autos",
+  "x": -138,
+  "z": 372,
+  "tx": -120,
+  "tz": 360,
+  "pitch": 0.2,
+  "wait": 8000
+ },
+ {
+  "n": "dom_fern",
+  "x": -1529,
+  "z": 1744,
+  "tx": -1706,
+  "tz": 2128,
+  "y": 145,
+  "wait": 7000
+ },
+ {
+  "n": "laterne_am_hang",
+  "x": -2250,
+  "z": 2640,
+  "tx": -2350,
+  "tz": 2000,
+  "hour": 21.5,
+  "wait": 8000
+ }
+]

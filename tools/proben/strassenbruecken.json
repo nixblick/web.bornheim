@@ -1,0 +1,80 @@
+[
+ {
+  "n": "alte_bruecke_seite",
+  "x": -1535,
+  "z": 2340,
+  "tx": -1560,
+  "tz": 2325,
+  "pitch": 0,
+  "wait": 8000,
+  "y": 3
+ },
+ {
+  "n": "untermain_ufer",
+  "x": -2420,
+  "z": 2500,
+  "tx": -2350,
+  "tz": 2560,
+  "pitch": 0,
+  "wait": 8000
+ },
+ {
+  "n": "untermain_oben",
+  "x": -2380,
+  "z": 2512.5,
+  "tx": -2340,
+  "tz": 2575,
+  "pitch": 0.15,
+  "wait": 8000,
+  "y": 12
+ },
+ {
+  "n": "floesser",
+  "x": -1200,
+  "z": 2260,
+  "tx": -1190,
+  "tz": 2330,
+  "pitch": 0,
+  "wait": 8000
+ },
+ {
+  "n": "emser_unten",
+  "x": -4685,
+  "z": 1830,
+  "tx": -4712,
+  "tz": 1860,
+  "pitch": 0,
+  "wait": 8000
+ },
+ {
+  "n": "emser_oben",
+  "x": -4699.5,
+  "z": 2070,
+  "tx": -4698,
+  "tz": 2110,
+  "pitch": 0.12,
+  "wait": 8000,
+  "y": 15
+ },
+ {
+  "n": "emser_sued",
+  "x": -4690,
+  "z": 2200,
+  "tx": -4706,
+  "tz": 2230,
+  "pitch": 0,
+  "wait": 8000
+ },
+ {
+  "n": "emser_mitte",
+  "x": -4707.5,
+  "z": 1870,
+  "tx": -4704,
+  "tz": 1930,
+  "pitch": 0.15,
+  "wait": 8000,
+  "y": 13.5,
+  "js": "(()=>{const G=window.G,f=G.floorAt||G.X.floorAt,r=[];for(let z=1700;z<=2400;z+=20){let m=-99;for(let x=-4722;x<=-4695;x+=1.5)m=Math.max(m,f(x,z));r.push(+m.toFixed(1));}window.__EB=Math.min(...r);return JSON.stringify(r);})()",
+  "expect": "window.__EB > 10"
+ }
+]

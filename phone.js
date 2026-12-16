@@ -45,6 +45,7 @@ export function initPhone(X, S) {
     { id: 'statistik', label: 'Statistik', icon: '📊', build: appStats },
     { id: 'kamera', label: 'Kamera', icon: '📷', build: appCam },
     { id: 'album', label: 'Album', icon: '🖼', build: p => { const E = X.ERINNERN; if (!E) throw new Error('Album fehlt'); E.app(p, { toast }); }, show: () => !!X.ERINNERN },
+    { id: 'podcast', label: 'Podcast', icon: '🎧', build: p => { const P = /** @type {any} */ (X).PODCAST; if (!P) throw new Error('Podcast fehlt'); P.app(p, toast); }, show: () => !!(/** @type {any} */ (X).PODCAST) }, // #284
     { id: 'speichern', label: 'Speichern', icon: '💾', build: appSave },
     { id: 'kreativ', label: 'Kreativ', icon: '🛠', build: appCheats, show: () => X.creative && X.creative.on },
   ];
@@ -93,8 +94,8 @@ export function initPhone(X, S) {
 
   // ---------- Öffnen / Schließen ----------
   let tick = 0;
-  function show(id) { if (!X.started || open) return false; if (X.menuOpen()) X.closeMenu(); open = true; for (const k in X.keys) X.keys[k] = false; /* gehaltene Taste läuft sonst weiter */ root.style.display = 'block'; /** @type {any} */ (window).__noAutoMenu = true; try { document.exitPointerLock(); } catch (e) {} home(); if (id) openApp(id); tick = window.setInterval(() => { root.querySelector('.ps-phone__clock').textContent = clock(); const bc = root.querySelector('.ps-phone__bigclock'); if (bc) bc.textContent = clock(); }, 1000); root.querySelector('.ps-phone__clock').textContent = clock(); sfx && sfx('click', 0.5); return true; }
-  function close() { if (!open) return; open = false; app = null; root.style.display = 'none'; clearInterval(tick); const vk = !!(S.VOKA && S.VOKA.mission); /* Vokabaum-Fenster gerade aus dem Handy gestartet: Maus frei lassen */ /** @type {any} */ (window).__noAutoMenu = vk; if (X.started && !X.menuOpen() && !vk && X.lockMouse) X.lockMouse(); }
+  function show(id) { if (!X.started || open) return false; if (X.menuOpen()) X.closeMenu(); open = true; document.body.classList.add('handy-offen'); for (const k in X.keys) X.keys[k] = false; /* gehaltene Taste läuft sonst weiter */ root.style.display = 'block'; /** @type {any} */ (window).__noAutoMenu = true; try { document.exitPointerLock(); } catch (e) {} home(); if (id) openApp(id); tick = window.setInterval(() => { root.querySelector('.ps-phone__clock').textContent = clock(); const bc = root.querySelector('.ps-phone__bigclock'); if (bc) bc.textContent = clock(); }, 1000); root.querySelector('.ps-phone__clock').textContent = clock(); sfx && sfx('click', 0.5); return true; }
+  function close() { if (!open) return; open = false; app = null; document.body.classList.remove('handy-offen'); root.style.display = 'none'; clearInterval(tick); const vk = !!(S.VOKA && S.VOKA.mission); /* Vokabaum-Fenster gerade aus dem Handy gestartet: Maus frei lassen */ /** @type {any} */ (window).__noAutoMenu = vk; if (X.started && !X.menuOpen() && !vk && X.lockMouse) X.lockMouse(); }
   function toggle() { return open ? (close(), false) : show(); }
   addEventListener('keydown', e => {
     if (open && e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); back(); return; }

@@ -25,6 +25,7 @@ class Nodes(osmium.SimpleHandler):
     def node(self, n):
         if not n.location.valid(): return
         t = dict(n.tags); p = xy(n.location.lat, n.location.lon)
+        if "name" in t: t["name"] = re.sub(r'[<>"]', "", t["name"])  # Namen landen im Spiel teils in HTML
         if n.id in need: self.stop[n.id] = {"name": t.get("name", ""), "p": p}
         if t.get("railway") == "subway_entrance": self.entr.append({"p": p, "name": t.get("name", ""), "ref": t.get("ref", "")})
         if t.get("railway") in ("station", "halt") and (t.get("station") in ("subway", "light_rail") or t.get("subway") == "yes" or t.get("light_rail") == "yes") and t.get("name"):

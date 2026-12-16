@@ -59,12 +59,15 @@ export function initWohnen(X) {
   function lesen() {
     try {
       const d = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (d && typeof d === 'object' && (d.v === 1 || d.v === 2)) {
+      // Fassung 3 und später (Stand aus einer neueren Version, etwa nach einem Rückschritt, #274/#275): lesen, was Fassung 2
+      // kennt, statt Wohnung und Eigentum zu verwerfen
+      const v = d && typeof d === 'object' ? Math.floor(+d.v) : 0;
+      if (v >= 1) {
         const n = (x, max = 1e9) => (Number.isFinite(+x) && +x > 0 ? Math.min(max, Math.floor(+x)) : 0), s = NEU();
         s.miete = miete(objekt(d.miete)) ? d.miete : null; s.zuletzt = objekt(d.zuletzt) ? d.zuletzt : s.miete || 'W1';
         s.kaution = n(d.kaution); s.schuld = n(d.schuld); s.stufe = s.miete && s.schuld ? Math.max(1, n(d.stufe, 2)) : 0; s.stufeTag = n(d.stufeTag); s.monatBezahlt = n(d.monatBezahlt);
         s.frei = !!d.frei; s.eigentum = [];
-        if (d.v === 2 && Array.isArray(d.eigentum)) for (const e of d.eigentum) {
+        if (v >= 2 && Array.isArray(d.eigentum)) for (const e of d.eigentum) {
           const o = e && objekt(e.id); if (!o || !o.kauf || s.eigentum.some(q => q.id === o.id)) continue;
           const preis = n(e.preis) || o.kauf, schuld = n(e.schuld);
           s.eigentum.push({ id: o.id, preis, rest: n(e.rest, darlehenVon(preis)), stufe: schuld ? Math.max(1, n(e.stufe, 2)) : 0, stufeTag: n(e.stufeTag), schuld, monatBezahlt: n(e.monatBezahlt) });
@@ -72,9 +75,9 @@ export function initWohnen(X) {
         s.eigentum.sort((a, b) => rang(a.id) - rang(b.id));
         if (s.miete && s.eigentum.some(e => e.id === s.miete)) { s.miete = null; s.stufe = 0; } // gekauft beendet den Mietvertrag
         const hat = id => !!id && (id === s.miete || s.eigentum.some(e => e.id === id));
-        s.wohnsitz = d.v === 2 && hat(d.wohnsitz) ? d.wohnsitz : s.miete || (s.eigentum[0] ? s.eigentum[0].id : null);
+        s.wohnsitz = v >= 2 && hat(d.wohnsitz) ? d.wohnsitz : s.miete || (s.eigentum[0] ? s.eigentum[0].id : null);
         if (s.wohnsitz) s.zuletzt = s.wohnsitz;
-        s.bankschuld = d.v === 2 ? n(d.bankschuld) : 0; s.geraeumt = !!d.geraeumt && !s.wohnsitz;
+        s.bankschuld = v >= 2 ? n(d.bankschuld) : 0; s.geraeumt = !!d.geraeumt && !s.wohnsitz;
         AUF = {}; if (d.auf && typeof d.auf === 'object') for (const k of Object.keys(d.auf)) if (KATALOG.some(o => o.id === k) && +d.auf[k] > 1 && +d.auf[k] <= 1.5) AUF[k] = +d.auf[k];
         return s;
       }

@@ -86,3 +86,5 @@ footer .right { margin-left: auto; }
 .bh-karte .bh-zug { offset-rotate: 0deg; offset-anchor: 0 0; animation: bh-zug 14s linear infinite; } @keyframes bh-zug { from { offset-distance: 0%; } to { offset-distance: 100%; } }
 .bh-karte .bh-blau { animation: bh-blau .9s steps(2) infinite; } @keyframes bh-blau { 50% { fill: #ef4444; } }
 @media (prefers-reduced-motion: reduce) { .bh-karte .bh-puls, .bh-karte .bh-fl, .bh-karte .bh-zug, .bh-karte .bh-blau { animation: none; } .bh-karte .bh-puls { opacity: 0; } }
+/* Handy: lange Pfade und Namen in den Credits-Tabellen umbrechen */
+@media (max-width: 600px) { .page th, .page td { overflow-wrap: anywhere; padding: 8px 6px; } }

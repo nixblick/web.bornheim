@@ -21,7 +21,7 @@ export function initZuhause(X, IN) {
     lauf: { name: 'Laufkleidung', top: 0x1aa0b8, pants: 0x151517, shoes: 0xe8ecef },
   };
   const HOURS = [1, 3, 6, 8];
-  let outfitId = 'alltag'; try { const o = localStorage.getItem(KEY); if (o && OUTFITS[o]) outfitId = o; } catch (e) { /* ohne Speicher: Alltag */ }
+  let outfitId = 'alltag'; try { const o = localStorage.getItem(KEY); if (o && Object.prototype.hasOwnProperty.call(OUTFITS, o)) outfitId = o; /* Wert kann aus einer eingelesenen Datei stammen: nur echte Outfits */ } catch (e) { /* ohne Speicher: Alltag */ }
   let home = null, lastMesh = null, lastN = 0, marker = null, findT = 0, sleeping = false;
   const atHome = () => !!(IN && IN.inside && IN.inside.zuhause);
   const uhr = h => { const t = ((h % 24) + 24) % 24, hh = Math.floor(t), mm = Math.floor((t - hh) * 60); return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); };

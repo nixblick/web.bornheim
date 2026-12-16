@@ -3,7 +3,7 @@
 // Programmdateien (*.js, *.html) nutzen Network-First mit Offline-Fallback, damit Updates sofort ankommen.
 
 const CACHE_STATIC = 'bornheim-static-v2';
-const CACHE_TILES = 'bornheim-tiles-v4';
+const CACHE_TILES = 'bornheim-tiles-v12';
 
 // Bilder, Modelle und three.js: eigener Cache, der Programm-Deploys überlebt. pages.yml benennt ihn nur um,
 // wenn sich assets/ oder vendor/ geändert haben (vorher lud jeder Deploy rund 25 MB neu).
@@ -48,6 +48,8 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
 
   const path = url.pathname;
+  // Podcast-Folgen (#284): groß, gestreamt mit Range-Anfragen, nie im Cache
+  if (path.includes('/audio/')) return;
 
   // 1) Stadtkacheln & Höhenmodelle (data/tiles/*.json, data/dem/*.bin): Cache-First (unveränderliche Kartendaten)
   if ((path.includes('/data/tiles/') && !path.endsWith('/index.json')) || path.includes('/data/dem/')) {

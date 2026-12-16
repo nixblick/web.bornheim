@@ -1,0 +1,112 @@
+[
+ {
+  "n": "treppe_unten",
+  "x": 741,
+  "z": 297,
+  "tx": 760,
+  "tz": 299,
+  "pitch": 0,
+  "wait": 8000,
+  "js": "(() => { const G = window.G, r = []; let alt = null, sprung = 0; for (let i = 0; i <= 60; i++) { const t = i / 60, x = 783.76 + (744.01 - 783.76) * t, z = 302.15 + (297.34 - 302.15) * t, y = (G.floorAt || G.X.floorAt)(x, z, alt === null ? 1e9 : alt); if (alt !== null) sprung = Math.max(sprung, Math.abs(y - alt)); alt = y; r.push(y - (G.TH || G.X.TH)(x, z)); } window.__TR = { sprung: +sprung.toFixed(2), ueber: +Math.max(...r).toFixed(2), unter: +Math.min(...r).toFixed(2) }; return JSON.stringify(window.__TR); })()",
+  "expect": "window.__TR.sprung < 0.5 && window.__TR.ueber > 0.05 && window.__TR.unter > -0.01"
+ },
+ {
+  "n": "treppe_oben",
+  "x": 786,
+  "z": 302.5,
+  "tx": 765,
+  "tz": 300,
+  "pitch": 0.3,
+  "wait": 8000
+ },
+ {
+  "n": "treppe_kurz",
+  "x": 418,
+  "z": -418,
+  "tx": 435,
+  "tz": -421,
+  "pitch": 0.1,
+  "wait": 8000
+ },
+ {
+  "n": "treppe_bruecke",
+  "x": -1152,
+  "z": 2291,
+  "tx": -1170,
+  "tz": 2287,
+  "pitch": 0,
+  "wait": 8000
+ },
+ {
+  "n": "bruecke_verzweigt",
+  "x": 495,
+  "z": -2765,
+  "tx": 497,
+  "tz": -2792,
+  "pitch": 0,
+  "wait": 8000
+ },
+ {
+  "n": "bruecke_verzweigt2",
+  "x": 530,
+  "z": -2815,
+  "tx": 515,
+  "tz": -2800,
+  "pitch": 0.05,
+  "wait": 8000
+ },
+ {
+  "n": "mauerweg_ost",
+  "x": 1440,
+  "z": 1095,
+  "tx": 1458,
+  "tz": 1120,
+  "pitch": 0.1,
+  "wait": 8000
+ },
+ {
+  "n": "alte_bruecke_seite",
+  "x": -1600,
+  "z": 2340,
+  "tx": -1570,
+  "tz": 2320,
+  "pitch": 0,
+  "wait": 8000
+ },
+ {
+  "n": "treppe_bogen",
+  "x": 728,
+  "z": 36,
+  "tx": 720,
+  "tz": 44,
+  "pitch": 0.2,
+  "wait": 8000
+ },
+ {
+  "n": "mauerweg_ratsweg",
+  "x": 1475,
+  "z": 1095,
+  "tx": 1462,
+  "tz": 1112,
+  "pitch": 0.1,
+  "wait": 8000
+ },
+ {
+  "n": "mauerweg_zentrum",
+  "x": -1215,
+  "z": 1775,
+  "tx": -1228,
+  "tz": 1787,
+  "pitch": 0.1,
+  "wait": 8000
+ },
+ {
+  "n": "mauerweg_ost2",
+  "x": 1640,
+  "z": 1445,
+  "tx": 1655,
+  "tz": 1440,
+  "pitch": 0.1,
+  "wait": 8000
+ }
+]
