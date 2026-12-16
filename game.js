@@ -18,6 +18,7 @@ import { initInteriors } from './interiors.js';
 import { initProgress } from './progress.js';
 import { initFire } from './fire.js';
 import { initHeli } from './heli.js';
+import { initSchiffe } from './schiffe.js';
 import { initEulen } from './eulen.js'; import { initZivilcourage } from './zivilcourage.js';
 import { initStrassen, asphaltRisse } from './strassen.js';
 import { applyLookTone, makeLookPass, makeFxaaPass, LOOK_PRESET } from './look.js';
@@ -1256,6 +1257,7 @@ function ragdoll(h, u, dt) {
 
 // ---------- Brücken und Rampen: Höhenprofil der Straßen ----------
 const deckGrid = new Map(); const DCELL = 20;
+const PFEILER_NASS = new Map(); // Brückenpfeiler im Wasser: Schlüssel → [x, z, ux, uz, halbe Dicke längs der Brücke, halbe Länge quer]
 function segX(ax, az, bx, bz, cx, cz, dx, dz) { const rx = bx - ax, rz = bz - az, sx = dx - cx, sz = dz - cz; const den = rx * sz - rz * sx; if (Math.abs(den) < 1e-9) return null; const t = ((cx - ax) * sz - (cz - az) * sx) / den, u = ((cx - ax) * rz - (cz - az) * rx) / den; return t > 0.001 && t < 0.999 && u >= 0 && u <= 1 ? t : null; }
 function computeRoadHeights() {
   const CLEAR = 6.8; const under = CITY.roads.filter(r => !r.br).map(r => r.p).concat((CITY.rails || []).map(r => r.p));
@@ -1283,6 +1285,8 @@ function computeRoadHeights() {
 }
 // Fahrbahnhöhe einer Brücke/Rampe an (x,z), nur wenn sie von Höhe y aus erreichbar ist
 // Punkt im Wasser neben oder unter einer Brücke (12.12.2026): Laternen und Geländer des Brückengehwegs kennt OSM ohne Höhe
+/** Wasserspiegel der Fläche an (x, z) oder null (auch unter Brücken, anders als waterAt) */
+function wasserSpiegel(x, z) { const c = waterGrid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))); if (c) for (const w of c) if (x >= w.x0 && x <= w.x1 && z >= w.z0 && z <= w.z1 && pointInPoly(x, z, w.p)) return w.wy ?? (TH(x, z) + 0.2); return null; }
 const imWasser = (x, z) => { const c = waterGrid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))); return !!c && c.some(w => x >= w.x0 && x <= w.x1 && z >= w.z0 && z <= w.z1 && pointInPoly(x, z, w.p)); };
 function unterBruecke(x, z) { if (!imWasser(x, z)) return false;
   for (const [a, b] of [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]]) { const d = deckAt(x + a, z + b, 1e9, 0); if (d !== null && d > TH(x, z) + 2) return true; } return false; }
@@ -1312,7 +1316,7 @@ function buildBridges() {
         run += l / n; const mid = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2]; const my = (y0 + y1) / 2, mg = TH(mid[0], mid[1]);
         // Pfeiler: im Wasser eine schmale Scheibe mit runder Nase, an Land zwei runde Säulen, unter Fußgängerbrücken eine
         const nass = imWasser(mid[0], mid[1]); if (!rail && hi >= 3.2 && run >= (nass ? 34 : r.fb ? 20 : 26) && !onOtherRoad(mid[0], mid[1], r, 0.8)) { run = 0; const ux = dx / l, uz = dz / l, fuss = mg - (nass ? 3.5 : 0.3), kopf = my - dk + 0.02;
-          if (r.fb) { if (!deckDaneben(mid[0], mid[1], my, r)) pfeiler(saeulen, mid[0], mid[1], fuss, kopf, ux, uz, 0.32, 0.45, 1.5); } else if (nass) pfeiler(saeulen, mid[0], mid[1], fuss, kopf, ux, uz, 0.8, hw * 0.75, 1.15, 14);
+          if (r.fb) { if (!deckDaneben(mid[0], mid[1], my, r)) pfeiler(saeulen, mid[0], mid[1], fuss, kopf, ux, uz, 0.32, 0.45, 1.5); } else if (nass) { pfeiler(saeulen, mid[0], mid[1], fuss, kopf, ux, uz, 0.8, hw * 0.75, 1.15, 14); PFEILER_NASS.set(Math.round(mid[0]) + ',' + Math.round(mid[1]), [mid[0], mid[1], ux, uz, 0.8 * 1.15, hw * 0.75]); /* für die Schiffe (schiffe.js, #319) */ }
           else for (const sd of [0.5, -0.5]) pfeiler(saeulen, mid[0] + nx * hw * sd, mid[1] + nz * hw * sd, fuss, kopf, ux, uz, 0.5, 0.5, 1.5); } } } }
   const mat = shLambert(0xb9b5ad, THREE.DoubleSide); if (stahl.length) { const gs = new THREE.BufferGeometry(); gs.setAttribute('position', new THREE.Float32BufferAttribute(stahl, 3)); gs.computeVertexNormals(); const ms = new THREE.Mesh(gs, shLambert(0x55595d, THREE.DoubleSide)); ms.receiveShadow = true; scene.add(ms); }
   if (saeulen.length) { const gp = new THREE.BufferGeometry(); gp.setAttribute('position', new THREE.Float32BufferAttribute(saeulen, 3)); gp.computeVertexNormals(); const mp = new THREE.Mesh(gp, mat); mp.castShadow = mp.receiveShadow = true; scene.add(mp); rayTargets.push(mp); }
@@ -3168,6 +3172,7 @@ const X = { FAR_HAZE, sun, THREE, scene, camera, renderer, player, peds, cars, s
   listeners: [], mmHooks: MM_HOOKS, mapHooks: MAP_HOOKS, menuHooks: MENU_HOOKS, rallyLimit: 8, get creative() { return creative; }, creativeSpawnerActive, pedRoads: () => pedRoads, roadsNear: (x, z, R, car) => roadsNear(x, z, R, car), streetAt: (x, z) => streetNameAt(x, z), barrierNear: (x, z, r) => barrierHit(x, z, r), storyBusy: () => STORY ? STORY.busy : false, openMenu, menuTab: t => MENU_TAB(t), get started() { return started; }, menuOpen: () => menuOpen };
 var PFUETZEN = initLichtpfuetzen(X); var DUNST = initDunst(X); var WPN = initWeapons(X); var DEMO = initDemo(X, WPN); var FIRE = initFire(X, WPN, DEMO); var STORY = initStory(X, WPN, DEMO, FIRE); var SHOPS = initShops(X, WPN); Object.assign(X, { wachen: WACHEN, nearestRoadDir, pushOffRoads, setPocket: p => { POCKET = p; camera.userData.init = false; }, inPocket, streamInit, roofHeight, WORLD, TILES, TS, WIDX }); var INTERIORS = initInteriors(X, WPN, DEMO, SHOPS); var PROGRESS = initProgress(X); var HELI = initHeli(X); var EULEN = null; try { EULEN = initEulen(X); } catch (e) { console.warn('Frischlufteulen aus', e); } var VOKA = null; var LAUF = null; var NEBENJOBS = null; try { VOKA = initVokabaum(X); try { LAUF = initLaufrunden(X); try { X.SHOPS_LIST = () => SHOPS.shops; NEBENJOBS = initNebenjobs(X); } catch (e) { console.warn('Nebenjobs aus', e); NEBENJOBS = null; } X.VOKA_BUSY = () => !!(VOKA && (VOKA.mission || VOKA.ped)); X.PROGRESS_GAIN = (n, why) => PROGRESS.gain(n, why); } catch (e) { console.warn('Laufrunden', e); LAUF = null; } } catch (e) { console.warn('Vokabaum-Mission aus', e); } var RASEN = null; try { Object.assign(X, { LOW_GFX, WEAK_GPU, waterAt, deckAt, rasenRoad: (x, z) => onOtherRoad(x, z, null, 0.3) }); RASEN = initRasen(X); } catch (e) { console.warn('Rasen aus', e); } var ZIVIL = null; try { ZIVIL = initZivilcourage(X); } catch (e) { console.warn('Zivilcourage aus', e); } var LANDMARKS = initLandmarks(X); initGraeber(X); initSupermarkt(X); try { initErinnerungen(X); } catch (e) { console.warn('Erinnerungen aus', e); } try { X.zeitVor = zeitVor; initWohnen(X); } catch (e) { console.warn('Wohnen aus', e); } try { initLadesaeulen(X); } catch (e) { console.warn('Ladesäulen aus', e); } try { initTaxi(X); } catch (e) { console.warn('Taxi aus', e); } try { initBus(X); } catch (e) { console.warn('Bus aus', e); } var KLANG = null; try { KLANG = initKlang(X); setKlang(KLANG); fetch('assets/sfx/manifest.json').then(r => r.ok ? r.json() : null).then(m => m && KLANG.ladeAufnahmen(m.aufnahmen)).catch(() => { /* ohne Aufnahmen bleibt die Synthese */ }); } catch (e) { console.warn('Klang aus', e); } try { X.ZUHAUSE = initZuhause(X, INTERIORS); } catch (e) { console.warn('Zuhause aus', e); } var MINI = null; try { MINI = initMinispiele(X, SHOPS); } catch (e) { console.warn('Minispiele aus', e); } var WAHRZ = initWahrzeichen(X); /* #150: Handy (H) nach Sunset */ var PHONE = null; try { const SY = { STORY, DEMO, PROGRESS, LAUF, VOKA, get NEBENJOBS() { return NEBENJOBS; }, get EULEN() { return EULEN; } }; initSpielstaende(X); initMenuNeu(X, SY); PHONE = initPhone(X, SY); } catch (e) { console.warn('Handy/Menü', e); }
 try { initPodcast(X); } catch (e) { console.warn('Podcast aus', e); } // #284, Taste J, Sender im Radio
+var SCHIFFE = null; try { Object.assign(X, { imWasser, wasserSpiegel, pfeilerNass: PFEILER_NASS }); SCHIFFE = initSchiffe(X); } catch (e) { console.warn('Schiffe aus', e); } // #319, Main
 try { initRadio(X); } catch (e) { console.warn('Autoradio aus', e); } // #146, Taste U im Auto
 for (let i = 0; i < 200 && cars.length < 60; i++) spawnCar(false, player.pos, 10, 260);
 for (let i = 0; i < 55; i++) spawnPed(null);
@@ -3341,6 +3346,7 @@ function update(dt) {
     else { const px = player.pos.x, pz = player.pos.z; for (const sp of staticParked) { if (!sp.active) continue; const dx = sp.x - px; if (dx > 3.6 || dx < -3.6) continue; const dz = sp.z - pz; if (dz > 3.6 || dz < -3.6) continue; if (dx * dx + dz * dz < 12.96) { ht = 'E · einsteigen'; break; } } } }
   else ht = player.car.userData.cannon ? 'E · aussteigen · Linksklick Wasser · Maus zielt' : player.car.userData.ambulance ? 'E · aussteigen · Leertaste bremsen · H Martinshorn' : player.car.userData.moto ? 'E · absteigen · Linksklick schießen · H hupen' : player.car.userData.bike ? 'E · absteigen · Linksklick schießen · H klingeln' : 'E · aussteigen · Leertaste bremsen';
   { const sh = SHOPS.update(dt); if (sh && !player.car && !ht) ht = sh; const ih = INTERIORS.update(dt); if (ih) ht = ih; PROGRESS.update(dt); LANDMARKS.update(dt); WAHRZ.update(dt); if (DUNST) DUNST.update(); if (EULEN) EULEN.update(dt); if (VOKA) VOKA.update(dt); if (LAUF) LAUF.update(dt); if (NEBENJOBS) NEBENJOBS.update(dt); if (RASEN) RASEN.update(dt); if (ZIVIL) ZIVIL.update(dt); archCheck(); policeHeli(dt); if (WARN_MAT) WARN_MAT.color.setHex(Math.floor(performance.now() / 750) % 2 ? 0xff2a1a : 0x3a0806); if (player.car && player.car.userData.voi) { const vu = player.car.userData; vu.voiT = (vu.voiT || 0) + dt; if (vu.voiT >= 60) { vu.voiT -= 60; if (player.money >= 2) { player.money -= 2; showMsg('VOI −2 €', 700); } else { showMsg('VOI: GUTHABEN LEER', 1200); exitCar(); } } } const hh = HELI.update(dt); if (hh && (!ht || player.car)) ht = hh; }
+  if (SCHIFFE) SCHIFFE.update(dt); // #319
   if (!locked && !menuOpen && !mapOpen && !document.hidden && !window.__touch) ht = 'Ins Spiel klicken für Maussteuerung';
   setTxt(hint, ht); setSty(hint, 'display', ht ? 'block' : 'none');
   setSty(cross, 'display', ((!player.car || !player.car.userData.cannon) && !player.dead) ? 'block' : 'none');
