@@ -720,7 +720,8 @@ function nearestEdge(x, z, maxD = 20) { // nächste Gebäudekante über das Koll
 }
 const SIGN_STYLES = { pharmacy: ['#c8102e', '#ffffff'], bank: ['#1a4f9c', '#ffffff'], cafe: ['#5b3a1e', '#f6e7c8'], restaurant: ['#2b2b2b', '#f2d16b'], fast_food: ['#d8471c', '#ffffff'], bakery: ['#d99a2b', '#3a2a10'], bar: ['#1f1f2e', '#ff6f91'], pub: ['#163a2a', '#e8d9a0'], supermarket: ['#1d6fb8', '#ffffff'], convenience: ['#2a7f3e', '#ffffff'], hairdresser: ['#7a2e8e', '#ffffff'], clothes: ['#222222', '#ffffff'], kiosk: ['#c4342d', '#ffe9a0'], florist: ['#2f7d4a', '#ffd1dc'], ice_cream: ['#ff9ab3', '#3a1a2a'], doctors: ['#ffffff', '#1a4f9c'], dentist: ['#ffffff', '#1a8f8f'], post_office: ['#ffcc00', '#000000'], butcher: ['#b3272d', '#ffffff'], books: ['#3a3a7a', '#ffffff'], optician: ['#ffffff', '#222222'], beauty: ['#c77dba', '#ffffff'], chemist: ['#1a5fb4', '#ffffff'], default: ['#2b3a67', '#ffffff'] };
 // Flächen aufs Gelände legen: Dreiecke teilen, bis sie dem Gelände auf ~10 cm folgen (flache Stellen bleiben grob)
-function drape(geo, lift, minLen = 2.5, tol = 0.1, maxLen = 40, withUV = false) { // maxLen: Kanten darüber werden immer geteilt; die Prüfung an Kantenmitten und Schwerpunkt übersieht sonst Buckel im 4-m-Raster
+function drape(geo, lift, minLen = 2.5, tol = 0.1, maxLen = 40, withUV = false) { const it = drapeG(geo, lift, minLen, tol, maxLen, withUV); let r; while (!(r = it.next()).done); return r.value; } // am Stück
+function* drapeG(geo, lift, minLen = 2.5, tol = 0.1, maxLen = 40, withUV = false) { // in Stücken (#290: city:c8g bis 21 ms); // maxLen: Kanten darüber werden immer geteilt; die Prüfung an Kantenmitten und Schwerpunkt übersieht sonst Buckel im 4-m-Raster
   const src = geo.index ? geo.toNonIndexed() : geo; const p = src.attributes.position; const out = []; const H = (x, z) => TH(x, z) + lift;
   const tri = (a, b, c, depth) => { const ha = H(a[0], a[1]), hb = H(b[0], b[1]), hc = H(c[0], c[1]);
     const lab = Math.hypot(a[0] - b[0], a[1] - b[1]), lbc = Math.hypot(b[0] - c[0], b[1] - c[1]), lca = Math.hypot(c[0] - a[0], c[1] - a[1]); const L = Math.max(lab, lbc, lca);
@@ -728,7 +729,7 @@ function drape(geo, lift, minLen = 2.5, tol = 0.1, maxLen = 40, withUV = false) 
       const dev = Math.max(Math.abs(H(...m(a, b)) - (ha + hb) / 2), Math.abs(H(...m(b, c)) - (hb + hc) / 2), Math.abs(H(...m(c, a)) - (hc + ha) / 2), Math.abs(H(...ce) - (ha + hb + hc) / 3));
       if (dev > tol || L > maxLen) { if (L === lab) { const q = m(a, b); tri(a, q, c, depth + 1); tri(q, b, c, depth + 1); } else if (L === lbc) { const q = m(b, c); tri(a, b, q, depth + 1); tri(a, q, c, depth + 1); } else { const q = m(c, a); tri(a, b, q, depth + 1); tri(q, b, c, depth + 1); } return; } }
     out.push(a[0], ha, a[1], b[0], hb, b[1], c[0], hc, c[1]); };
-  for (let i = 0; i < p.count; i += 3) tri([p.getX(i), p.getZ(i)], [p.getX(i + 1), p.getZ(i + 1)], [p.getX(i + 2), p.getZ(i + 2)], 0);
+  for (let i = 0; i < p.count; i += 3) { if (i && i % 12 === 0) yield; tri([p.getX(i), p.getZ(i)], [p.getX(i + 1), p.getZ(i + 1)], [p.getX(i + 2), p.getZ(i + 2)], 0); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
   if (withUV) { const uv = new Float32Array(out.length / 3 * 2); for (let i = 0, j = 0; i < out.length; i += 3, j += 2) { uv[j] = out[i]; uv[j + 1] = out[i + 2]; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
   g.computeVertexNormals(); return g;
@@ -1516,7 +1517,7 @@ function* buildCity() { CITY_PART = 'c0';
   const byCol = new Map();
   yield; CITY_PART = 'c8g'; for (const g of CITY.green) { yield; /* #290: je Fläche (drape bis 30 ms je 3 Flächen) */
     const shape = new THREE.Shape(g.p.map(([x, z]) => new THREE.Vector2(x, -z)));
-    const lawn = RASEN_KINDS.has(g.k); let geo = new THREE.ShapeGeometry(shape); geo.rotateX(-Math.PI / 2); geo = drape(geo, g.k === 'pitch' || g.k === 'playground' ? 0.07 : 0.05, 2.5, 0.05, 10, lawn);
+    const lawn = RASEN_KINDS.has(g.k); let geo = new THREE.ShapeGeometry(shape); geo.rotateX(-Math.PI / 2); geo = yield* drapeG(geo, g.k === 'pitch' || g.k === 'playground' ? 0.07 : 0.05, 2.5, 0.05, 10, lawn);
     const col = g.k === 'pitch' ? (sportCol[g.s] || 0x7a7f86) : (greenCol[g.k] || 0x6f9a52); const bk = lawn ? 'r' + col : col; /* Rasen: Bodentextur aus rasen.js (uv in Weltmetern) */
     if (!byCol.has(bk)) byCol.set(bk, []); byCol.get(bk).push(geo);
   }
@@ -1599,7 +1600,7 @@ function* buildCity() { CITY_PART = 'c0';
     const tri = (a, b, c) => v.push(a[0], y + (a[2] ?? wSurf(a[0], a[1])), a[1], b[0], y + (b[2] ?? wSurf(b[0], b[1])), b[1], c[0], y + (c[2] ?? wSurf(c[0], c[1])), c[1]);
     for (const r of lines) {
       const w = widthFn(r) / 2, fq = !!folgt && folgt(r);
-      for (let i = 0; i < r.p.length - 1; i++) { if ((++YC & 15) === 0) yield;
+      for (let i = 0; i < r.p.length - 1; i++) { if ((++YC & 3) === 0) yield;
         const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1];
         const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1, nx = -dz / l * w, nz = dx / l * w;
         const el = r.ry && (r.el[i] || r.el[i + 1]); const ya = el ? (r.el[i] ? r.ry[i] : wSurf(ax, az)) : undefined, yb = el ? (r.el[i + 1] ? r.ry[i + 1] : wSurf(bx, bz)) : undefined;
