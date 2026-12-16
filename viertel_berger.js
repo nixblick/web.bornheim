@@ -27,7 +27,7 @@ function punkt(s) { for (const g of SEG) if (s <= g.s + g.l) { const t = Math.ma
 export function initBerger(X) {
   const { scene, player, opts, world, weather } = X;
   /** @type {Map<number, any>} */ const pakete = new Map();
-  const stats = { gebaut: 0, abgebaut: 0, schrittMax: 0, schritte: /** @type {any[]} */ ([]), fronten: 0, leer: 0 };
+  const stats = { gebaut: 0, abgebaut: 0, leck: 0, freigegeben: 0, schrittMax: 0, schritte: /** @type {any[]} */ ([]), fronten: 0, leer: 0 };
   let stufe = '', nachbar = -9;
 
   function neu(i) {
@@ -49,7 +49,14 @@ export function initBerger(X) {
     const ms = +(performance.now() - t0).toFixed(1); stats.schrittMax = Math.max(stats.schrittMax, ms); stats.schritte.push([p.i, art, ms]); if (stats.schritte.length > 40) stats.schritte.shift();
     if (!p.schritte.length) stats.gebaut++;
   }
-  function weg(p) { for (const t of p.teile) { scene.remove(t.group); disposeHierarchy(t.group); } for (const f of p.frei) f(); pakete.delete(p.i); stats.abgebaut++; }
+  /** Abbau mit Zählung: jede Geometrie und Textur der Pakete muss ihr dispose melden (stats.leck bleibt 0) */
+  function weg(p) {
+    const alle = new Set(); for (const t of p.teile) t.group.traverse(o => { if (o.geometry) alle.add(o.geometry); for (const m of [].concat(o.material || [])) for (const k in m) if (m[k] && m[k].isTexture) alle.add(m[k]); });
+    let frei = 0; const zaehl = () => { frei++; }; for (const o of alle) o.addEventListener('dispose', zaehl);
+    for (const t of p.teile) { scene.remove(t.group); disposeHierarchy(t.group); } for (const f of p.frei) f();
+    for (const o of alle) o.removeEventListener('dispose', zaehl);
+    stats.leck += alle.size - frei; stats.freigegeben += frei; pakete.delete(p.i); stats.abgebaut++;
+  }
 
   function update(dt) {
     const an = (opts.quality === 'hoch' || opts.quality === 'ultra') && !opts.potato && opts.viertel !== false && opts.berger !== false;
