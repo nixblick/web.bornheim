@@ -131,7 +131,7 @@ export function initBus(X) {
   const TEMPO = { bus: 11, tram: 12 }, HALT_S = 3, BREMS = 1.6;
   /** @type {any} */ let ride = null, banner = null;
   function zeile(t) {
-    if (!banner) { banner = document.createElement('div'); banner.id = 'busbanner'; banner.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#16181dcc;color:#eee;border:1px solid #333;border-radius:10px;padding:8px 14px;font:600 15px system-ui,sans-serif;z-index:44;pointer-events:none;text-align:center;max-width:92vw'; document.body.appendChild(banner); }
+    if (!banner) { banner = document.createElement('div'); banner.id = 'busbanner'; banner.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#16181dcc;color:#eee;border:1px solid #333;border-radius:10px;padding:8px 14px;font:600 15px system-ui,sans-serif;z-index:44;pointer-events:none;text-align:center;max-width:92vw'; document.body.appendChild(banner); }
     banner.textContent = t; banner.style.display = t ? 'block' : 'none';
   }
   /** Index des Punkts der Linienführung, der Halt (x, z) am nächsten liegt, ab Index a */
@@ -158,7 +158,7 @@ export function initBus(X) {
     let q = 0; for (let k = i + 1; k <= j; k++) { let bq = q, bd = Infinity; for (let n = q; n < pts.length; n++) { const d = (pts[n][0] - L.s[k][0]) ** 2 + (pts[n][1] - L.s[k][1]) ** 2; if (d < bd) { bd = d; bq = n; } } q = bq; halte.push({ k, d: k === j ? cum[cum.length - 1] : cum[q] }); }
     const lang = L.art === 'tram' ? 15 : 7;
     A.scene.add(g); if (player.mesh) player.mesh.visible = false;
-    return new Promise(fertig => { ride = { L, i, j, ohne, kontrolle, p, g, pts, cum, halte, d: 0, v: 0, warte: 1.5, aus: false, lang, hp: player.hp, fertig, n: 0 }; setze(); zeile(`${art(L).icon} Linie ${L.ref} · nächster Halt: ${name(L, halte[0].k)} · Leertaste vorspulen · E aussteigen`); });
+    return new Promise(fertig => { ride = { L, i, j, ohne, kontrolle, p, g, pts, cum, halte, d: 0, v: 0, warte: 1.5 / (api.tempo || 1), aus: false, lang, hp: player.hp, fertig, n: 0 }; setze(); zeile(`${art(L).icon} Linie ${L.ref} · nächster Halt: ${name(L, halte[0].k)} · Leertaste vorspulen · E aussteigen`); });
   }
   /** Fahrzeug und Kamera an die Wegstrecke ride.d setzen */
   function setze() {
