@@ -1,1 +1,0 @@
-- Partikel-Pool (Rauch, Spray, Funken, Explosionen) als eigenes Modul `partikel.js` aus game.js gelöst (#273, #118), Verhalten unverändert.

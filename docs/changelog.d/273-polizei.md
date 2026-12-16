@@ -1,1 +1,0 @@
-- Polizei (Hubschrauber, Sterne, Streifenbeamte, Streifenwagen) als eigenes Modul `polizei.js` aus game.js gelöst (#273, #118), Verhalten unverändert.

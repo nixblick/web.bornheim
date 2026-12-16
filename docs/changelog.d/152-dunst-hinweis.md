@@ -1,1 +1,0 @@
-- Grafikmenü (#152): Wer im laufenden Spiel von „Niedrig“ hochstellt, sieht unter der Auswahl den Hinweis, dass Höhendunst, Licht, Autolack und Wasser erst nach dem Neuladen erscheinen; auf schwacher GPU fehlt er, dort kommt der Dunst nie. Probe dunst-hinweis.
