@@ -1,1 +1,2 @@
 - Probe bugs, bug99: Messfenster in Spielzeit statt Wanduhr. Unter SwiftShader (2 bis 4 Bilder/s, dt gedeckelt bei 0,05 s) waren 1,5 s nur 0,2 bis 0,35 s Spielzeit, fahrende Autos blieben knapp unter 2 m und wurden nicht gezählt (#311).
+- Probe tram, Schritt tram_3: Warten aufs Ankommen in Spielzeit statt Wanduhr, aus demselben Grund wie bug99 (#311).
