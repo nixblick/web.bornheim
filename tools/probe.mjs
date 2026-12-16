@@ -25,6 +25,7 @@
 //          Feste Wartezeiten nur noch für „es passiert nichts“-Prüfungen und Einschwingzeit vor Bildern und Messungen.
 //   geraet [breite, höhe]: Handy nachstellen (Touch, grober Zeiger, Handy-Kennung). Im ersten Schritt gilt es schon beim Laden
 //          (dazu ein Bild 'start' vom Startbildschirm), in späteren Schritten dreht es nur das Gerät.
+//   window.__probeZeiten = { ladeMs, spielMs }: ms vom Seitenaufruf bis „Frankfurt bereit“ bzw. bis das Spiel läuft (#277).
 //   fenster [breite, höhe]: Desktop-Fenstergröße nachstellen (kein Touch), z. B. [1920, 1080]
 import { spawn } from 'node:child_process'; import { writeFileSync, mkdirSync, readFileSync, appendFileSync } from 'node:fs';
 import { createServer } from 'node:net'; import { dirname, resolve } from 'node:path'; import { fileURLToPath } from 'node:url';
@@ -84,15 +85,18 @@ try {
   const G0 = steps[0] && steps[0].geraet;
   if (G0) { await geraet(G0); await cmd('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); await cmd('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1', platform: 'iPhone' }); }
   await cmd('Runtime.enable'); await cmd('Page.enable'); await cmd('Page.addScriptToEvaluateOnNewDocument', { source: HELFER });
-  await cmd('Page.navigate', { url: `${URL}?r=${Date.now()}` });
-  let ready = false; for (let i = 0; i < 150 && !ready; i++) { await sleep(1000); ready = await ev("document.body.innerText.includes('Frankfurt bereit')") === true; }
+  const tNav = Date.now(); await cmd('Page.navigate', { url: `${URL}?r=${Date.now()}` });
+  // Ladezeit (#277): bis „Frankfurt bereit“ (alle 250 ms geprüft) und bis das Spiel nach „Rein da“ läuft; steht den Proben als window.__probeZeiten bereit
+  let ready = false; for (let i = 0; i < 600 && !ready; i++) { await sleep(250); ready = await ev("document.body.innerText.includes('Frankfurt bereit')") === true; }
   if (!ready) throw new Error('Stadt nach 150 s nicht geladen');
+  const ladeMs = Date.now() - tNav;
   if (G0) await shot('start');
   // Start wie bisher: „Rein da“ zweimal (12 s, 5 s). Der zweite Klick löst den Start-Handler ein zweites Mal aus; ohne ihn
   // endeten in der CI alle Clip-Aufnahmen nach 0,7 s (#272, Läufe 48666592412 und 48670850569). Ursache noch offen, daher unverändert.
   for (let i = 0; i < 2; i++) { await ev("[...document.querySelectorAll('button')].find(b => /Rein da/.test(b.textContent))?.click()"); await sleep(i ? 5000 : 12000); }
   if (await ev('window.__started === true') !== true) throw new Error('Spiel nach „Rein da“ nicht gestartet');
-  log('geladen: ' + URL);
+  ergebnis.ladeMs = ladeMs; await ev(`window.__probeZeiten = { ladeMs: ${ladeMs}, spielMs: ${Date.now() - tNav} }`);
+  log(`geladen: ${URL} (bereit nach ${ladeMs} ms)`);
   const pos = "(() => { const G = window.G, p = G.player.pos; return JSON.stringify({ x: Math.round(p.x), y: +p.y.toFixed(2), z: Math.round(p.z), drin: !!G.INTERIORS.inside }); })()";
   for (const s of steps) {
     if (s.geraet && s !== steps[0]) { await geraet(s.geraet); await sleep(1500); }
