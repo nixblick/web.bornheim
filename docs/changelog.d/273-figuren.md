@@ -1,0 +1,1 @@
+- Figuren (Modelle, Animationen, Figur auf dem Rad, Pistole, Gehen) als eigenes Modul `figuren.js` aus game.js gelöst (#273, #118), Verhalten unverändert.
