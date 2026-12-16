@@ -1,0 +1,1 @@
+- Kamera-Rest nach kamera.js (Teil von #273): Mausdrehung, Nachführen hinter dem Fahrzeug und Wackeln; reines Verschieben, Verhalten unverändert.
