@@ -1,1 +1,1 @@
-- Diagnose: Probe bug99-autos misst Bildrate und Verkehrszustand am Messort von bug99 (#311).
+- Diagnose: Probe bug99-autos vergleicht Wand- und Spielzeit-Fenster am Messort von bug99 (#311).
