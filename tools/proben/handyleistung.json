@@ -6,7 +6,7 @@
    844
   ],
   "wait": 3000,
-  "js": "(async () => { const G = window.G, z = window.__probeZeiten || {}; window.__hlGrenzen = { ladeMs: 150000, heapMB: 2000, fps: 0.1 }; const mb = () => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1; window.__hl0 = { t0: performance.now(), ladeMs: z.ladeMs, spielMs: z.spielMs, heapMB: mb(), geo: G.renderer.info.memory.geometries, tex: G.renderer.info.memory.textures, touch: navigator.maxTouchPoints }; return JSON.stringify(window.__hl0); })()",
+  "js": "(async () => { const G = window.G, z = window.__probeZeiten || {}; /* Grenzen für den Testrechner (SwiftShader), gemessen 16.12.2026 Lauf 49745592546: bereit 9,3 s, Heap 185 → 172 MB nach 5 min, 4,4 Bilder/s */ window.__hlGrenzen = { ladeMs: 30000, heapMB: 350, fps: 1.5 }; const mb = () => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1; window.__hl0 = { t0: performance.now(), ladeMs: z.ladeMs, spielMs: z.spielMs, heapMB: mb(), geo: G.renderer.info.memory.geometries, tex: G.renderer.info.memory.textures, touch: navigator.maxTouchPoints }; return JSON.stringify(window.__hl0); })()",
   "expect": "(r => !!r && r.ladeMs > 0 && r.ladeMs <= window.__hlGrenzen.ladeMs && r.touch > 0)(window.__hl0)"
  },
  {
