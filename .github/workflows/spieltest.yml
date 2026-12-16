@@ -104,7 +104,7 @@ jobs:
           gruen() { mkdir -p "out/$P"; echo "$P" > "out/$P/gruen.txt"; exit 0; }   # #271: nur bestandene Proben bekommen den Marker
           node tools/probe.mjs "tools/proben/$P.json" "out/$P" "$C" && gruen
           echo "::notice::Probe $P: erster Lauf rot, zweiter Versuch"; rm -rf "out/$P-1"; mv "out/$P" "out/$P-1"
-          node tools/probe.mjs "tools/proben/$P.json" "out/$P" "$C" && gruen
+          node tools/probe.mjs "tools/proben/$P.json" "out/$P" "$C" && { echo "$P" > "out/$P/zweiter.txt"; gruen; }   # Befund nennt es offen
           if grep -qx "$P" tools/proben/wackelig.txt 2>/dev/null; then echo "::warning::Probe $P ist als wackelig geführt und war zweimal rot: zählt nicht"; gruen; fi
           echo "::warning::Probe $P war zweimal rot"; mkdir -p "out/$P"; echo "$P" > "out/$P/rot.txt"; exit 0
       - name: Stand
@@ -122,7 +122,9 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: probe-${{ matrix.probe }}
+          # Je Versuch ein eigener Name (#271): download-artifact nimmt bei gleichem Namen den ersten, nicht den neusten
+          # Versuch. „befund“ wertet je Probe nur das Artefakt mit der höchsten Versuchsnummer aus.
+          name: probe-${{ matrix.probe }}.a${{ github.run_attempt }}
           path: |
             out/${{ matrix.probe }}/*.jpg
             out/${{ matrix.probe }}/*.txt
@@ -158,14 +160,28 @@ jobs:
           PROBE: ${{ needs.probe.result }}
           TEIL: ${{ inputs.proben }}
         run: |
-          S="$(jq length <<<"$SOLL")"
-          GRUEN="$( (cat art/*/gruen.txt 2>/dev/null || true) | sort -u | wc -l)"
-          FEHLT="$(jq -r '.[]' <<<"$SOLL" | sort | comm -23 - <(cat art/*/gruen.txt 2>/dev/null | sort -u) | tr '\n' ' ')"
+          # Nur der letzte Versuch je Probe zählt (#271): art/probe-<name>.a<versuch>, je Probe die höchste Versuchsnummer.
+          # Eine Probe ohne eigenes Artefakt oder ohne gruen.txt darin ist rot. Ältere Artefakte ohne .a<n> zählen nicht.
+          declare -A V=()
+          for d in art/probe-*.a*; do
+            [ -d "$d" ] || continue; n="${d#art/probe-}"; p="${n%.a*}"; a="${n##*.a}"
+            [[ "$p" =~ ^[a-z0-9_-]+$ && "$a" =~ ^[0-9]+$ ]] || continue
+            [ "${V[$p]:-0}" -ge "$a" ] || V[$p]="$a"
+          done
+          S="$(jq length <<<"$SOLL")"; GRUEN=0; FEHLT=""; NACH=""
+          while read -r p; do
+            a="${V[$p]:-}"; d="art/probe-$p.a$a"
+            if [ -n "$a" ] && grep -qx "$p" "$d/gruen.txt" 2>/dev/null; then GRUEN=$((GRUEN + 1))
+              if [ "$a" -gt 1 ]; then NACH="$NACH $p(Neustart $a)"; elif [ -f "$d/zweiter.txt" ]; then NACH="$NACH $p(2. Lauf)"; fi
+            else FEHLT="$FEHLT$p "; fi
+          done < <(jq -r '.[]' <<<"$SOLL")
           if [ "$TYPEN" != success ]; then Z="ROT (Startcheck/Typprüfung: $TYPEN)"
           elif [ "$PROBE" != success ]; then Z="ROT (Probenjobs: $PROBE; ohne Grün: $FEHLT)"
           elif [ "$GRUEN" -lt "$S" ]; then Z="ROT ($GRUEN von $S Proben grün; rot oder ohne Ergebnis: $FEHLT)"
           else Z="GRUEN ($S Proben gelaufen)"; fi
-          case "$Z" in GRUEN*) ST=success; echo "### Befund: alle $S Proben grün" >> "$GITHUB_STEP_SUMMARY";;
+          # Offen sagen, was erst im zweiten Lauf oder nach einem Neustart grün war
+          [ -z "$NACH" ] || Z="$Z; grün im zweiten Lauf oder nach Neustart:$NACH"
+          case "$Z" in GRUEN*) ST=success; echo "### Befund: $Z" >> "$GITHUB_STEP_SUMMARY";;
             *) ST=failure; echo "::warning::$Z"; echo "### Befund: $Z" >> "$GITHUB_STEP_SUMMARY";; esac
           if [ -n "$TEIL" ]; then CTX=Spieltest-Teil; else CTX=Spieltest-Befund; fi
           echo "BEFUND: $Z"
