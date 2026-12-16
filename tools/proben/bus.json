@@ -17,15 +17,22 @@
  },
  {
   "n": "bus_3_fahrt",
+  "wait": 500,
+  "js": "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); const G = window.G, B = window.BUS, m = document.getElementById('busmenu'); B.tempo = 1; const zi = [...m.querySelectorAll('button[data-ziel]')]; window.__b3s = { h0: G.world.hour, x0: G.player.pos.x, z0: G.player.pos.z, text: zi[2].textContent }; zi[2].click(); await w(5000); const f = B.fahrt; const ban = document.getElementById('busbanner'); window.__b3a = { fahrt: f, banner: ban ? ban.textContent : '', faehrt: B.faehrt, zu: !B.offen, abst: f ? Math.round(Math.hypot(G.player.pos.x - f.x, G.player.pos.z - f.z)) : -1 }; return JSON.stringify(window.__b3a); })()",
+  "expect": "(r => !!r && r.faehrt && r.zu && !!r.fahrt && r.fahrt.art === 'bus' && r.fahrt.sichtbar && r.fahrt.d > 3 && r.abst > 5 && r.abst < 14 && /Leertaste vorspulen/.test(r.banner))(window.__b3a)"
+ },
+ {
+  "n": "bus_3b_vorspulen",
   "wait": 1500,
-  "js": "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); const G = window.G, B = window.BUS, m = document.getElementById('busmenu'); const zi = [...m.querySelectorAll('button[data-ziel]')]; const h0 = G.world.hour, x0 = G.player.pos.x, z0 = G.player.pos.z; const b = zi[2]; const text = b.textContent; b.click(); for (let i = 0; i < 80 && (B.faehrt || i < 2); i++) await w(500); await w(600); window.__b3 = { text, geld: G.player.money, weg: Math.round(Math.hypot(G.player.pos.x - x0, G.player.pos.z - z0)), zu: !B.offen, shop: !!G.X.shopOpen, dh: (G.world.hour - h0 + 24) % 24, fest: G.solidAt(G.player.pos.x, G.player.pos.z), faehrt: B.faehrt }; return JSON.stringify(window.__b3); })()",
-  "expect": "(r => !!r && (Math.abs(r.geld - 97.6) < 0.01 || Math.abs(r.geld - 96.2) < 0.01) && r.weg > 300 && r.zu && !r.shop && r.dh > 0 && r.fest < 0 && !r.faehrt)(window.__b3)"
+  "shot": false,
+  "js": "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); const G = window.G, B = window.BUS, s = window.__b3s; B.vorspulen(); for (let i = 0; i < 80 && (B.faehrt || i < 2); i++) await w(500); await w(600); window.__b3 = { text: s.text, geld: G.player.money, weg: Math.round(Math.hypot(G.player.pos.x - s.x0, G.player.pos.z - s.z0)), zu: !B.offen, shop: !!G.X.shopOpen, dh: (G.world.hour - s.h0 + 24) % 24, fest: G.solidAt(G.player.pos.x, G.player.pos.z), faehrt: B.faehrt, fahrt: B.fahrt, sicht: G.player.mesh ? G.player.mesh.visible : true }; return JSON.stringify(window.__b3); })()",
+  "expect": "(r => !!r && (Math.abs(r.geld - 97.6) < 0.01 || Math.abs(r.geld - 96.2) < 0.01) && r.weg > 300 && r.zu && !r.shop && r.dh > 0 && r.fest < 0 && !r.faehrt && !r.fahrt && r.sicht)(window.__b3)"
  },
  {
   "n": "bus_4_ohne_fahrkarte",
   "wait": 1500,
   "shot": false,
-  "js": "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); const G = window.G, B = window.BUS, P = G.player; const h = B.halte(P.pos.x, P.pos.z, 150)[0]; if (!h) { window.__b4 = { halt: false }; return JSON.stringify(window.__b4); } P.money = 100; const a = await B.fahren(h[0], h[1], h[1] + 1, true, false); const g1 = P.money; const q = B.halte(P.pos.x, P.pos.z, 150)[0]; let g2 = null, b = null, c = null; if (q) { P.money = 100; b = await B.fahren(q[0], q[1], q[1] + 1, true, true); g2 = P.money; P.wanted = 2; c = await B.fahren(q[0], q[1], q[1] + 1, false); P.wanted = 0; } window.__b4 = { halt: true, a, g1, b, g2, c }; return JSON.stringify(window.__b4); })()",
+  "js": "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); const G = window.G, B = window.BUS, P = G.player; const h = B.halte(P.pos.x, P.pos.z, 150)[0]; if (!h) { window.__b4 = { halt: false }; return JSON.stringify(window.__b4); } P.money = 100; const a = await B.fahren(h[0], h[1], h[1] + 1, true, false, true); const g1 = P.money; const q = B.halte(P.pos.x, P.pos.z, 150)[0]; let g2 = null, b = null, c = null; if (q) { P.money = 100; b = await B.fahren(q[0], q[1], q[1] + 1, true, true, true); g2 = P.money; P.wanted = 2; c = await B.fahren(q[0], q[1], q[1] + 1, false, undefined, true); P.wanted = 0; } window.__b4 = { halt: true, a, g1, b, g2, c }; return JSON.stringify(window.__b4); })()",
   "expect": "(r => !!r && r.halt && r.a === true && r.g1 === 100 && (r.b === null || (r.b === true && r.g2 === 40)) && !r.c)(window.__b4)"
  }
 ]
