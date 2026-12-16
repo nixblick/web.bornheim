@@ -117,5 +117,59 @@
   "tx": -110,
   "tz": 330,
   "pitch": -0.25
+ },
+ {
+  "n": "sonde_ab_steht_aus",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.world.hour = 16; G.opts.timeSpeed = 0; G.SONDE.setStufe('mittel', false); await P.settle(30000); await new Promise(r => setTimeout(r, 9000)); const s = await P.measure({ frames: 16, maxMs: 30000 }); const z = { ab: 'aus', zeit: false, sonde: G.SONDE.an, calls: s.calls, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 500,
+  "shot": false,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "sonde_ab_steht_an",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.world.hour = 16; G.opts.timeSpeed = 0; G.SONDE.setStufe('hoch', false); await P.settle(30000); await new Promise(r => setTimeout(r, 9000)); const s = await P.measure({ frames: 16, maxMs: 30000 }); const z = { ab: 'an', zeit: false, sonde: G.SONDE.an, calls: s.calls, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 500,
+  "shot": false,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "sonde_ab_steht_aus",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.world.hour = 16; G.opts.timeSpeed = 0; G.SONDE.setStufe('mittel', false); await P.settle(30000); await new Promise(r => setTimeout(r, 9000)); const s = await P.measure({ frames: 16, maxMs: 30000 }); const z = { ab: 'aus', zeit: false, sonde: G.SONDE.an, calls: s.calls, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 500,
+  "shot": false,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "sonde_ab_lauf_aus",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.world.hour = 16; G.opts.timeSpeed = 0.25; G.SONDE.setStufe('mittel', false); await P.settle(30000); await new Promise(r => setTimeout(r, 9000)); const s = await P.measure({ frames: 16, maxMs: 30000 }); const z = { ab: 'aus', zeit: true, sonde: G.SONDE.an, calls: s.calls, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 500,
+  "shot": false,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "sonde_ab_lauf_an",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.world.hour = 16; G.opts.timeSpeed = 0.25; G.SONDE.setStufe('hoch', false); await P.settle(30000); await new Promise(r => setTimeout(r, 9000)); const s = await P.measure({ frames: 16, maxMs: 30000 }); const z = { ab: 'an', zeit: true, sonde: G.SONDE.an, calls: s.calls, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 500,
+  "shot": false,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "sonde_ab_lauf_aus",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.world.hour = 16; G.opts.timeSpeed = 0.25; G.SONDE.setStufe('mittel', false); await P.settle(30000); await new Promise(r => setTimeout(r, 9000)); const s = await P.measure({ frames: 16, maxMs: 30000 }); const z = { ab: 'aus', zeit: true, sonde: G.SONDE.an, calls: s.calls, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 500,
+  "shot": false,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
  }
 ]
