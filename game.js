@@ -54,6 +54,9 @@ import { initFahren } from './fahren.js';
 import { initBoden } from './boden.js';
 import { initTreppen, gelaender, pfeiler } from './treppen.js';
 import { initVerkehr } from './verkehr.js';
+import { initFahrradstaender } from './fahrradstaender.js';
+import { initRagdoll } from './ragdoll.js';
+import { initStrassenbahn } from './strassenbahn.js';
 const GradeShader = { uniforms: { tDiffuse: { value: null }, vig: { value: 0.32 }, wet: { value: 0 }, night: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
   fragmentShader: 'uniform sampler2D tDiffuse; uniform float vig, wet, night; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv); vec3 col=c.rgb; float l=dot(col,vec3(0.299,0.587,0.114)); col=mix(vec3(l),col,1.12-wet*0.25); col=(col-0.5)*1.06+0.5; col*=mix(vec3(1.0),vec3(0.92,0.97,1.06),wet*0.7+night*0.5); col=mix(col,col*vec3(1.04,1.0,0.94),0.6*(1.0-night)); vec2 d=vUv-0.5; col*=1.0-vig*dot(d,d)*2.2; gl_FragColor=vec4(clamp(col,0.0,1.0),c.a); }' };
 let aoPass = null, gradePass = null;
@@ -1228,46 +1231,8 @@ function windowDepth(mat, big) {
 }
 
 // ---------- Ragdoll: Verlet-Punkte an den Gelenken, Knochen folgen ----------
-const RD_J = ['Body', 'Neck', 'Head', 'UpperArmL', 'LowerArmL', 'PalmL', 'UpperArmR', 'LowerArmR', 'PalmR', 'UpperLegL', 'LowerLegL', 'FootL', 'UpperLegR', 'LowerLegR', 'FootR'];
-const RD_TORSO = [0, 1, 3, 6, 9, 12];
-const RD_LINKS = [[3, 4], [4, 5], [6, 7], [7, 8], [9, 10], [10, 11], [12, 13], [13, 14], [1, 2], [2, 3, 0.6], [2, 6, 0.6], [4, 0, 0.15], [7, 0, 0.15], [10, 12, 0.2], [13, 9, 0.2], [11, 14, 0.1], [5, 1, 0.05], [8, 1, 0.05]];
-const RD_AIM = [['Neck', 1, 2], ['UpperArmL', 3, 4], ['LowerArmL', 4, 5], ['UpperArmR', 6, 7], ['LowerArmR', 7, 8], ['UpperLegL', 9, 10], ['LowerLegL', 10, 11], ['UpperLegR', 12, 13], ['LowerLegR', 13, 14]];
-const rd_v1 = new THREE.Vector3(), rd_v2 = new THREE.Vector3(), rd_q1 = new THREE.Quaternion(), rd_q2 = new THREE.Quaternion(), rd_m1 = new THREE.Matrix4(), rd_m2 = new THREE.Matrix4();
-function rdBasis(P, m) { const up = rd_v1.subVectors(P[1], P[0]).normalize(), side = rd_v2.subVectors(P[6], P[3]); side.addScaledVector(up, -side.dot(up)).normalize(); const fw = new THREE.Vector3().crossVectors(side, up); return m.makeBasis(side, up, fw); }
-function ragdoll(h, u, dt) {
-  if (u.rdFail) return false;
-  if (!u.rd) {
-    const B = {}; h.traverse(o => { if (o.isBone) B[o.name] = o; }); B.PalmL = B.PalmL || B.WristL; B.PalmR = B.PalmR || B.WristR; if (!RD_J.every(n => B[n])) { u.rdFail = true; return false; }
-    if (u.mixer) u.mixer.stopAllAction(); h.updateMatrixWorld(true);
-    const P = RD_J.map(n => B[n].getWorldPosition(new THREE.Vector3()));
-    if (P[2].distanceTo(P[1]) < 0.05) P[2].add(rd_v1.subVectors(P[1], P[0]).normalize().multiplyScalar(0.25));
-    const v0 = (u.fly ? u.fly.clone() : (u.fallDir ? u.fallDir.clone().setY(0).normalize().multiplyScalar(3.2) : new THREE.Vector3())).multiplyScalar(1 / 60);
-    const O = P.map((p, i) => p.clone().sub(v0).sub(i === 2 || i === 1 ? v0.clone().multiplyScalar(0.6) : rd_v1.set(0, 0, 0)));
-    const C = []; for (let a = 0; a < RD_TORSO.length; a++) for (let b = a + 1; b < RD_TORSO.length; b++) C.push([RD_TORSO[a], RD_TORSO[b], 1]);
-    for (const [a, b, k] of RD_LINKS) C.push([a, b, k ?? 1]); for (const c of C) c.push(P[c[0]].distanceTo(P[c[1]]));
-    const B0 = rdBasis(P, new THREE.Matrix4()); const bodyQ0 = B.Body.getWorldQuaternion(new THREE.Quaternion());
-    const ft = ['FootL', 'FootR'].map(n => B[n].getWorldQuaternion(new THREE.Quaternion())); const ll0 = [rd_v1.subVectors(P[11], P[10]).clone().normalize(), rd_v1.subVectors(P[14], P[13]).clone().normalize()];
-    const ld = {}; for (const [n, a, b] of RD_AIM) { const wq = B[n].getWorldQuaternion(new THREE.Quaternion()).invert(); ld[n] = new THREE.Vector3().subVectors(P[b], P[a]).normalize().applyQuaternion(wq); }
-    u.rd = { B, P, O, C, B0inv: B0.clone().invert(), bodyQ0, ft, ll0, ld, t: 0 }; u.fly = null; h.rotation.x = 0;
-  }
-  const R = u.rd; R.t += dt; if (R.t > 7) return true; // liegt still
-  // Fester Schritt 1/60 s mit Akkumulator (höchstens 4 Schritte je Bild): Verlet-Dämpfung und Schwerkraft hängen sonst von der Bildrate ab
-  const P = R.P, O = R.O, H = 1 / 60; R.acc = Math.min((R.acc || 0) + dt, 4 * H); const F = R.F || (R.F = new Float64Array(P.length));
-  while (R.acc >= H - 1e-9) { R.acc -= H;
-    for (let i = 0; i < P.length; i++) { const p = P[i], o = O[i]; const vx = (p.x - o.x) * 0.995, vy = (p.y - o.y) * 0.995, vz = (p.z - o.z) * 0.995; o.copy(p); p.x += vx; p.y += vy - 9.8 * H * H; p.z += vz; F[i] = floorAt(p.x, p.z, p.y + 0.3) + (i === 2 ? 0.1 : 0.06); /* Boden je Punkt einmal je Schritt: Brückendeck, Dach, Gelände */ }
-    for (let it = 0; it < 8; it++) {
-      for (const [a, b, k, L] of R.C) { const pa = P[a], pb = P[b]; rd_v1.subVectors(pb, pa); const d = rd_v1.length() || 1e-4; const f = (d - L) / d * 0.5 * k; pa.addScaledVector(rd_v1, f); pb.addScaledVector(rd_v1, -f); }
-      for (let i = 0; i < P.length; i++) { const p = P[i], fy = F[i]; if (p.y < fy) { p.y = fy; const o = O[i]; o.x += (p.x - o.x) * 0.35; o.z += (p.z - o.z) * 0.35; } if (solidAtH(p.x, p.z, p.y) !== -1) { p.x = O[i].x; p.z = O[i].z; } }
-    }
-  }
-  // Knochen nachführen: Rumpf als starrer Körper, Glieder auf ihre Gelenkpunkte ausrichten
-  const B = R.B; const D = rd_m1.multiplyMatrices(rdBasis(P, rd_m2), R.B0inv); const dq = rd_q1.setFromRotationMatrix(D);
-  const setWorld = (bone, q, pos) => { const par = bone.parent; par.updateMatrixWorld(true); const pq = par.getWorldQuaternion(rd_q2).invert(); bone.quaternion.copy(pq.multiply(q)); if (pos) { bone.position.copy(par.worldToLocal(pos.clone())); } bone.updateMatrixWorld(true); };
-  setWorld(B.Body, dq.clone().multiply(R.bodyQ0), P[0]);
-  for (const [n, a, b] of RD_AIM) { const bone = B[n]; bone.updateMatrixWorld(true); const wq = bone.getWorldQuaternion(new THREE.Quaternion()); const cur = R.ld[n].clone().applyQuaternion(wq); const tgt = rd_v1.subVectors(P[b], P[a]).normalize(); setWorld(bone, new THREE.Quaternion().setFromUnitVectors(cur, tgt).multiply(wq)); }
-  for (const [k, a, b] of [[0, 10, 11], [1, 13, 14]]) { const foot = B[RD_J[b]]; const tgt = new THREE.Vector3().subVectors(P[b], P[a]).normalize(); const dl = new THREE.Quaternion().setFromUnitVectors(R.ll0[k], tgt); const knee = B[RD_J[a]].getWorldPosition(new THREE.Vector3()); setWorld(foot, dl.multiply(R.ft[k].clone()), knee.addScaledVector(tgt, R.C.find(c => c[0] === a && c[1] === b)[3])); }
-  return true;
-}
+const RAG = initRagdoll({ THREE, floorAt, solidAtH });
+function ragdoll(h, u, dt) { return RAG.ragdoll(h, u, dt); }
 
 // ---------- Brücken und Rampen: Höhenprofil der Straßen ----------
 const deckGrid = new Map(); const DCELL = 20;
@@ -1768,38 +1733,16 @@ function randomRoadPoint(r) {
   const i = (Math.random() * (r.p.length - 1)) | 0; const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1]; const t = Math.random();
   return { x: ax + (bx - ax) * t, z: az + (bz - az) * t, heading: Math.atan2(bx - ax, bz - az), road: r, seg: i, dir: Math.random() < 0.5 ? 1 : -1 };
 }
-// ---------- Fahrrad ----------
+// ---------- Fahrrad, Fahrradständer und Voi (fahrradstaender.js) ----------
 // Ein Rad ist ein „Auto“ im Fahrzeugsystem (cars, driveCar, carFx), nur klein, langsam, ohne Motor und Lichter; es kippt um statt zu explodieren.
-// ---------- Rettungswagen (RTW) ----------
-// Fahrradständer aus der Karte: dort stehen Räder (selten ein Motorrad) zum Mitnehmen bereit, solange man in der Nähe ist
-let rackT = 0;
-function updateBikeRacks(dt) { if (POCKET || (rackT -= dt) > 0) return; rackT = 2; voiSpawn(); let n = 0; const px = player.pos.x, pz = player.pos.z; let have = 0; for (const c of cars) if (c.userData.rack && (c.position.x - px) ** 2 + (c.position.z - pz) ** 2 < 200 * 200) have++; if (have >= 8) return;
-  for (const f of WORLD.furniture) { if (f.k !== 'bicycle_parking') continue; if (!f.off) { const [qx, qz] = pushOffRoads(f.x, f.z, 0.7); if (Number.isNaN(qx) || Math.hypot(qx - f.x, qz - f.z) > 12) f.skip = true; else { f.x = qx; f.z = qz; } f.off = true; } if (f.skip) continue; const d2 = (f.x - px) ** 2 + (f.z - pz) ** 2; if (d2 > 160 * 160 || d2 < 25 * 25) continue; if (f._v && cars.includes(f._v)) continue; if (f._t && performance.now() - f._t < 60000) continue; f._t = performance.now(); if (Math.random() < 0.5) continue; /* nur jeder zweite Ständer */ if (++n > 2 || have + n > 8) break;
-    if (solidAt(f.x, f.z) >= 0) { f._t = performance.now(); continue; } const ne = nearestRoadDir(f.x, f.z, 20); const c = Math.random() < 0.15 ? makeMoto() : makeBike(); c.position.set(f.x, surfAt(f.x, f.z, TH(f.x, f.z) + 2), f.z); const h = (ne ? ne.ang : 0) + Math.PI / 2; c.userData.heading = h; c.rotation.y = h; c.userData.mode = 'parked'; c.userData.rack = true;
-    scene.add(c); cars.push(c); shootables.push(c); f._v = c; f._t = performance.now(); } }
-function voiSpawn() { const px = player.pos.x, pz = player.pos.z; let have = 0; for (const c of cars) if (c.userData.voi && c.userData.mode === 'parked' && (c.position.x - px) ** 2 + (c.position.z - pz) ** 2 < 180 * 180) have++; if (have >= 6) return;
-  const rs = roadsNear(px, pz, 1, true); if (!rs.length) return; const p = randomRoadPoint(pick(rs)); const d = Math.hypot(p.x - px, p.z - pz); if (d < 30 || d > 160 || p.road.mw) return; const sd = Math.random() < 0.5 ? 1 : -1; const x = p.x + Math.cos(p.heading) * (p.road.w / 2 + 1.4) * sd, z = p.z - Math.sin(p.heading) * (p.road.w / 2 + 1.4) * sd; if (solidAt(x, z) >= 0 || onOtherRoad(x, z, null, 0.6)) return; /* Roller nicht auf die Nachbarstraße */
-  const c = makeVoi(); c.position.set(x, surfAt(x, z, TH(x, z) + 2), z); c.userData.heading = p.heading; c.rotation.y = p.heading; c.userData.mode = 'parked'; scene.add(c); cars.push(c); shootables.push(c); }
-// Voi-Aufbau und Helme: je eine geteilte Geometrie und geteilte Materialien statt neuer je Fahrzeug (disposeCar gab sie nie frei). Räder bekommen weder Dellen noch Wrackfarbe, also bleibt Geteiltes unverändert
-const VOI_M = new THREE.MeshLambertMaterial({ color: 0xf26d5b }), VOI_DECK_G = new THREE.BoxGeometry(0.17, 0.06, 1.0), VOI_ST_G = new THREE.CylinderGeometry(0.025, 0.025, 1.0, 6);
-const HELMET_G = new THREE.SphereGeometry(0.15, 12, 10), HELMET_M = new Map();
-function makeVoi() { // Voi-E-Scooter (Fotos): lachsfarbenes Trittbrett und Lenkstange auf dem Rad-Fahrwerk
-  const c = makeBike(0xf26d5b); const fm = c.userData.bodyMats[0]; c.traverse(o => { if (o.isMesh && (o.material === fm || (o.geometry.parameters && (o.geometry.parameters.width === 0.12 || o.geometry.parameters.width === 0.3)))) o.visible = false; });
-  const body = c.children[0], vm = VOI_M; const deck = new THREE.Mesh(VOI_DECK_G, vm); deck.position.set(0, 0.16, 0); body.add(deck); const st = new THREE.Mesh(VOI_ST_G, vm); st.position.set(0, 0.62, 0.42); st.rotation.x = -0.15; body.add(st);
-  c.userData.voi = true; c.userData.type = 'voi'; return c; }
-function addHelmet(h, col) { const hc = col ?? pick([0x111111, 0xeeeeee, 0xc0392b, 0x2d6fd8]); let hm = HELMET_M.get(hc); if (!hm) { hm = new THREE.MeshLambertMaterial({ color: hc }); HELMET_M.set(hc, hm); } const m = new THREE.Mesh(HELMET_G, hm); m.scale.set(1, 1.05, 1.1);
-  /* Am Kopfknochen statt fest auf 1,68 m: Fahrer beugt sich auf dem Motorrad vor (poseBikeRider), der Helm blieb hinter dem Kopf (André 12.11.2026).
-     Knochen-Y zeigt nach oben aus dem Hals (aimB), Maßstab des Knochens herausrechnen */
-  const hb = h.userData.bones && h.userData.bones.Head;
-  if (hb) { h.updateMatrixWorld(true); const bs = new THREE.Vector3(), hs = new THREE.Vector3(); hb.getWorldScale(bs); h.getWorldScale(hs); const k = (hs.y || 1) / (bs.y || 1); m.scale.multiplyScalar(k); m.position.set(0, 0.1 * k, 0.01 * k); hb.add(m); }
-  else { m.position.set(0, 1.68, 0.01); h.add(m); }
-  h.userData.helmet = m; return m; }
-// Radler auf einem KI-Rad: eine Figur als Kind des Rads (nicht in peds), beim Klauen steigt sie ab und flieht
-function addRider(c) { const h = makeHuman(Math.random() < 0.5), m = !!c.userData.moto; h.position.set(0, m ? -0.02 : 0.05, m ? -0.22 : -0.24); c.add(h); c.userData.rider = h; poseBikeRider(h, m, Math.random() * 6); return h; }
-function dropRider(c, flee = true) { const u = c.userData; if (!u.rider) return null; const r = u.rider; c.remove(r); u.rider = null; freeSkel(r); /* Figur wird verworfen: Knochen-Textur freigeben, disposeCar erreicht sie nicht mehr */ const d = spawnPedAt(c.position.x + Math.cos(u.heading) * 1.1, c.position.z - Math.sin(u.heading) * 1.1); if (d) { d.userData.state = flee ? 'flee' : 'stunned'; d.userData.fleeT = 8; if (!flee) WPN.stun(d, 'hit', 2.5); } return d; }
-// Umgekipptes Rad/Motorrad (nicht versunken) bleibt nutzbar: E stellt es wieder auf (André 13.11.2026, #101)
-const remountable = u => u.mode === 'wreck' && u.bike && !u.sunk;
-function tipBike(c, src) { const u = c.userData; if (c === player.car) { player.hp -= 15; camShake(0.3); showMsg('GESTÜRZT', 900); exitCar(); } const d = dropRider(c, false); u.hp = 0; u.speed = 0; u.mode = 'wreck'; u.wreckT = 0; c.rotation.z = Math.PI / 2 * 0.92; c.position.y += 0.1; sfx('crash', 0.35, c.position); return d; }
+const RAD = initFahrradstaender({ TH, THREE, WORLD, camShake, cars, exitCar, freeSkel, makeBike, makeHuman, makeMoto, nearestRoadDir, onOtherRoad, pick, poseBikeRider, pushOffRoads, randomRoadPoint, roadsNear, scene, sfx, shootables, showMsg, solidAt, spawnPedAt, surfAt, get POCKET() { return POCKET; }, get player() { return player; }, get WPN() { return WPN; } });
+const { remountable } = RAD;
+function updateBikeRacks(dt) { return RAD.updateBikeRacks(dt); }
+function addHelmet(h, col) { return RAD.addHelmet(h, col); }
+function addRider(c) { return RAD.addRider(c); }
+function dropRider(c, flee) { return RAD.dropRider(c, flee); }
+function tipBike(c, src) { return RAD.tipBike(c, src); }
+// ---------- KI-Verkehr und Passanten einsetzen ----------
 const VK = initVerkehr({ BUSLINES, BUS_DISP, CAR_TPL, CAR_VIS, CITY, TH, THREE, addHelmet, addRider, aheadOf, barrierHit, camera, canvasTex, carFx, carInstBegin, carInstTake, carTerrain, cars, clamp, disposeCar, lerpAngle, makeAmbulance, makeBike, makeCar, makeMoto, moveWithCollision, nearPoint, nodesNear, onOtherRoad, peds, pick, policeAI, poseBikeRider, randomRoadPoint, rnd, roadsDrivable, roadsNear, scene, sfx, shootables, shoveCar, showMsg, sideGuard, signalRed, signalsNear, solidAt, staticParked, unshoot, get player() { return player; }, get bildNr() { return bildNr; }, get worldT() { return worldT; }, get POCKET() { return POCKET; }, get opts() { return opts; } });
 function spawnCar(police, near, minD, maxD, bike) { return VK.spawnCar(police, near, minD, maxD, bike); }
 function roadY(r, x, z) { return VK.roadY(r, x, z); }
@@ -1818,36 +1761,10 @@ function spawnPed(near = null) {
 }
 
 // ---------- Straßenbahn ----------
-function makeTram() {
-  const g = new THREE.Group(); const paint = new THREE.MeshLambertMaterial({ color: 0x3aa8b8 }); /* Foto 12.11.2026: türkis wie die Frankfurter Straßenbahn */ const glass = new THREE.MeshLambertMaterial({ color: 0x182030, emissive: 0x2a3a50 });
-  for (const z of [-7.2, 7.2]) { const b = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.2, 13.8), paint); b.position.set(0, 1.7, z); b.castShadow = true; g.add(b); const w = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.9, 13.0), glass); w.position.set(0, 2.1, z); g.add(w); const roof = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.3, 13.6), new THREE.MeshLambertMaterial({ color: 0xcfd3d8 })); roof.position.set(0, 2.95, z); g.add(roof); }
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.25, 28.2), new THREE.MeshLambertMaterial({ color: 0xe8e8e8 })); stripe.position.set(0, 1.0, 0); g.add(stripe);
-  const hl = new THREE.MeshBasicMaterial({ color: 0xfff6d0 }); for (const x of [-0.7, 0.7]) for (const z of [14.1, -14.1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.06), hl); l.position.set(x, 1.3, z); g.add(l); }
-  { const d = new THREE.MeshBasicMaterial({ map: canvasTex(256, 40, (c, w, h) => { c.fillStyle = '#0a1408'; c.fillRect(0, 0, w, h); c.fillStyle = '#7cff5a'; c.font = 'bold 28px monospace'; c.fillText(pick(['12 Schwanheim', '11 Fechenheim', '14 Bornheim Ernst-May', '18 Preungesheim']).slice(0, 15), 6, 30); }, 1, 1) }); for (const z of [14.12, -14.12]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.3), d); p.position.set(0, 2.55, z); if (z < 0) p.rotation.y = Math.PI; g.add(p); } } // Linienanzeige grün
-  g.userData = { speed: 0, heading: 0, hp: 1000, mode: 'tram', road: null, seg: 0, dir: 1, isCar: false, stopT: 0 }; return g;
-}
-function spawnTrams(n) {
-  const all = CITY.rails.filter(r => r.p.length >= 4 && r.k !== 'platform'), tr = all.filter(r => r.k === 'tram'); // Straßenbahn auf Tramgleise, ersatzweise Stadtbahn, nie auf Eisenbahn oder U-Bahn
-  const lines = (tr.length ? tr : all.filter(r => r.k !== 'rail' && r.k !== 'subway')).sort((a, b) => b.p.length - a.p.length).slice(0, 12); if (!lines.length) return;
-  for (let i = 0; i < n; i++) { const r = lines[i % lines.length]; const t = makeTram(); const seg = Math.floor(Math.random() * (r.p.length - 1)); const [ax, az] = r.p[seg]; t.position.set(ax, roadY(r, ax, az), az); Object.assign(t.userData, { road: r, seg, dir: Math.random() < 0.5 ? 1 : -1, speed: 6 }); scene.add(t); trams.push(t); shootables.push(t); }
-}
-function updateTrams(dt) {
-  for (const t of trams) { const u = t.userData; const d = t.position.distanceTo(player.pos); t.visible = d < 300; if (d > 500) continue;
-    const tfx = Math.sin(u.heading), tfz = Math.cos(u.heading); const ahead = (x, z, w) => { const rx = x - t.position.x, rz = z - t.position.z; const a = rx * tfx + rz * tfz; return a > 13.5 && a < 26 + u.speed * 1.8 && Math.abs(rx * tfz - rz * tfx) < w; };
-    let blocked = !player.car && ahead(player.pos.x, player.pos.z, 2.2); if (!blocked) for (const p of peds) { if (p.userData.state !== 'dead' && ahead(p.position.x, p.position.z, 2)) { blocked = true; break; } } if (!blocked) for (const c of cars) { if (c.userData.mode !== 'wreck' && ahead(c.position.x, c.position.z, 2.3)) { blocked = true; break; } }
-    if (blocked) { u.speed = Math.max(0, u.speed - 6 * dt); u.bellT = (u.bellT || 0) - dt; if (u.bellT <= 0 && d < 90) { u.bellT = rnd(2.5, 4); sfx('bell', clamp(1 - d / 90, 0.1, 0.7), t.position); } }
-    u.stopT -= dt; if (u.stopT > 0 || blocked) { u.speed = Math.max(0, u.speed - 3 * dt); } else u.speed = Math.min(u.speed + 1.5 * dt, 9);
-    if (Math.random() < dt * 0.03) u.stopT = 6; // Haltestelle
-    if (u.speed > 0.05) advanceAlongRoad(u, t.position, u.speed * dt, 0); t.rotation.y = u.heading;
-    const fx = Math.sin(u.heading), fz = Math.cos(u.heading); const hf = roadY(u.road, t.position.x + fx * 8, t.position.z + fz * 8), hb = roadY(u.road, t.position.x - fx * 8, t.position.z - fz * 8); t.position.y = (hf + hb) / 2; t.rotation.x = Math.atan2(hb - hf, 16);
-    // Überfahren
-    u.hitCD = Math.max(0, (u.hitCD || 0) - dt);
-    if (u.speed > 2) { const rel = new THREE.Vector3().subVectors(player.pos, t.position); const along = rel.x * fx + rel.z * fz, side = Math.abs(rel.x * fz - rel.z * fx); if (!player.car && Math.abs(along) < 14.5 && side < 1.6 && (u.hitCD || 0) <= 0) { u.hitCD = 1.2; player.hp -= 40; moveWithCollision(player.pos, -fz * 3 * Math.sign(rel.x * fz - rel.z * fx || 1), fx * 3 * Math.sign(rel.x * fz - rel.z * fx || 1), 0.35); sfx('hit'); }
-      for (const p of peds) { if (p.userData.state === 'dead' || !p.visible) continue; const r2 = _tv.subVectors(p.position, t.position); const a2 = r2.x * fx + r2.z * fz, s2 = Math.abs(r2.x * fz - r2.z * fx); if (Math.abs(a2) < 14.5 && s2 < 1.5) { const sg = Math.sign(r2.x * fz - r2.z * fx) || 1; moveWithCollision(p.position, fz * 1.4 * sg, -fx * 1.4 * sg, 0.3); if (p.userData.state !== 'stunned' && !p.userData.cop) WPN.stun(p, 'hit', 1.5); } }
-      for (const c of cars) { if (c.userData.mode === 'wreck') continue; const r2 = _tv.subVectors(c.position, t.position); const a2 = r2.x * fx + r2.z * fz, s2 = Math.abs(r2.x * fz - r2.z * fx); if (Math.abs(a2) < 15 && s2 < 2.2) { c.userData.hp -= 60 * dt; const sg = Math.sign(r2.x * fz - r2.z * fx || 1); moveWithCollision(c.position, fz * 6 * dt * sg, -fx * 6 * dt * sg, 0.9); if (c.userData.hp <= 0) explode(c); } }
-    }
-  }
-}
+const TRAM = initStrassenbahn({ CITY, THREE, _tv, advanceAlongRoad, canvasTex, cars, clamp, explode, moveWithCollision, peds, pick, rnd, roadY, scene, sfx, shootables, trams, get player() { return player; }, get WPN() { return WPN; } });
+function makeTram() { return TRAM.makeTram(); }
+function spawnTrams(n) { return TRAM.spawnTrams(n); }
+function updateTrams(dt) { return TRAM.updateTrams(dt); }
 
 // ---------- Pickups ----------
 // Pickups als Frankfurter Symbole (12.11.2026): Leben = Bembel, Geld = Münze mit Adler, Munition = Kiste mit Adler.
@@ -1887,9 +1804,12 @@ function spawnPickup(kind, x, z) {
   g.position.set(x, TH(x, z) + 0.5, z); g.userData = { kind, t: Math.random() * 6 }; scene.add(g); pickups.push(g); return g;
 }
 function spawnPickups(n) { let tries = 0; while (pickups.length < n && tries++ < n * 20) { const r = pick(CITY.roads); const p = randomRoadPoint(r); const side = Math.random() < 0.5 ? 1 : -1; const x = p.x + Math.cos(p.heading) * side * (r.w / 2 + 1.5), z = p.z - Math.sin(p.heading) * side * (r.w / 2 + 1.5); if (solidAt(x, z) >= 0) continue; if (Math.hypot(x - player.pos.x, z - player.pos.z) > 300) continue; spawnPickup(pick(['money', 'money', 'health']) /* Waffen und Munition nur noch im Laden (André 13.11.2026) */, x, z); } }
+/** Fahrgast in Bus, Bahn, Taxi oder Schiff: die Figur wird mitgeführt (bus.js setzt player.pos hinter das Fahrzeug) und sammelt nichts ein */
+function mitfahrend() { const W = /** @type {any} */ (window); return !!((W.BUS && W.BUS.faehrt) || (W.TAXI && W.TAXI.faehrt) || (SCHIFFE && SCHIFFE.faehrt)); }
 function updatePickups(dt) {
+  const mit = mitfahrend();
   for (let i = pickups.length - 1; i >= 0; i--) { const p = pickups[i]; p.userData.t += dt; p.rotation.y += dt * 1.5; p.position.y = TH(p.position.x, p.position.z) + 0.6 + Math.sin(p.userData.t * 2) * 0.12; const d = p.position.distanceTo(player.pos);
-    p.visible = d < 150; if (d < 1.6 || (player.car && d < 2.6)) { const k = p.userData.kind; if (k.startsWith('w:')) { const id = k.slice(2); const fresh = WPN.give(id); showMsg((fresh ? 'NEU: ' : '+ ') + WPN.DEF[id].n.toUpperCase(), 1100); if (fresh && !WPN.DEF[WPN.cur].kind.match(/gun/)) WPN.select(id, true); } else if (k === 'money') { const v = 20 + Math.floor(Math.random() * 80); player.money += v; showMsg('+' + v + ' €', 600, 'ok'); } else if (k === 'ammo') { showMsg('MUNITION: ' + WPN.addAmmo(), 700); } else { player.hp = Math.min(100, player.hp + 50); showMsg('+50 LEBEN', 600, 'ok'); } sfx('pickup'); scene.remove(p); pickups.splice(i, 1); }
+    p.visible = d < 150; if (!mit && (d < 1.6 || (player.car && d < 2.6))) { const k = p.userData.kind; if (k.startsWith('w:')) { const id = k.slice(2); const fresh = WPN.give(id); showMsg((fresh ? 'NEU: ' : '+ ') + WPN.DEF[id].n.toUpperCase(), 1100); if (fresh && !WPN.DEF[WPN.cur].kind.match(/gun/)) WPN.select(id, true); } else if (k === 'money') { const v = 20 + Math.floor(Math.random() * 80); player.money += v; showMsg('+' + v + ' €', 600, 'ok'); } else if (k === 'ammo') { showMsg('MUNITION: ' + WPN.addAmmo(), 700); } else { player.hp = Math.min(100, player.hp + 50); showMsg('+50 LEBEN', 600, 'ok'); } sfx('pickup'); scene.remove(p); pickups.splice(i, 1); }
     else if (d > 400) { scene.remove(p); pickups.splice(i, 1); } }
   if (pickups.length < 40 && Math.random() < dt * 0.5) spawnPickups(40);
 }
@@ -2687,7 +2607,7 @@ let breathEl = null, breathHint = false;
 function respawn() { const w = player.wanted; player.dead = false; player.hp = 100; player.breath = 1; player.drowning = false; player.wanted = 0; msgEl.style.display = 'none';
   if (!opts.god && !creative.on) { player.money = Math.floor(player.money * (w > 0 ? 0.85 : 0.9)); if (w > 0) WPN.confiscate(); card('NOTAUFNAHME', w > 0 ? 'Behandlung bezahlt. Die Polizei hat Waffen und Pyro beschlagnahmt.' : 'Behandlung bezahlt.'); } for (const c of cars) if (c.userData.police && c !== player.car) c.userData.mode = 'parked'; }
 
-window.G = { NASS, get SONDE() { return SONDE; }, get VIERTEL() { return VIERTEL; }, STR, BUILD_STAT, LOAD_STAT, VERY_WEAK, CAR_INST_STAT, get CAR_INST() { return CAR_INST; }, IGPU, isIGPU, optsToSave, get PHONE() { return PHONE; }, barrierHit, HELI, get EULEN() { return EULEN; }, get WAHRZ() { return WAHRZ; }, get VOKA() { return VOKA; }, get LAUF() { return LAUF; }, get NEBENJOBS() { return NEBENJOBS; }, get RASEN() { return RASEN; }, get ZIVIL() { return ZIVIL; }, makeMoto, makeAmbulance, updateBikeRacks, onMotorway, PROGRESS, INTERIORS, explode, makeBike, FX, puff, burst, smoke, LOW_GFX, WEAK_GPU, get canvasTexCount() { return _allCanvasTex.length; }, get ANISO() { return ANISO; }, get roadMat() { return roadMatRef; }, DEMN, DEMT, R_DATA, unregisterTile, SHOPS, TILES, WORLD, WIDX, streamUpdate, streamInit, buildTileNow, TS, WPN, DEMO, STORY, FIRE, X, card, hurtPlayer, composerRef: () => composer,  autoQuality, get QUALITY_AUTO() { return QUALITY_AUTO; }, groundH, footTH, thMin, FOOT_SINK, dentCar, deckAt, surfAt, signalPoles, treeSpots, lampSpots, pushOffRoads, onOtherRoad, floorAt, solidAtH, solidAt, roofHeight, camShake,  CHAR, CAR_TPL, playAnim, makeHuman, makeCar, makeGun, applyQuality,  staticParked, chunkStatic,  saveGame, loadGame, world, opts, pickups, weather, trams, scene, cars, peds, player, camera, camYaw, camPitch, keys, CITY, DEM, TH, renderer, sun, hemi, THREE, shoot, toggleCar, update, toggleCreative, creative, creativePlace, creativeSpawnerActive, get barrierCount() { let n = 0; for (const v of barrierGrid.values()) n += v.length; return n; }, spawnOfficer, get MINI() { return MINI; } };
+window.G = { NASS, spawnPickup, mitfahrend, get SONDE() { return SONDE; }, get VIERTEL() { return VIERTEL; }, STR, BUILD_STAT, LOAD_STAT, VERY_WEAK, CAR_INST_STAT, get CAR_INST() { return CAR_INST; }, IGPU, isIGPU, optsToSave, get PHONE() { return PHONE; }, barrierHit, HELI, get EULEN() { return EULEN; }, get WAHRZ() { return WAHRZ; }, get VOKA() { return VOKA; }, get LAUF() { return LAUF; }, get NEBENJOBS() { return NEBENJOBS; }, get RASEN() { return RASEN; }, get ZIVIL() { return ZIVIL; }, makeMoto, makeAmbulance, updateBikeRacks, onMotorway, PROGRESS, INTERIORS, explode, makeBike, FX, puff, burst, smoke, LOW_GFX, WEAK_GPU, get canvasTexCount() { return _allCanvasTex.length; }, get ANISO() { return ANISO; }, get roadMat() { return roadMatRef; }, DEMN, DEMT, R_DATA, unregisterTile, SHOPS, TILES, WORLD, WIDX, streamUpdate, streamInit, buildTileNow, TS, WPN, DEMO, STORY, FIRE, X, card, hurtPlayer, composerRef: () => composer,  autoQuality, get QUALITY_AUTO() { return QUALITY_AUTO; }, groundH, footTH, thMin, FOOT_SINK, dentCar, deckAt, surfAt, signalPoles, treeSpots, lampSpots, pushOffRoads, onOtherRoad, floorAt, solidAtH, solidAt, roofHeight, camShake,  CHAR, CAR_TPL, playAnim, makeHuman, makeCar, makeGun, applyQuality,  staticParked, chunkStatic,  saveGame, loadGame, world, opts, pickups, weather, trams, scene, cars, peds, player, camera, camYaw, camPitch, keys, CITY, DEM, TH, renderer, sun, hemi, THREE, shoot, toggleCar, update, toggleCreative, creative, creativePlace, creativeSpawnerActive, get barrierCount() { let n = 0; for (const v of barrierGrid.values()) n += v.length; return n; }, spawnOfficer, get MINI() { return MINI; } };
 try { initDebugOverlay(window.G); } catch (e) { console.warn('Debug-Overlay aus', e); } // F3 und G.PERF (#162), muss vor setAnimationLoop stehen
 let fpsN = 0, fpsT = 0;
 // Weltmatrizen nur für Sichtbares (14.11.2026, gemessen auf Intel UHD): three.js rechnete je Bild alle rund 8 800 Objekte der Szene neu,
