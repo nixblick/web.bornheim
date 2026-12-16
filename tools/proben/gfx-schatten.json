@@ -114,7 +114,21 @@
  },
  {
   "n": "ab_zurueck",
-  "js": "(() => { const G = window.G; const c = G.scene.children.filter(o => o.isDirectionalLight)[0].shadow.camera; const e = window.__E0 || 70; c.left = -e; c.right = e; c.top = e; c.bottom = -e; c.updateProjectionMatrix(); G.SCHATTEN.setStufe(G.opts.quality, false); return G.SCHATTEN.an; })()",
+  "js": "(() => { const G = window.G; const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; if (window.__M0) { sun.shadow.mapSize.set(window.__M0, window.__M0); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } window.__M0 = 0; } c.near = 1; c.far = 500; const e = window.__E0 || 70; c.left = -e; c.right = e; c.top = e; c.bottom = -e; c.updateProjectionMatrix(); G.SCHATTEN.setStufe(G.opts.quality, false); return G.SCHATTEN.an; })()",
+  "shot": false,
+  "wait": 500
+ },
+ {
+  "n": "ab_17_ref",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 17; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', true); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; const e0 = c.right; window.__M0 = sun.shadow.mapSize.x; sun.shadow.mapSize.set(4096, 4096); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } c.left = -320; c.right = 320; c.top = 320; c.bottom = -320; c.near = -1500; c.far = 1500; c.updateProjectionMatrix(); await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'ref', fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; window.__E0 = e0; return JSON.stringify(z); })()",
+  "wait": 3000,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_zurueck1",
+  "js": "(() => { const G = window.G; const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; if (window.__M0) { sun.shadow.mapSize.set(window.__M0, window.__M0); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } window.__M0 = 0; } c.near = 1; c.far = 500; const e = window.__E0 || 70; c.left = -e; c.right = e; c.top = e; c.bottom = -e; c.updateProjectionMatrix(); G.SCHATTEN.setStufe(G.opts.quality, false); return G.SCHATTEN.an; })()",
   "shot": false,
   "wait": 500
  },
@@ -144,7 +158,21 @@
  },
  {
   "n": "ab_zurueck2",
-  "js": "(() => { const G = window.G; const c = G.scene.children.filter(o => o.isDirectionalLight)[0].shadow.camera; const e = window.__E0 || 70; c.left = -e; c.right = e; c.top = e; c.bottom = -e; c.updateProjectionMatrix(); G.SCHATTEN.setStufe(G.opts.quality, false); return G.SCHATTEN.an; })()",
+  "js": "(() => { const G = window.G; const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; if (window.__M0) { sun.shadow.mapSize.set(window.__M0, window.__M0); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } window.__M0 = 0; } c.near = 1; c.far = 500; const e = window.__E0 || 70; c.left = -e; c.right = e; c.top = e; c.bottom = -e; c.updateProjectionMatrix(); G.SCHATTEN.setStufe(G.opts.quality, false); return G.SCHATTEN.an; })()",
+  "shot": false,
+  "wait": 500
+ },
+ {
+  "n": "ab_13_ref",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 13; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', true); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; const e0 = c.right; window.__M0 = sun.shadow.mapSize.x; sun.shadow.mapSize.set(4096, 4096); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } c.left = -320; c.right = 320; c.top = 320; c.bottom = -320; c.near = -1500; c.far = 1500; c.updateProjectionMatrix(); await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'ref', fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; window.__E0 = e0; return JSON.stringify(z); })()",
+  "wait": 3000,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_zurueck3",
+  "js": "(() => { const G = window.G; const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; if (window.__M0) { sun.shadow.mapSize.set(window.__M0, window.__M0); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } window.__M0 = 0; } c.near = 1; c.far = 500; const e = window.__E0 || 70; c.left = -e; c.right = e; c.top = e; c.bottom = -e; c.updateProjectionMatrix(); G.SCHATTEN.setStufe(G.opts.quality, false); return G.SCHATTEN.an; })()",
   "shot": false,
   "wait": 500
  }
