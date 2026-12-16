@@ -1,0 +1,79 @@
+[
+ {
+  "n": "start",
+  "x": -185,
+  "z": 424,
+  "tx": -196,
+  "tz": 427,
+  "pitch": 0.02,
+  "hour": 10,
+  "wait": 3000,
+  "js": "(async () => { const G = window.G, P = G.PERF; document.body.style.visibility = 'hidden'; for (const e of document.querySelectorAll('body *')) if (e.style.visibility === 'visible') e.style.visibility = ''; G.renderer.domElement.style.visibility = 'visible'; G.opts.timeSpeed = 0; G.opts.potato = false; G.world.hour = 10; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; if (P) await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); if (G.VIERTEL) await warteBis(() => G.VIERTEL.fertig, 45000); const s = P ? await P.measure({ frames: 6, maxMs: 12000, groups: false }) : {}; const V = G.VIERTEL; return JSON.stringify({ q: G.opts.quality, viertel: V ? V.teile.length : null, lage: V && V.teile.length < 4 ? V.lage : undefined, nass: +(G.weather.wet || 0).toFixed(2), calls: s.calls, dreiecke: s.triangles }); })()"
+ },
+ {
+  "n": "r_alle",
+  "x": -185,
+  "z": 424,
+  "tx": -196,
+  "tz": 427,
+  "pitch": 0.06,
+  "hour": 14,
+  "wait": 2000,
+  "js": "(async () => { const G = window.G; document.body.style.visibility = 'hidden'; for (const e of document.querySelectorAll('body *')) if (e.style.visibility === 'visible') e.style.visibility = ''; G.renderer.domElement.style.visibility = 'visible'; G.opts.timeSpeed = 0; G.world.hour = 14; G.weather.kind = 'rain'; G.opts.weather = 'rain'; G.weather.rain = 1; G.weather.wet = 1; await new Promise(r => setTimeout(r, 14000)); const gr = G.scene.children.filter(o => /^viertel_/.test(o.name)).map(o => o.name + ':' + o.visible); const C = G.composerRef && G.composerRef(); return JSON.stringify({ nass: G.weather.wet, gr, passes: C ? C.passes.map(p => p.constructor.name + ':' + p.enabled) : null }); })()"
+ },
+ {
+  "n": "r_ohne_platz",
+  "x": -185,
+  "z": 424,
+  "tx": -196,
+  "tz": 427,
+  "pitch": 0.06,
+  "hour": 14,
+  "wait": 2000,
+  "js": "(async () => { const G = window.G; document.body.style.visibility = 'hidden'; for (const e of document.querySelectorAll('body *')) if (e.style.visibility === 'visible') e.style.visibility = ''; G.renderer.domElement.style.visibility = 'visible'; G.opts.timeSpeed = 0; G.world.hour = 14; for (const o of G.scene.children) if (o.name === 'viertel_platz') o.visible = false; await new Promise(r => setTimeout(r, 3000)); const gr = G.scene.children.filter(o => /^viertel_/.test(o.name)).map(o => o.name + ':' + o.visible); const C = G.composerRef && G.composerRef(); return JSON.stringify({ nass: G.weather.wet, gr, passes: C ? C.passes.map(p => p.constructor.name + ':' + p.enabled) : null }); })()"
+ },
+ {
+  "n": "r_ohne_viertel",
+  "x": -185,
+  "z": 424,
+  "tx": -196,
+  "tz": 427,
+  "pitch": 0.06,
+  "hour": 14,
+  "wait": 2000,
+  "js": "(async () => { const G = window.G; document.body.style.visibility = 'hidden'; for (const e of document.querySelectorAll('body *')) if (e.style.visibility === 'visible') e.style.visibility = ''; G.renderer.domElement.style.visibility = 'visible'; G.opts.timeSpeed = 0; G.world.hour = 14; for (const o of G.scene.children) if (/^viertel_/.test(o.name)) o.visible = false; await new Promise(r => setTimeout(r, 3000)); const gr = G.scene.children.filter(o => /^viertel_/.test(o.name)).map(o => o.name + ':' + o.visible); const C = G.composerRef && G.composerRef(); return JSON.stringify({ nass: G.weather.wet, gr, passes: C ? C.passes.map(p => p.constructor.name + ':' + p.enabled) : null }); })()"
+ },
+ {
+  "n": "r_ohne_bloom",
+  "x": -185,
+  "z": 424,
+  "tx": -196,
+  "tz": 427,
+  "pitch": 0.06,
+  "hour": 14,
+  "wait": 2000,
+  "js": "(async () => { const G = window.G; document.body.style.visibility = 'hidden'; for (const e of document.querySelectorAll('body *')) if (e.style.visibility === 'visible') e.style.visibility = ''; G.renderer.domElement.style.visibility = 'visible'; G.opts.timeSpeed = 0; G.world.hour = 14; for (const o of G.scene.children) if (/^viertel_/.test(o.name)) o.visible = true; const C = G.composerRef(); if (C) for (const p of C.passes) if (/Bloom/.test(p.constructor.name)) p.enabled = false; await new Promise(r => setTimeout(r, 3000)); const gr = G.scene.children.filter(o => /^viertel_/.test(o.name)).map(o => o.name + ':' + o.visible); const C = G.composerRef && G.composerRef(); return JSON.stringify({ nass: G.weather.wet, gr, passes: C ? C.passes.map(p => p.constructor.name + ':' + p.enabled) : null }); })()"
+ },
+ {
+  "n": "r_nur_platz",
+  "x": -185,
+  "z": 424,
+  "tx": -196,
+  "tz": 427,
+  "pitch": 0.06,
+  "hour": 14,
+  "wait": 2000,
+  "js": "(async () => { const G = window.G; document.body.style.visibility = 'hidden'; for (const e of document.querySelectorAll('body *')) if (e.style.visibility === 'visible') e.style.visibility = ''; G.renderer.domElement.style.visibility = 'visible'; G.opts.timeSpeed = 0; G.world.hour = 14;  const C = G.composerRef(); if (C) for (const p of C.passes) p.enabled = true; for (const o of G.scene.children) if (/^viertel_/.test(o.name)) o.visible = o.name === 'viertel_platz'; await new Promise(r => setTimeout(r, 3000)); const gr = G.scene.children.filter(o => /^viertel_/.test(o.name)).map(o => o.name + ':' + o.visible); const C = G.composerRef && G.composerRef(); return JSON.stringify({ nass: G.weather.wet, gr, passes: C ? C.passes.map(p => p.constructor.name + ':' + p.enabled) : null }); })()"
+ },
+ {
+  "n": "r_trocken",
+  "x": -185,
+  "z": 424,
+  "tx": -196,
+  "tz": 427,
+  "pitch": 0.06,
+  "hour": 14,
+  "wait": 2000,
+  "js": "(async () => { const G = window.G; document.body.style.visibility = 'hidden'; for (const e of document.querySelectorAll('body *')) if (e.style.visibility === 'visible') e.style.visibility = ''; G.renderer.domElement.style.visibility = 'visible'; G.opts.timeSpeed = 0; G.world.hour = 14; for (const o of G.scene.children) if (/^viertel_/.test(o.name)) o.visible = true; G.weather.kind = 'clear'; G.opts.weather = 'clear'; G.weather.rain = 0; G.weather.wet = 0; await new Promise(r => setTimeout(r, 8000)); const gr = G.scene.children.filter(o => /^viertel_/.test(o.name)).map(o => o.name + ':' + o.visible); const C = G.composerRef && G.composerRef(); return JSON.stringify({ nass: G.weather.wet, gr, passes: C ? C.passes.map(p => p.constructor.name + ':' + p.enabled) : null }); })()"
+ }
+]
