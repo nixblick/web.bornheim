@@ -54,21 +54,25 @@ export function sammler(THREE) {
   return { add, fertig };
 }
 
+/** Werkzeugkasten für die Bauteile: Fronten, Kartendaten, Sammler, Setzen an einer Front, Sperren (Lösefunktionen landen in frei). */
+export function kontext(X, mitte, fronten, frei) {
+  const { THREE, opts } = X;
+  const K = { THREE, X, mitte, ultra: opts.quality === 'ultra', fronten, karte: kartendaten(X, mitte), zufall, sammler: () => sammler(THREE),
+    /** Quader an einer Hausfront: Breite w (entlang), Höhe h, Tiefe d; Mitte bei s Metern ab a, y absolut, Abstand o vor der Wand. */
+    quader(f, w, h, d, s, y, o) { return K.setze(new THREE.BoxGeometry(w, h, d), f, s, y, o); },
+    /** Geometrie aus dem Frontrahmen (x nach rechts, y hoch, z nach außen) in die Welt setzen. */
+    setze(g, f, s, y, o) { const m = new THREE.Matrix4().set(f.ux, 0, f.nx, f.ax + f.ux * s + f.nx * o, 0, 1, 0, y, f.uz, 0, f.nz, f.az + f.uz * s + f.nz * o, 0, 0, 0, 1); g.applyMatrix4(m); return g; },
+    /** Hindernisse für Figuren und Autos: Strecken [ax, az, bx, bz, höhe] */
+    sperre(segs) { if (X.sperre) frei.push(X.sperre(segs)); } };
+  return K;
+}
+
 /** @param {import('./types').Ctx} X @param {[string, (K: any) => any][]} TEILE */
 export function starteViertel(X, TEILE) {
   const { THREE, scene, player, opts, world, weather } = X;
   let K = null, teile = [], naechster = 0, stufe = '', warte = 0, frei = [];
   const bereit = () => { let n = 0; for (const b of kartendaten(X).buildings) if (b && b.p && b.base !== undefined && Math.hypot(b.p[0][0] - MITTE.x, b.p[0][1] - MITTE.z) < 60) n++; return n > 15; };
-  function start() {
-    stufe = opts.quality; naechster = 0; teile = [];
-    K = { THREE, X, mitte: MITTE, ultra: stufe === 'ultra', fronten: hausfronten(X), karte: kartendaten(X), zufall, sammler: () => sammler(THREE),
-      /** Quader an einer Hausfront: Breite w (entlang), Höhe h, Tiefe d; Mitte bei s Metern ab a, y absolut, Abstand o vor der Wand. */
-      quader(f, w, h, d, s, y, o) { return K.setze(new THREE.BoxGeometry(w, h, d), f, s, y, o); },
-      /** Geometrie aus dem Frontrahmen (x nach rechts, y hoch, z nach außen) in die Welt setzen. */
-      setze(g, f, s, y, o) { const m = new THREE.Matrix4().set(f.ux, 0, f.nx, f.ax + f.ux * s + f.nx * o, 0, 1, 0, y, f.uz, 0, f.nz, f.az + f.uz * s + f.nz * o, 0, 0, 0, 1); g.applyMatrix4(m); return g; },
-      /** Hindernisse für Figuren und Autos: Strecken [ax, az, bx, bz, höhe] */
-      sperre(segs) { if (X.sperre) frei.push(X.sperre(segs)); } };
-  }
+  function start() { stufe = opts.quality; naechster = 0; teile = []; K = kontext(X, MITTE, hausfronten(X), frei); }
   function drop() { for (const t of teile) { scene.remove(t.group); disposeHierarchy(t.group); } for (const f of frei) f(); frei = []; teile = []; K = null; naechster = 0; }
   function update(dt) {
     const d = Math.hypot(player.pos.x - MITTE.x, player.pos.z - MITTE.z), an = (opts.quality === 'hoch' || opts.quality === 'ultra') && !opts.potato && opts.viertel !== false;

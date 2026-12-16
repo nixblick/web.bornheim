@@ -1,0 +1,1 @@
+- Berger Straße bis zum Merianplatz (#315): Fassaden und Läden aus dem Vorzeigeviertel jetzt auch entlang der ganzen Berger Straße, in Paketen zu 60 m um die Figur (höchstens zwei zugleich, je Bild ein Bauschritt), ab Grafikstufe Hoch. Probe `berger` misst Bauzeit, Bildzeit, Draw-Calls und Speicher vorher und nachher.
