@@ -1,0 +1,1 @@
+- Kamera-Rest nach kamera.js (Teil von #273): Mausdrehung und Wackeln; reines Verschieben, Verhalten unverändert.

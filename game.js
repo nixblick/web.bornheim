@@ -2078,7 +2078,6 @@ addEventListener('beforeunload', e => { if (started && !player.dead && keys.Cont
 let locked = false;
 document.addEventListener('pointerlockerror', () => {});
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === renderer.domElement; if (locked && menuOpen) { document.exitPointerLock(); locked = false; return; } /* #98: Sperre bei offenem Menü (alter Timer, Fremdaufruf) sofort lösen, sonst geht der Kartenklick als Schuss ins Spiel */ if (!locked && started && !menuOpen && !window.__noAutoMenu && !document.hidden && !mapOpen) setTimeout(() => { if (!locked && !menuOpen) openMenu(); }, 50); });
-addEventListener('mousemove', e => { if (!locked) return; camYaw.lastMove = performance.now(); camYaw.v -= e.movementX * 0.0022 * opts.sens; camPitch.v = clamp(camPitch.v + e.movementY * 0.0018 * opts.sens * (opts.invy ? -1 : 1), player.car ? -0.5 : -1.25, 1.1); /* zu Fuß steil nach oben zielen (Hubschrauber, Dächer; André 12.11.2026) */ });
 addEventListener('mouseup', e => { if (!WPN) return; /* Klick während des Ladens */ if (e.button === 2) player.aimHold = false; if (e.button === 0) { WPN.press(false); DEMO.carTrigger(false); } });
 addEventListener('mousedown', e => { if (!WPN) return; if (!locked) { if (started && !menuOpen && !window.__noAutoMenu) lockMouse(); return; } if (e.button === 2 && !creativeSpawnerActive()) player.aimHold = true; if (e.button !== 0) return; if (creativeSpawnerActive()) creativePlace(); else if (player.car && player.car.userData.cannon) DEMO.carTrigger(true); else WPN.press(true); });
 addEventListener('contextmenu', e => e.preventDefault());
@@ -2135,7 +2134,7 @@ function smoke(pos, color) { return PFX.smoke(pos, color); }
 function burst(pos, color, n, spread) { return PFX.burst(pos, color, n, spread); }
 const shadowSnap = { x: 1e9, z: 1e9, n: 0 };
 function vibrate(ms) { if (opts.vibrate !== false && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} }
-let shakeT = 0; function camShake(t) { shakeT = Math.max(shakeT, t); if (t >= 0.3) vibrate(Math.min(80, Math.round(t * 95))); }
+function camShake(t) { return CAM.camShake(t); }
 const POL = initPolizei({ THREE, sfx, scene, world, rnd, pick, clamp, distSegSq, CITY, TH, solidAt, floorAt, moveWithCollision, _aiTo, makeHuman, makeGun, animateWalk, peds, shootables, randomRoadPoint, advanceAlongRoad, player, opts, creative, showMsg, _shotFrom, _shotTo, tracer, explode, burst, camShake, carTerrain, carFx, driveCar, roadsNear, despawnPed, get DEMO() { return DEMO; }, get HELI() { return HELI; }, get POCKET() { return POCKET; }, get WPN() { return WPN; } });
 function policeHeli(dt) { return POL.policeHeli(dt); }
 function raiseWanted(n, cap) { return POL.raiseWanted(n, cap); }
@@ -2593,7 +2592,7 @@ $('go').onclick = () => { audioInit(); world.hour = 8; applyTime(); /* jedes neu
 };
 
 // ---------- Schleife ----------
-const CAM = initKamera({ THREE, camera, player, opts, camYaw, camPitch, creative, cars, TH, solidAtH, surfAt, inPocket, get pocket() { return POCKET; } });
+const CAM = initKamera({ rnd, clamp, vibrate, get locked() { return locked; }, THREE, camera, player, opts, camYaw, camPitch, creative, cars, TH, solidAtH, surfAt, inPocket, get pocket() { return POCKET; } });
 function update(dt) {
   ANIM_DT = dt;
   dynRes(); if (!started || menuOpen) return; bildNr++; streamUpdate(dt); if (!hereReady()) { showBuild(true); waitMsg = true; return; } else if (waitMsg) { waitMsg = false; showBuild(false); } updateWeather(dt); if (mapOpen && Math.floor(worldT * 2) !== Math.floor((worldT - dt) * 2)) drawBigMap(); worldT += dt; zeitVor(dt * world.speed); applyTime();
@@ -2648,7 +2647,7 @@ function update(dt) {
   }
   // Kamera
   CAM.update(dt);
-  if (shakeT > 0 && opts.shake !== false) { shakeT = Math.max(0, shakeT - dt); const a = shakeT * 0.35; camera.position.x += rnd(-a, a); camera.position.y += rnd(-a, a); camera.position.z += rnd(-a, a); }
+  CAM.wackeln(dt);
   { const sx = Math.round(player.pos.x / 8) * 8, sz = Math.round(player.pos.z / 8) * 8, sy = player.pos.y; const moved = sx !== shadowSnap.x || sz !== shadowSnap.z; shadowSnap.x = sx; shadowSnap.z = sz; shadowSnap.n++;
     sun.position.set(sx + world.sunDir.x, world.sunDir.y + sy, sz + world.sunDir.z); sun.target.position.set(sx, sy, sz);
     renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = moved || shadowSnap.n % (WEAK_GPU ? 4 : 2) === 0; } updateSky(dt); updateParkedLOD(); updateTileVis();
