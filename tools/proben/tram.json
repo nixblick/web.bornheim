@@ -1,0 +1,18 @@
+[
+ {
+  "n": "tram_1_haltestelle",
+  "x": -342,
+  "z": 209,
+  "hour": 13,
+  "wait": 8000,
+  "shot": false,
+  "js": "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); const G = window.G, B = window.BUS; for (let i = 0; i < 20 && !B.linien.some(L => L.art === 'tram'); i++) await w(500); if (G.player.car) G.toggleCar(); G.player.wanted = 0; G.player.pos.set(-342, G.TH(-342, 209), 209); if (G.player.mesh) G.player.mesh.position.copy(G.player.pos); await w(500); const h = B.hier(); const t = (G.X.fHooks || []).map(f => f()).find(r => r && /Haltestelle/.test(r.label)); window.__t1 = { tram: B.linien.filter(L => L.art === 'tram').length, name: h ? h.name : null, arten: h ? [...new Set(h.linien.map(q => q.L.art))].join() : '', refs: h ? h.linien.map(q => q.L.ref).join() : '', haken: t ? t.label : null }; return JSON.stringify(window.__t1); })()",
+  "expect": "(r => !!r && r.tram >= 10 && r.name === 'Burgstraße' && r.arten === 'tram' && /12/.test(r.refs) && /Straßenbahn-Haltestelle Burgstraße: Fahrkarte kaufen/.test(r.haken || ''))(window.__t1)"
+ },
+ {
+  "n": "tram_2_fahrt",
+  "wait": 1500,
+  "js": "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); const G = window.G, B = window.BUS; G.player.money = 100; const t = (G.X.fHooks || []).map(f => f()).find(r => r && /Haltestelle/.test(r.label)); if (t) t.act(); await w(300); const m = document.getElementById('busmenu'); const titel = m.querySelector('h3').textContent; const lin = [...m.querySelectorAll('button[data-linie]')]; (lin.find(q => q.dataset.linie === '12') || lin[0]).click(); await w(300); const zi = [...m.querySelectorAll('button[data-ziel]')]; const text = zi[1] ? zi[1].textContent : ''; const x0 = G.player.pos.x, z0 = G.player.pos.z; if (zi[1]) zi[1].click(); for (let i = 0; i < 80 && (B.faehrt || i < 2); i++) await w(500); await w(600); window.__t2 = { titel, ziele: zi.length, text, geld: G.player.money, weg: Math.round(Math.hypot(G.player.pos.x - x0, G.player.pos.z - z0)), zu: !B.offen, fest: G.solidAt(G.player.pos.x, G.player.pos.z), faehrt: B.faehrt }; return JSON.stringify(window.__t2); })()",
+  "expect": "(r => !!r && /🚋/.test(r.titel) && r.ziele >= 3 && /km · \\d,\\d0 €/.test(r.text) && (Math.abs(r.geld - 97.6) < 0.01 || Math.abs(r.geld - 96.2) < 0.01) && r.weg > 150 && r.zu && r.fest < 0 && !r.faehrt)(window.__t2)"
+ }
+]

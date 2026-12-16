@@ -1,6 +1,8 @@
 // Bus fahren (André 15.11.2026: „bei Bushaltestellen kann ich nicht Ticket kaufen oder Bus fahren, das fehlt total“).
 // F an einer Bushaltestelle öffnet den Fahrkartenautomaten: Linie wählen (echte Linien und Haltestellen aus
 // data/busroutes.json, OpenStreetMap), dann das Ziel in Fahrtrichtung. Kurzstrecke bis 2 km 2,40 €, sonst Einzelfahrt 3,80 €.
+// Straßenbahn (#279): dieselben Automaten, Preise und Kontrollen an Straßenbahn-Haltestellen, Linien und Halte aus
+// data/tramroutes.json (tools/build_tramroutes.py, OpenStreetMap). Halten Bus und Bahn am selben Ort, zeigt ein Automat beide.
 // Wer ohne Fahrkarte einsteigt, fährt umsonst oder zahlt bei der Kontrolle 60 €. Die Fahrt selbst wird wie beim Taxi nicht
 // simuliert: Abblende, Stadt am Ziel laden, Spieler an die Zielhaltestelle stellen, Uhr um die Fahrzeit vorstellen.
 
@@ -13,10 +15,14 @@ export function initBus(X) {
   const raster = new Map(); // Zelle → [[Linie, Haltindex], …]
   let faehrt = false, el = null, opts = [], wasLocked = false, hierT = 0, hierC = null;
 
-  fetch('data/busroutes.json').then(r => r.ok ? r.json() : []).then(d => {
-    LINIEN = (d || []).filter(L => L && L.ref && Array.isArray(L.s) && L.s.length > 1);
-    for (const L of LINIEN) L.s.forEach((q, i) => { const k = Math.floor(q[0] / ZELLE) + '_' + Math.floor(q[1] / ZELLE); let a = raster.get(k); if (!a) raster.set(k, a = []); a.push([L, i]); });
+  /** Verkehrsmittel: Bus und Straßenbahn teilen Automat, Preise und Kontrolle */
+  const ART = { bus: { icon: '🚌', halt: 'Bushaltestelle', fz: 'BUS' }, tram: { icon: '🚋', halt: 'Straßenbahn-Haltestelle', fz: 'DIE BAHN' } };
+  const art = L => ART[L.art] || ART.bus;
+  const laden = (url, a) => fetch(url).then(r => r.ok ? r.json() : []).then(d => {
+    const neu = (d || []).filter(L => L && L.ref && Array.isArray(L.s) && L.s.length > 1); for (const L of neu) L.art = a; LINIEN = LINIEN.concat(neu);
+    for (const L of neu) L.s.forEach((q, i) => { const k = Math.floor(q[0] / ZELLE) + '_' + Math.floor(q[1] / ZELLE); let a = raster.get(k); if (!a) raster.set(k, a = []); a.push([L, i]); });
   }).catch(() => { /* ohne Liniendaten gibt es keinen Automaten */ });
+  laden('data/busroutes.json', 'bus'); laden('data/tramroutes.json', 'tram');
 
   const eur = v => v.toFixed(2).replace('.', ',') + ' €';
   const msg = (t, ms) => { try { A.showMsg(t, ms || 1800); } catch (e) { /* ohne HUD */ } };
@@ -37,8 +43,9 @@ export function initBus(X) {
     const now = performance.now(); if (now - hierT < 300) return hierC; hierT = now; hierC = null;
     if (!LINIEN.length || player.car || player.dead || faehrt) return null;
     const x = player.pos.x, z = player.pos.z; let h = halte(x, z, 18);
-    if (!h.length) { const st = (A.WORLD && A.WORLD.stops) || []; for (const s of st) { if (!s || s.k !== 'bus' || Math.abs(s.x - x) > 6 || Math.abs(s.z - z) > 6) continue; h = halte(s.x, s.z, 40); if (h.length) break; } }
-    if (h.length) hierC = { name: name(h[0][0], h[0][1]), linien: h.map(([L, i]) => ({ L, i })) };
+    if (!h.length) { const st = (A.WORLD && A.WORLD.stops) || []; for (const s of st) { if (!s || (s.k !== 'bus' && s.k !== 'tram') || Math.abs(s.x - x) > 6 || Math.abs(s.z - z) > 6) continue; h = halte(s.x, s.z, 40); if (h.length) break; } }
+    if (h.length) { const bus = h.some(([L]) => L.art !== 'tram'), tram = h.some(([L]) => L.art === 'tram');
+      hierC = { name: name(h[0][0], h[0][1]), halt: bus ? ART.bus.halt : ART.tram.halt, icon: bus ? ART.bus.icon : ART.tram.icon, linien: h.map(([L, i]) => ({ L, i })) }; }
     return hierC;
   }
 
@@ -60,9 +67,9 @@ export function initBus(X) {
   }
   function automat() {
     const h = hier(); if (!h) return false;
-    if ((player.wanted || 0) > 0) { msg('MIT FAHNDUNG STEIGST DU IN KEINEN BUS', 2000); return false; }
-    zeigen('🚌 ' + h.name, `Fahrkartenautomat · Kurzstrecke ${eur(KURZ)} (bis 2 km) · Einzelfahrt ${eur(EINZEL)} · du hast ${eur(player.money || 0)}`,
-      h.linien.map(({ L, i }) => ({ label: `Linie ${L.ref} · Richtung ${L.n || name(L, L.s.length - 1)}`, d: { linie: L.ref }, fn: () => ziele(L, i, false) })));
+    if ((player.wanted || 0) > 0) { msg(`MIT FAHNDUNG STEIGST DU IN ${h.halt === ART.tram.halt ? 'KEINE BAHN' : 'KEINEN BUS'}`, 2000); return false; }
+    zeigen(h.icon + ' ' + h.name, `Fahrkartenautomat · Kurzstrecke ${eur(KURZ)} (bis 2 km) · Einzelfahrt ${eur(EINZEL)} · du hast ${eur(player.money || 0)}`,
+      h.linien.map(({ L, i }) => ({ label: `${h.linien.some(q => q.L.art !== L.art) ? art(L).icon + ' ' : ''}Linie ${L.ref} · Richtung ${L.n || name(L, L.s.length - 1)}`, d: { linie: L.ref }, fn: () => ziele(L, i, false) })));
     return true;
   }
   function ziele(L, i, ohne) {
@@ -70,7 +77,7 @@ export function initBus(X) {
       liste.push({ label: `${name(L, j)} · ${km.toFixed(1).replace('.', ',')} km · ${ohne ? 'ohne Fahrkarte' : eur(p)}`, d: { ziel: String(j) }, fn: () => { fahren(L, i, j, ohne); } }); }
     liste.push(ohne ? { label: 'Doch eine Fahrkarte kaufen', blass: true, d: { a: 'mit' }, fn: () => ziele(L, i, false) }
       : { label: `Ohne Fahrkarte einsteigen (Kontrolle kostet ${eur(STRAFE)})`, blass: true, d: { a: 'ohne' }, fn: () => ziele(L, i, true) });
-    zeigen(`🚌 Linie ${L.ref} · Richtung ${L.n || name(L, L.s.length - 1)}`, ohne ? `Ab ${name(L, i)} · ohne Fahrkarte. Wer sich die Fahrkarte nicht leisten kann, zahlt am Ende am meisten.` : `Ab ${name(L, i)} · wohin?`, liste);
+    zeigen(`${art(L).icon} Linie ${L.ref} · Richtung ${L.n || name(L, L.s.length - 1)}`, ohne ? `Ab ${name(L, i)} · ohne Fahrkarte. Wer sich die Fahrkarte nicht leisten kann, zahlt am Ende am meisten.` : `Ab ${name(L, i)} · wohin?`, liste);
   }
   addEventListener('keydown', e => { if (!offen()) return; const n = /^Digit([1-9])$/.exec(e.code);
     if (e.code === 'Escape' || (e.code === 'KeyF' && !e.repeat)) zu(); else if (n && opts[+n[1] - 1] && !e.repeat) opts[+n[1] - 1].fn(); else return;
@@ -90,14 +97,14 @@ export function initBus(X) {
   /** Fahrt von Halt i nach Halt j der Linie L. ohne = ohne Fahrkarte; kontrolle (nur Proben): true/false erzwingt das Ergebnis der Kontrolle. */
   async function fahren(L, i, j, ohne, kontrolle) {
     if (faehrt || !L || !(j > i) || !L.s[j]) return false;
-    if ((player.wanted || 0) > 0) { msg('MIT FAHNDUNG STEIGST DU IN KEINEN BUS', 2000); zu(); return false; }
+    if ((player.wanted || 0) > 0) { msg(`MIT FAHNDUNG STEIGST DU IN ${L.art === 'tram' ? 'KEINE BAHN' : 'KEINEN BUS'}`, 2000); zu(); return false; }
     if (player.car || player.dead) { zu(); return false; }
     const p = ohne ? 0 : preis(L, i, j);
     if ((player.money || 0) < p) { msg('ZU WENIG GELD FÜR DIE FAHRKARTE (' + eur(p) + ')', 2000); return false; }
     faehrt = true; zu();
     const ov = document.createElement('div'); ov.id = 'busfahrt';
     ov.style.cssText = 'position:fixed;inset:0;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;z-index:72;font:700 24px system-ui,sans-serif;opacity:0;transition:opacity .4s;text-align:center;padding:0 16px';
-    ov.textContent = `🚌 Linie ${L.ref} · nächster Halt: ${name(L, j)}`; document.body.appendChild(ov);
+    ov.textContent = `${art(L).icon} Linie ${L.ref} · nächster Halt: ${name(L, j)}`; document.body.appendChild(ov);
     try {
       player.money -= p;
       requestAnimationFrame(() => { ov.style.opacity = '1'; });
@@ -109,7 +116,7 @@ export function initBus(X) {
       try { if (A.zeitVor) A.zeitVor(m / 1000 * MIN_JE_KM / 60); } catch (e) { /* Uhr bleibt */ }
       let zeile = ohne ? 'ohne Fahrkarte, keine Kontrolle' : '−' + eur(p);
       if (ohne && (kontrolle === undefined ? Math.random() < KONTROLLE : kontrolle)) { const s = Math.min(STRAFE, Math.max(0, player.money || 0)); player.money -= s; zeile = `Kontrolle: erhöhtes Beförderungsentgelt −${eur(s)}`; }
-      try { A.card(`🚌 ${name(L, j)}`, `Linie ${L.ref} · ${zeile}`, 4); } catch (e) { msg('BUS · ANGEKOMMEN'); }
+      try { A.card(`${art(L).icon} ${name(L, j)}`, `Linie ${L.ref} · ${zeile}`, 4); } catch (e) { msg(art(L).fz + ' · ANGEKOMMEN'); }
     } finally {
       for (const k in A.keys) A.keys[k] = false;
       ov.style.opacity = '0'; setTimeout(() => ov.remove(), 450); faehrt = false; hierT = 0;
@@ -118,7 +125,7 @@ export function initBus(X) {
   }
 
   A.fHooks = A.fHooks || [];
-  A.fHooks.push(() => { if (offen()) return null; const h = hier(); return h ? { label: `F · Bushaltestelle ${h.name}: Fahrkarte kaufen`, act: () => { automat(); } } : null; });
+  A.fHooks.push(() => { if (offen()) return null; const h = hier(); return h ? { label: `F · ${h.halt} ${h.name}: Fahrkarte kaufen`, act: () => { automat(); } } : null; });
   const api = { hier: () => { hierT = 0; return hier(); }, halte, automat, ziele, fahren, preis, strecke, zu, get linien() { return LINIEN; }, get offen() { return offen(); }, get faehrt() { return faehrt; }, KURZ, EINZEL, STRAFE };
   /** @type {any} */ (window).BUS = api;
   return api;
