@@ -2,6 +2,7 @@
 // Daten nur aus https://frischlufteulen.de/api/spiel/strecken.json (einmal je Sitzung), nichts ausgedacht: ohne freigegebene Strecke keine Plakate und keine Mission.
 // Format je Strecke: { name, laenge_km, linie: [[lon, lat], …], link, marathon? }. Keine Nutzerdaten, keine fremden Marken.
 import { initWegweiser } from './wegweiser.js';
+import { strassenweg } from './strassennetz.js';
 import { disposeHierarchy } from './dispose.js';
 /** @param {import('./types').Ctx} X */
 export function initEulen(X) {
@@ -70,13 +71,21 @@ export function initEulen(X) {
    *  Punkte von der Fahrbahn weggeschoben und landeten dabei in Innenhöfen. */
   function aufStrasse(q) {
     if (q.str) return q; const RD = X.WORLD && X.WORLD.roads; if (!RD) return q; let geladen = false;
-    for (const [minW, maxD] of [[6, 70], [4, 40]]) { let bd = maxD * maxD, bx = 0, bz = 0, hit = false;
-      for (const r of RD) { if (!r || !r.p || r.ry || r.mw || !(r.w >= minW)) continue; const p0 = r.p[0]; if (Math.abs(p0[0] - q[0]) > 450 || Math.abs(p0[1] - q[1]) > 450) continue; geladen = true;
+    for (const [minW, maxD, nur] of [[6, 70, 1], [4, 40, 1], [4, 40, 0]]) { let bd = maxD * maxD, bx = 0, bz = 0, hit = false; /* erst benannte Straßen (#278), nur wenn keine in Reichweite ist, jede befahrbare */
+      for (const r of RD) { if (!r || !r.p || (nur && (!r.n || r.ped)) || r.ry || r.mw || !(r.w >= minW)) continue; const p0 = r.p[0]; if (Math.abs(p0[0] - q[0]) > 450 || Math.abs(p0[1] - q[1]) > 450) continue; geladen = true;
         for (let i = 0; i < r.p.length - 1; i++) { const ax = r.p[i][0], az = r.p[i][1], dx = r.p[i + 1][0] - ax, dz = r.p[i + 1][1] - az, l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((q[0] - ax) * dx + (q[1] - az) * dz) / l2)), cx = ax + dx * t, cz = az + dz * t, d = (cx - q[0]) ** 2 + (cz - q[1]) ** 2; if (d < bd) { bd = d; bx = cx; bz = cz; hit = true; } } }
       if (hit) { q[0] = bx; q[1] = bz; q.str = true; return q; } }
     if (geladen) q.str = true; // Straßen sind da, aber keine in Reichweite (Parkweg): Punkt bleibt, wo der Track ihn hat
     return q;
   }
+  /** Linie und Pfeil über die Straßen (#278, wie die Laufrunde): je Abschnitt W[k-1] → W[k] der kürzeste Weg über benannte
+   *  Straßen (strassennetz.js), sobald beide Punkte auf der Straße liegen. Noch nicht berechnete Abschnitte bleiben gerade. */
+  function pfadAbschnitt(u) { const RD = X.WORLD && X.WORLD.roads; if (!RD) return;
+    for (let k = Math.max(1, u.i); k < Math.min(u.W.length, u.i + 3); k++) { if (u.seg[k] !== undefined || !u.W[k].str || !(u.W[k - 1].str || k === 1)) continue;
+      u.seg[k] = strassenweg(RD, u.W[k - 1], u.W[k]) || false; u.segV++; return; } } // höchstens ein Abschnitt je Bild
+  function pfadBau(u) { if (u.pv === u.segV) return; u.pv = u.segV; const pf = [u.W[0]], pI = [0];
+    for (let k = 1; k < u.W.length; k++) { const sg = u.seg[k]; if (sg) for (let n = 1; n < sg.length; n++) pf.push(sg[n]); else pf.push(u.W[k]); pf[pf.length - 1] = u.W[k]; pI.push(pf.length - 1); }
+    u.pfad = pf; u.pfadI = pI; }
   function wps(r) { if (r.W) return r.W; const out = r.W = [r.pts[0]]; let acc = 0; for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i]; acc += Math.hypot(b[0] - a[0], b[1] - a[1]); if (acc > (big(r) ? WP_GROSS : 300) || i === r.pts.length - 1) { out.push(b.slice()); acc = 0; } } return out; }
   // ---------- Wettbewerbe (#127, André 13.11.2026): Marathon und Megamarsch zu Fuß (gehen oder rennen) und als zweiter Wettbewerb nur mit dem Rad ----------
   // Etappen à ~10,5 km mit Speichern an der Etappengrenze (Verpflegung); je Etappe eine Zeit, Gesamtzeit = Summe. Fortsetzen startet an der Grenze.
@@ -108,8 +117,8 @@ export function initEulen(X) {
     i = Math.max(1, Math.min(W.length - 1, i)); const stage = B.filter(b => b < i).length;
     if (go && mode === 'lauf' && !player.car) { const [x, z] = aufStrasse(W[i - 1]); player.pos.set(x, TH(x, z), z); }
     if (mode === 'rad' && !(player.car && player.car.userData.bike && !player.car.userData.moto)) { const [x, z] = W[go ? i - 1 : 0]; if (!giveBike(x, z)) { showMsg('KEIN RAD VERFÜGBAR', 1500); return false; } }
-    run = { r, W, B, mode, i, stage, times: go ? sv.times.slice() : [], st0: performance.now(), grace: performance.now() + 3000, last: player.pos.clone(), test: !!opt.test };
-    WEG.route({ pts: W, get i() { return run ? run.i : 1; }, off: 1, big: big(r), label: (mode === 'rad' ? '🚲 ' : '🦉 ') + kind(r) }); if (r.marathon) buildFinish(r.ziel);
+    run = { r, W, B, mode, i, stage, times: go ? sv.times.slice() : [], st0: performance.now(), grace: performance.now() + 3000, last: player.pos.clone(), test: !!opt.test, seg: [], segV: 0, pv: -1, pfad: null, pfadI: null };
+    WEG.route({ pts: W, get i() { return run ? run.i : 1; }, get pfad() { if (!run) return null; pfadBau(run); return run.pfad; }, get pfadI() { if (!run) return null; pfadBau(run); return run.pfadI; }, off: 1, big: big(r), label: (mode === 'rad' ? '🚲 ' : '🦉 ') + kind(r) }); if (r.marathon) buildFinish(r.ziel);
     const et = B.length ? ` · Etappe ${stage + 1}/${B.length + 1}` : '';
     card((mode === 'rad' ? 'RAD-WETTBEWERB · ' : 'EULEN-') + kind(r).toUpperCase(), `${r.name} · ${r.info}${et} · ` + (mode === 'rad' ? 'nur mit dem Fahrrad, Absteigen macht ungültig' : 'zu Fuß, gehen oder rennen, ohne Auto, Rad oder Bahn') + (B.length ? ' · an jeder Etappengrenze wird gespeichert' : ''), 5); sfx('bell', 0.5); return true; }
   function stop(msg) { run = null; WEG.route(null); const o = document.getElementById('obj'); if (o) o.textContent = ''; if (X.objDirty) X.objDirty(); /* Story schreibt ihr Kapitelziel neu */ if (msg) showMsg(msg, 2600); }
@@ -118,7 +127,7 @@ export function initEulen(X) {
     if (u.mode === 'lauf' && player.car) { stop('DISQUALIFIZIERT: NUR ZU FUSS'); return; }
     if (u.mode === 'rad' && performance.now() > u.grace && !(player.car && player.car.userData.bike && !player.car.userData.moto)) { stop('UNGÜLTIG: RAD-WETTBEWERB NUR AUF DEM FAHRRAD'); return; }
     const here = player.car ? player.car.position : player.pos; if (!u.test && here.distanceTo(u.last) > 60) { stop('DISQUALIFIZIERT: KEINE ABKÜRZUNG PER BAHN ODER SPRUNG'); return; } u.last.copy(here);
-    for (let k = u.i; k < Math.min(u.W.length, u.i + 3); k++) if (Math.hypot(u.W[k][0] - here.x, u.W[k][1] - here.z) < 420) aufStrasse(u.W[k]); const [x, z] = u.W[u.i]; WEG.update(dt); const d = Math.hypot(here.x - x, here.z - z); const ms = performance.now() - u.st0;
+    for (let k = u.i; k < Math.min(u.W.length, u.i + 3); k++) if (Math.hypot(u.W[k][0] - here.x, u.W[k][1] - here.z) < 420) aufStrasse(u.W[k]); pfadAbschnitt(u); const [x, z] = u.W[u.i]; WEG.update(dt); const d = Math.hypot(here.x - x, here.z - z); const ms = performance.now() - u.st0;
     const o = objEl || (objEl = document.getElementById('obj')); if (o) { const s = `${u.mode === 'rad' ? '🚲' : '🦉'} ${u.r.name}${u.B.length ? ` · Etappe ${u.stage + 1}/${u.B.length + 1}` : ''}: Wegpunkt ${u.i}/${u.W.length - 1} · ${Math.round(d)} m · ${fmt(ms)}`; if (o.textContent !== s) o.textContent = s; } // nur schreiben, wenn sich der Text ändert
     // Wegpunkt nicht erreichbar (Hof, hinter Gleisen)? Wer schon am nächsten ist, hat ihn passiert: sonst hing der Lauf dort für immer
     const nx = u.W[u.i + 1], vorbei = !!nx && !u.B.includes(u.i) && Math.hypot(here.x - nx[0], here.z - nx[1]) < 25;
