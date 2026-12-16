@@ -1,0 +1,54 @@
+[
+ {
+  "n": "schiffe_1_linie",
+  "x": -1961, "z": 2275, "hour": 13,
+  "bis": "!!window.SCHIFFE && window.SCHIFFE.lang > 0 && window.SCHIFFE.schiffe.length === 3",
+  "max": 30000,
+  "wait": 500,
+  "shot": false,
+  "js": "(() => { const S = window.SCHIFFE; window.__s1 = { lang: Math.round(S.lang), n: S.schiffe.length, laengen: S.schiffe.map(s => s.L) }; return JSON.stringify(window.__s1); })()",
+  "expect": "(r => !!r && r.lang > 6000 && r.n === 3)(window.__s1)"
+ },
+ {
+  "n": "schiffe_2_strecke",
+  "shot": false,
+  "wait": 0,
+  "js": "(() => { const G = window.G, S = window.SCHIFFE; const j = window.__sj = { fertig: false, stopps: 0, proben: 0, ufer: 0, pfeiler: 0, hoehe: 0, ohneWasser: 0, minKlar: 1e9, bruecken: 0, fehler: [] }; (async () => { try { for (let s = 0; s <= S.lang + 1; s += 400) { const q = S.punkt(s); const x = q.x + q.nx * (q.li + 25), z = q.z + q.nz * (q.li + 25); G.player.wanted = 0; G.player.pos.set(x, G.TH(x, z), z); await G.X.streamInit(x, z); await new Promise(r => setTimeout(r, 300)); const r = S.pruefen(s - 210, s + 210); j.stopps++; for (const k of ['proben', 'ufer', 'pfeiler', 'hoehe', 'ohneWasser']) j[k] += r[k]; j.minKlar = Math.min(j.minKlar, r.minKlar); j.bruecken = Math.max(j.bruecken, S.bruecken.length); for (const f of r.fehler) if (j.fehler.length < 10) j.fehler.push(f); } } catch (e) { j.fehler.push('EXC ' + e); } j.fertig = true; })(); return 'gestartet'; })()"
+ },
+ {
+  "n": "schiffe_3_strecke_ergebnis",
+  "bis": "!!window.__sj && window.__sj.fertig",
+  "max": 600000,
+  "wait": 0,
+  "shot": false,
+  "js": "(() => { const j = window.__sj; j.minKlar = Math.round(j.minKlar * 10) / 10; return JSON.stringify(j); })()",
+  "expect": "(r => !!r && r.fertig && r.stopps >= 15 && r.proben > 3000 && r.ufer === 0 && r.pfeiler === 0 && r.hoehe === 0 && r.bruecken >= 8 && !r.fehler.length)(window.__sj)"
+ },
+ {
+  "n": "schiffe_4_tag",
+  "x": -1905, "z": 2270, "hour": 13, "tx": -1850, "tz": 2345,
+  "wait": 0,
+  "shot": false,
+  "js": "(async () => { const S = window.SCHIFFE, sa = S.aufLinie(-1850, 2345).s; const [f, a, r] = S.schiffe; f.dir = 1; f.pause = 0; f.s = sa; a.dir = 1; a.pause = 0; a.s = sa + 75; r.dir = 1; r.pause = 0; r.s = sa - 70; for (const s of S.schiffe) s.y = null; await warteBilder(4); window.__s4 = { sicht: S.schiffe.map(s => s.g.visible), kiel: S.schiffe.every(s => s.kiel.visible) }; return JSON.stringify(window.__s4); })()",
+  "expect": "(r => !!r && r.sicht.filter(Boolean).length >= 2 && r.kiel)(window.__s4)"
+ },
+ {
+  "n": "schiffe_4b_tag_bild",
+  "wait": 2500
+ },
+ {
+  "n": "schiffe_5_nacht",
+  "x": -1905, "z": 2270, "hour": 22, "tx": -1850, "tz": 2345,
+  "wait": 3000,
+  "js": "(async () => { const S = window.SCHIFFE, sa = S.aufLinie(-1850, 2345).s; const [f, a] = S.schiffe; f.dir = 1; f.pause = 0; f.s = sa - 30; a.dir = 1; a.pause = 0; a.s = sa + 60; await warteBilder(3); window.__s5 = { licht: f.licht.every(l => l.visible), sicht: f.g.visible }; return JSON.stringify(window.__s5); })()",
+  "expect": "(r => !!r && r.licht && r.sicht)(window.__s5)"
+ },
+ {
+  "n": "schiffe_6_rundfahrt",
+  "x": -1961, "z": 2280, "hour": 13,
+  "wait": 500,
+  "shot": false,
+  "js": "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); const G = window.G, S = window.SCHIFFE, P = G.player; if (P.car) G.toggleCar(); P.wanted = 0; P.pos.set(S.ANLEGER[0] + 2, G.TH(S.ANLEGER[0] + 2, S.ANLEGER[1]), S.ANLEGER[1]); P.money = 100; await w(400); const t = (G.X.fHooks || []).map(f => f()).find(r => r && /Rundfahrt/.test(r.label)); if (t) t.act(); await w(300); const menu = !!document.getElementById('schiffmenu'); const h0 = G.world.hour; const ok = await S.rundfahrt(); await w(600); window.__s6 = { haken: t ? t.label : null, menu, ok, geld: P.money, dh: (G.world.hour - h0 + 24) % 24, weg: Math.round(Math.hypot(P.pos.x - S.ANLEGER[0], P.pos.z - S.ANLEGER[1])), zu: !S.offen && !S.faehrt }; return JSON.stringify(window.__s6); })()",
+  "expect": "(r => !!r && /Rundfahrt/.test(r.haken || '') && r.menu && r.ok && r.geld === 86 && r.dh > 0.7 && r.weg < 6 && r.zu)(window.__s6)"
+ }
+]
