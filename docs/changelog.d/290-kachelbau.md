@@ -1,1 +1,2 @@
 - Probe `sparmodus` misst jetzt, während Kacheln wirklich gebaut werden (Sprung um eine Kachel vor der Messung), statt kachelbau p95 = 0 (#290).
+- Kachelbau in kleineren Stücken: Boden, Wegbänder (city:c12–c21) und Schilder-Atlas geben öfter ab, Schriftgrößen der Schilder werden einmal für alle Kacheln gemessen (#290).
