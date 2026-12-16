@@ -1,0 +1,1 @@
+- Ein- und Aussteigen als eigenes Modul einsteigen.js (Teil von #273): reines Verschieben, Verhalten unverändert.
