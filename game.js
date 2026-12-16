@@ -53,6 +53,7 @@ import { initPartikel } from './partikel.js';
 import { initFahren } from './fahren.js';
 import { initBoden } from './boden.js';
 import { initTreppen, gelaender, pfeiler } from './treppen.js';
+import { initSchaeden } from './schaeden.js';
 const GradeShader = { uniforms: { tDiffuse: { value: null }, vig: { value: 0.32 }, wet: { value: 0 }, night: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
   fragmentShader: 'uniform sampler2D tDiffuse; uniform float vig, wet, night; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv); vec3 col=c.rgb; float l=dot(col,vec3(0.299,0.587,0.114)); col=mix(vec3(l),col,1.12-wet*0.25); col=(col-0.5)*1.06+0.5; col*=mix(vec3(1.0),vec3(0.92,0.97,1.06),wet*0.7+night*0.5); col=mix(col,col*vec3(1.04,1.0,0.94),0.6*(1.0-night)); vec2 d=vUv-0.5; col*=1.0-vig*dot(d,d)*2.2; gl_FragColor=vec4(clamp(col,0.0,1.0),c.a); }' };
 let aoPass = null, gradePass = null;
@@ -2206,25 +2207,10 @@ const pedSidewalk = (u, h) => { const W = u.road.w / 2 + 1.5, kMin = Math.min(1,
 function spawnPedAt(x, z) { if (solidAt(x, z) >= 0) return null; const u0 = {}; if (!rehome(u0, { x, z })) return null; const h = makeHuman(Math.random() < 0.5); h.position.set(x, TH(x, z), z); Object.assign(h.userData, u0, { speed: 1.4, hp: 100, state: 'walk', t: 0 }); scene.add(h); peds.push(h); shootables.push(h); return h; }
 
 
-// Blechschaden: Karosserie an der Aufprallstelle eindrücken (Geometrie wird beim ersten Schaden je Auto kopiert)
-// Fahrzeug-Ressourcen freigeben: nur eigene (geklonte) Geometrien/Materialien, Vorlagen bleiben
-function disposeCar(c) { freeSkel(c); c.traverse(o => { if (!o.isMesh) return; if (o.geometry && o.geometry.userData.own) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) if (m && m.userData.own) m.dispose(); }); }
-function dentCar(c, wp, dir, strength) {
-  if (c.userData.bike) return; // Räder bekommen keine Dellen (dünne Rohre, das Verbiegen erzeugte NaN-Geometrie)
-  const u = c.userData; const wheelSet = new Set(); for (const w of u.wheels || []) w.traverse(o => wheelSet.add(o));
-  c.updateMatrixWorld(true); let n = 0;
-  c.traverse(m => { if (!m.isMesh || wheelSet.has(m) || m.isInstancedMesh || !m.visible) return;
-    if (!m.userData.ownGeo) { m.geometry = m.geometry.clone(); m.geometry.userData.own = true; m.userData.ownGeo = true; }
-    const inv = new THREE.Matrix4().copy(m.matrixWorld).invert(); const lp = wp.clone().applyMatrix4(inv); const ld = dir.clone().transformDirection(inv).normalize();
-    const sc = new THREE.Vector3().setFromMatrixScale(m.matrixWorld).x || 1; const R = 0.9 / sc, S = strength / sc;
-    const pos = m.geometry.attributes.position; const v = new THREE.Vector3();
-    for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); const d = v.distanceTo(lp); if (d > R) continue; const f = (1 - d / R) ** 2 * S; v.addScaledVector(ld, f); v.y -= f * 0.15 * Math.random(); pos.setXYZ(i, v.x, v.y, v.z); n++; }
-    pos.needsUpdate = true; m.geometry.computeVertexNormals(); m.geometry.computeBoundingSphere(); });
-  u.dents = (u.dents || 0) + 1; return n; }
-// Angestoßenes stehendes Auto oder Wrack rutscht mit Reibung aus (nicht durch Wände), dreht sich etwas
-function shoveCar(c, dt) { const u = c.userData, v = u.shove, sp = v.length(); if (sp < 0.05 || (u.mode !== 'parked' && u.mode !== 'wreck')) { u.shove = null; u.shoveSpin = 0; return; }
-  const D = u.dims || { l: 4.4, w: 1.9 }; if (moveWithCollision(c.position, v.x * dt, v.y * dt, Math.min(1.05, D.w / 2 + 0.1)) === 2) v.multiplyScalar(0.2);
-  v.multiplyScalar(Math.max(0, sp - 9 * dt) / sp); u.heading += (u.shoveSpin || 0) * dt; u.shoveSpin = (u.shoveSpin || 0) * Math.pow(0.05, dt); c.rotation.y = u.heading; carTerrain(c); }
+const SCHADEN = initSchaeden({ THREE, carTerrain, freeSkel, moveWithCollision });
+function disposeCar(c) { return SCHADEN.disposeCar(c); }
+function dentCar(c, wp, dir, strength) { return SCHADEN.dentCar(c, wp, dir, strength); }
+function shoveCar(c, dt) { return SCHADEN.shoveCar(c, dt); }
 const FAHR = initFahren({ THREE, weather, sfx, scene, camera, world, lampSpots, rnd, clamp, TH, solidAt, waterAt, moveWithCollision, shLambert, shBasic, onMotorway, signalPoles, staticParked, deckAt, surfAt, cars, peds, dropRider, player, opts, showMsg, damage, explode, smoke, burst, camShake, raiseWanted, exitCar, dentCar, get LAMP_G() { return LAMP_G; }, get LAMP_HEAD_G() { return LAMP_HEAD_G; }, get SIG_BOX_G() { return SIG_BOX_G; }, get SIG_POLE_G() { return SIG_POLE_G; }, get WPN() { return WPN; }, get X() { return X; } });
 function carTerrain(c) { return FAHR.carTerrain(c); }
 function carFx(c, dt, braking) { return FAHR.carFx(c, dt, braking); }
