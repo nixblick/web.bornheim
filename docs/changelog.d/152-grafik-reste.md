@@ -1,0 +1,1 @@
+- Licht aus dem Himmel (#152): Probe gfx-lichtsonde misst Bildzeit, Draw-Calls, Umgebung und Halbkugellicht je Stufe.
