@@ -1,0 +1,1 @@
+- Hinsetzen (#316): an jeder Bank (auch am Mainufer) und an der neuen Café-Terrasse am Uhrtürmchen mit F hinsetzen; ruhige Kamera, Leben steigt langsam, im Café Kaffee 2,80 € oder Äppler 3,20 €, Leertaste lässt die Zeit schneller laufen, aufstehen mit Bewegung, Stick oder F. Probe `sitzen` (mit Touch).
