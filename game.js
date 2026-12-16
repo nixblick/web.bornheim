@@ -1800,12 +1800,11 @@ function dropRider(c, flee = true) { const u = c.userData; if (!u.rider) return 
 // Umgekipptes Rad/Motorrad (nicht versunken) bleibt nutzbar: E stellt es wieder auf (André 13.11.2026, #101)
 const remountable = u => u.mode === 'wreck' && u.bike && !u.sunk;
 function tipBike(c, src) { const u = c.userData; if (c === player.car) { player.hp -= 15; camShake(0.3); showMsg('GESTÜRZT', 900); exitCar(); } const d = dropRider(c, false); u.hp = 0; u.speed = 0; u.mode = 'wreck'; u.wreckT = 0; c.rotation.z = Math.PI / 2 * 0.92; c.position.y += 0.1; sfx('crash', 0.35, c.position); return d; }
-const VK = initVerkehr({ BUSLINES, BUS_DISP, CAR_TPL, CITY, TH, THREE, addHelmet, addRider, canvasTex, cars, clamp, makeAmbulance, makeBike, makeCar, makeMoto, nearPoint, nodesNear, onOtherRoad, pick, randomRoadPoint, rnd, roadsDrivable, roadsNear, scene, shootables, signalsNear, solidAt, staticParked, get player() { return player; } });
-const { laneK } = VK;
+const VK = initVerkehr({ BUSLINES, BUS_DISP, CAR_TPL, CAR_VIS, CITY, TH, THREE, addHelmet, addRider, aheadOf, barrierHit, camera, canvasTex, carFx, carInstBegin, carInstTake, carTerrain, cars, clamp, disposeCar, lerpAngle, makeAmbulance, makeBike, makeCar, makeMoto, moveWithCollision, nearPoint, nodesNear, onOtherRoad, peds, pick, policeAI, poseBikeRider, randomRoadPoint, rnd, roadsDrivable, roadsNear, scene, sfx, shootables, shoveCar, showMsg, sideGuard, signalRed, signalsNear, solidAt, staticParked, unshoot, get player() { return player; }, get bildNr() { return bildNr; }, get worldT() { return worldT; }, get POCKET() { return POCKET; }, get opts() { return opts; } });
 function spawnCar(police, near, minD, maxD, bike) { return VK.spawnCar(police, near, minD, maxD, bike); }
 function roadY(r, x, z) { return VK.roadY(r, x, z); }
-function snapToLane(u, pos, offset) { return VK.snapToLane(u, pos, offset); }
 function advanceAlongRoad(u, pos, dist, offset) { return VK.advanceAlongRoad(u, pos, dist, offset); }
+function updateKiVerkehr(dt) { return VK.updateKiVerkehr(dt); }
 function spawnPed(near = null) {
   const pool = roadsNear(player.pos.x, player.pos.z, 1, false); if (!pool.length) return null; let r, p, side, x, z, ok = false;
   // im Spiel (near) 40 bis 200 m vom Spieler, sonst tauchen Passanten direkt vor der Kamera auf; bis zu 4 Versuche, vor dem Figurenbau
@@ -2593,49 +2592,7 @@ function update(dt) {
   { const sx = Math.round(player.pos.x / 8) * 8, sz = Math.round(player.pos.z / 8) * 8, sy = player.pos.y; const moved = sx !== shadowSnap.x || sz !== shadowSnap.z; shadowSnap.x = sx; shadowSnap.z = sz; shadowSnap.n++;
     sun.position.set(sx + world.sunDir.x, world.sunDir.y + sy, sz + world.sunDir.z); sun.target.position.set(sx, sy, sz);
     renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = moved || shadowSnap.n % (WEAK_GPU ? 4 : 2) === 0; } updateSky(dt); updateParkedLOD(); updateTileVis();
-  // KI-Autos
-  carInstBegin();
-  for (const c of cars) {
-    const u = c.userData;
-    const dc = c.position.distanceTo(player.pos); u.inst = carInstTake(c, dc); c.visible = dc < CAR_VIS && !u.inst; /* u.inst: unsichtbar, aber da (Treffer, Lichtstreifen) */
-    if (u.shove && c !== player.car) shoveCar(c, dt);
-    if (u.mode === 'ai') { const d = dc; if (d > 350) continue;
-      // Hindernis voraus? (Spieler, Passanten, andere Autos innerhalb 9 m im Fahrkegel)
-      const fx = Math.sin(u.heading), fz = Math.cos(u.heading); let block = false;
-      const pc = player.car; const yieldS = !!(pc && pc.userData.siren && c !== pc && d < 50 && ((c.position.x - pc.position.x) * Math.sin(pc.userData.heading) + (c.position.z - pc.position.z) * Math.cos(pc.userData.heading)) > 0); // Einsatzfahrzeug hinter mir: rechts ran
-      const aReach = 9 + u.speed * 0.4; // u.speed ändert sich erst nach den Hindernisprüfungen
-      if (!player.car && aheadOf(c, fx, fz, aReach, player.pos.x, player.pos.z, 1.6)) block = true;
-      if (!block && u.speed > 0.2 && barrierHit(c.position.x + fx * 4, c.position.z + fz * 4, 0.9)) block = true; // vor Bauzaun halten
-      if (u.type === 'bus') { if ((u.haltT || 0) > 0) { u.haltT -= dt; block = true; } else if ((u.haltT || 0) > -6) u.haltT = (u.haltT || 0) - dt; else if (u.road.s) { for (const q of u.road.s) { const dd = (q[0] - c.position.x) ** 2 + (q[1] - c.position.z) ** 2; if (dd < 64) { u.haltT = 8; block = true; break; } } } else for (const st of CITY.stops) { if (st.k !== 'bus') continue; const dd = (st.x - c.position.x) ** 2 + (st.z - c.position.z) ** 2; if (dd < 64) { u.haltT = 8; block = true; break; } } } // Bus hält an der Haltestelle
-      let blk = null; const passO = u.passT > 0 ? u.passO : null; const hVoll = d < 45 || u.hB === undefined || ((bildNr + (u.hk === undefined ? (u.hk = Math.random() < 0.5 ? 1 : 0) : u.hk)) & 1) === 0; /* weiter weg genügt jedes zweite Bild (bei 9 m/s rund 0,2 m später), das Ergebnis bleibt solange stehen */ if (!block && !hVoll) { block = u.hB; blk = u.hB && u.hO && u.hO.parent ? u.hO : null; } if (!block && hVoll) for (const o of cars) { if (o !== c && o !== passO && (o.visible || o.userData.inst) && Math.abs(o.position.y - c.position.y) < 2.5 && aheadOf(c, fx, fz, aReach, o.position.x, o.position.z, 1.8)) { block = true; blk = o; break; } }
-      if (!block && hVoll) for (const p of peds) { if (p.visible && p.userData.state !== 'dead' && aheadOf(c, fx, fz, aReach, p.position.x, p.position.z, 1.4)) { block = true; break; } }
-      if (hVoll) { u.hB = block; u.hO = blk; }
-      const sf = u.sigX !== undefined && (c.position.x - u.sigX) ** 2 + (c.position.z - u.sigZ) ** 2 < 900; // gerade über eine Kreuzung gefahren: deren Ampeln (25 m um den Knoten) stehen jetzt an der Ausfahrt und gelten dem Gegenverkehr
-      if (!block) for (const sg of signalsNear(c.position.x, c.position.z)) { if (sf && (sg[0] - u.sigX) ** 2 + (sg[1] - u.sigZ) ** 2 < 625) continue; const rx = sg[0] - c.position.x, rz = sg[1] - c.position.z; const along = rx * fx + rz * fz; if (along > 1 && along < 7 + u.speed * 0.6 && Math.abs(rx * fz - rz * fx) < 7 && signalRed(u.heading, worldT)) { block = true; break; } }
-      u.isCar = true; u.speed = block ? Math.max(0, u.speed - 18 * dt) : Math.min(u.speed + (u.bike && !u.moto ? 2.2 : 6) * dt, yieldS ? 2.5 : (u.maxv || 9)); if (yieldS && u.speed > 2.5) u.speed = Math.max(2.5, u.speed - 8 * dt);
-      u.stuckT = block && u.speed < 0.5 ? (u.stuckT || 0) + dt : 0; if (u.stuckT > rnd(2.5, 6) && d < 80) { u.stuckT = -rnd(4, 10); sfx('horn', clamp(1 - d / 80, 0.1, 0.8)); }
-      u.jamT = block ? (u.jamT || 0) + dt : 0; if (u.jamT > 12 && d > 130) { u.jamT = 0; u.respawn = true; } // Dauerstau außer Sicht löst sich auf statt für immer zu stehen
-      // steht ein Fahrzeug dauerhaft in der Spur (Streifenwagen nach der Fahndung, abgestelltes Spielerauto, Wrack): nach 6 s zur Fahrbahnmitte hin vorbeifahren, nie auf die Gegenspur; in schmalen Straßen stattdessen hinter der Kamera umsetzen
-      if (u.passT > 0) { u.passT -= dt; if (u.passT <= 0) u.passO = null; } else if (blk && blk !== player.car && u.jamT > 6) { const bu = blk.userData; if ((bu.mode === 'parked' || bu.mode === 'wreck' || bu.mode === 'player') && Math.abs(bu.speed || 0) < 0.5) { if (u.road.w >= 6) { u.passT = 5; u.passO = blk; } else if (d > 60) { const ce = camera.matrixWorld.elements; if ((c.position.x - camera.position.x) * ce[8] + (c.position.z - camera.position.z) * ce[10] > 0) { u.jamT = 0; u.respawn = true; } } } }
-      if (u.passT > 0 || u.passA) u.passA = clamp((u.passA || 0) + (u.passT > 0 ? dt : -dt) * 1.2, 0, 1); // Versatz weich hin und zurück, kein Seitensprung
-      // Rechtsverkehr: die Normale in advanceAlongRoad dreht sich mit der Fahrtrichtung schon um, ein zusätzliches *u.dir hob das auf und ließ Gegenverkehr auf derselben Spur fahren (Frontalstaus)
-      if (u.speed > 0.05) { const lk = yieldS ? Math.max(0.42, laneK(u)) : u.passA ? laneK(u) - (laneK(u) - 0.05) * u.passA : laneK(u); const k = sideGuard(u, c.position, u.road.w * lk, 0, 1); /* Versatz +W = rechts (Normale (-dz,dx) zeigt bei x Ost/z Süd nach rechts; Rechtsverkehr, #99) ohne u.dir: die Normale dreht schon mit der Fahrtrichtung */ advanceAlongRoad(u, c.position, u.speed * dt, u.road.w * lk * k); }
-      if (u.vh === undefined) u.vh = u.heading; u.vh = lerpAngle(u.vh, u.heading, Math.min(1, dt * Math.max(2.5, u.speed * 0.9))); const hh = u.heading; u.heading = u.vh; c.rotation.y = u.vh; if (c.visible) carFx(c, dt, block); /* unsichtbare und instanzierte Autos: Lichter sieht keiner */ if (d < 80 || !u.ctOk || ((bildNr + (u.hk | 0)) & 1) === 0) { carTerrain(c); u.ctOk = 1; } /* ab 80 m Höhe und Neigung nur jedes zweite Bild, das erste Mal immer */ u.heading = hh;
-      if (u.respawn) { u.respawn = false; let q = null; const pool = roadsNear(player.pos.x, player.pos.z, 1, true); for (let k = 0; k < 6 && pool.length; k++) { const t = randomRoadPoint(pick(pool)); if (Math.hypot(t.x - player.pos.x, t.z - player.pos.z) > 120) { q = t; break; } } if (q) { u.road = q.road; u.seg = q.seg; u.dir = q.road.o || q.dir; u.heading = q.heading + (u.dir < 0 ? Math.PI : 0); c.position.set(q.x, TH(q.x, q.z), q.z); u.speed = 0; snapToLane(u, c.position, u.road.w * laneK(u)); u.vh = u.heading; c.rotation.y = u.heading; } else if (u.road.o) { u.respawn = true; u.speed = 0; /* Einbahnstraße: nie wenden (Geisterfahrer), am Ende warten bis ein Ersatzpunkt frei ist */ } else { u.dir *= -1; } }
-      if (!player.car && d < 4 && u.speed > 1) { const D = u.dims || { l: 4.4, w: 1.9 }; const rx = player.pos.x - c.position.x, rz = player.pos.z - c.position.z; const al = rx * fx + rz * fz, ac = rx * fz - rz * fx; if (al > 0 && al < D.l / 2 + 0.35 && Math.abs(ac) < D.w / 2 + 0.25) { const sg = Math.sign(ac) || 1; moveWithCollision(player.pos, fz * sg * 1.2, -fx * sg * 1.2, 0.35); if (u.speed > 4) { player.hp -= clamp(u.speed * 2.2, 8, 55); player.vy = 3; showMsg('ANGEFAHREN', 700); sfx('hit'); } u.speed = 0; } }
-      if (u.rider && c.visible) { u.rt = (u.rt || 0) + dt * (u.speed > 0.2 ? Math.max(0.5, u.speed * 0.5) : 0); poseBikeRider(u.rider, !!u.moto, u.rt); }
-    }
-    else if (u.mode === 'police') policeAI(c, dt);
-    if ((u.police || u.ambulance || u.cannon || u.type === 'evkdow') && u.bar) { const sOn = u.mode === 'police' || u.mode === 'fireAI' || u.mode === 'medicAI' || !!u.siren; u.bar.material.color.setHex(!sOn ? 0x2a2f3a : Math.floor(performance.now() / 250) % 2 ? 0x3b7bff : (u.ambulance ? 0xffffff : 0xff3b3b)); }
-  }
-  // Wracks nach einer Weile wegräumen
-  for (let i = cars.length - 1; i >= 0; i--) { const c = cars[i]; if (c.userData.mode === 'wreck') { c.userData.wreckT = (c.userData.wreckT || 0) + dt; if (c.userData.wreckT > 45 && c.position.distanceTo(player.pos) > 60) { disposeCar(c); scene.remove(c); cars.splice(i, 1); unshoot(c); } } }
-  // weit entfernte Autos recyceln (nicht im Innenraum: dort ist alles weit weg)
-  if (!POCKET) for (let i = cars.length - 1; i >= 0; i--) { const c = cars[i], cu = c.userData; if (c === player.car) { cu.drv = true; cu.polRest = false; continue; } if (cu.unitCar || cu.cannon || cu.medic || cu.keep) continue; const cd = c.position.distanceTo(player.pos);
-    if (cd > (cu.mode === 'parked' && !cu.drv ? 340 : 450)) { disposeCar(c); scene.remove(c); cars.splice(i, 1); unshoot(c); spawnCar(false, player.pos, 120, 260, !!c.userData.bike); } // nie gefahrene Parker schon ab 340 m: sie halten sonst ihren Platz, während die Straße voraus leer bleibt
-    else if (cu.polRest && cd > 90) { const ce = camera.matrixWorld.elements; if ((c.position.x - camera.position.x) * ce[8] + (c.position.z - camera.position.z) * ce[10] > 0) { disposeCar(c); scene.remove(c); cars.splice(i, 1); unshoot(c); } } } // nach der Fahndung in der Spur stehengebliebener Streifenwagen: hinter der Kamera wegräumen
-  if (!POCKET) { let nb = 0; for (const c of cars) if (c.userData.bike) nb++; const wantB = Math.round(10 * opts.traffic); if (nb < wantB && Math.random() < dt * 0.8) spawnCar(false, player.pos, 50, 200, true);
-    const want = Math.round(60 * opts.traffic) + wantB; if (cars.length < want && Math.random() < dt) spawnCar(false, player.pos, 120, 260); else if (cars.length > want + 5) { const far = cars.filter(c => c !== player.car && !c.userData.police && !c.userData.medic && !c.userData.keep && c.position.distanceTo(player.pos) > 200)[0]; if (far) { disposeCar(far); scene.remove(far); cars.splice(cars.indexOf(far), 1); unshoot(far); } } }
+  updateKiVerkehr(dt); // KI-Autos
   // Passanten
   for (let i = peds.length - 1; i >= 0; i--) {
     const h = peds[i], u = h.userData; const d = h.position.distanceTo(player.pos); h.visible = d < PED_VIS; u.lod = d > 55; if (d > 200) continue; u.t += dt;

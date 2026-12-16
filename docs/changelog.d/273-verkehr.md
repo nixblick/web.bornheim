@@ -1,1 +1,1 @@
-- KI-Verkehr als eigenes Modul verkehr.js (Teil von #273): Fahrzeuge einsetzen, Fahrspur, Fahren entlang der Straßen; reines Verschieben, Verhalten unverändert.
+- KI-Verkehr als eigenes Modul verkehr.js (Teil von #273): Fahrzeuge einsetzen, Fahrspur, Fahren entlang der Straßen und die KI-Fahrzeuge je Bild aus update(); reines Verschieben, Verhalten unverändert.
