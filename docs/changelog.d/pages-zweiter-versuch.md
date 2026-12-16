@@ -1,0 +1,1 @@
+- Veröffentlichung: Findet GitHub das gerade hochgeladene Paket nicht, folgt nach 45 s ein zweiter Versuch. Am 16.12.2026 blieben dadurch drei Stände liegen, bis jemand von Hand neu startete.
