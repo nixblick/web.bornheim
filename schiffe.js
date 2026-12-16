@@ -114,15 +114,18 @@ export function initSchiffe(X) {
     const len = L * 1.6, geo = new THREE.PlaneGeometry(B * 2.4, len); geo.rotateX(-Math.PI / 2);
     const me = new THREE.Mesh(geo, m); me.position.set(0, 0.06, -L / 2 - len / 2 + 3); me.renderOrder = 2; g.add(me); return me;
   }
+  let glimmTex = null;
   function lichter(g, B, L, yS, yT) {
-    const mk = (c, x, y, z) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), MAT['l' + c] || (MAT['l' + c] = Object.assign(new THREE.MeshBasicMaterial({ color: c }), { userData: { shared: true } }))); m.position.set(x, y, z); m.visible = false; g.add(m); return m; };
+    if (!glimmTex) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); glimmTex = new THREE.CanvasTexture(c); glimmTex.userData.shared = true; }
+    const mk = (c, x, y, z) => { const m = new THREE.Sprite(MAT['l' + c] || (MAT['l' + c] = Object.assign(new THREE.SpriteMaterial({ map: glimmTex, color: c, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), { userData: { shared: true } }))); m.scale.set(1.6, 1.6, 1); m.position.set(x, y, z); m.visible = false; g.add(m); return m; };
     return [mk(0xff2a2a, B / 2 - 0.2, yS, L * 0.1), mk(0x2aff5a, -B / 2 + 0.2, yS, L * 0.1), mk(0xfff6dc, 0, yT, L * 0.35)]; // Backbord ist links in Fahrtrichtung = +x (Vorwärts = +z)
   }
   function frachter() {
     const g = new THREE.Group(), L = 80, B = 9.5;
-    rumpf(g, mat('fr_rumpf', 0x2b2f36), B, 3.4, L, -1.4, 10);
+    rumpf(g, mat('fr_rumpf', 0x34404c), B, 3.4, L, -1.4, 10);
+    box(g, mat('fr_streif', 0x9a2a22), B + 0.04, 0.35, L - 16, 0, 0.35, -3);
     box(g, mat('fr_gang', 0x7a1f1f), B - 0.2, 0.35, L - 12, 0, 2.15, -1);
-    box(g, mat('fr_luke', 0x3f5a4a), B - 2.2, 1.0, L - 26, 0, 2.6, 4);
+    for (let i = 0; i < 6; i++) box(g, mat('fr_luke', 0x56705e), B - 2.2, 1.0, 8.6, 0, 2.6, -21 + i * 9.2); // Lukendeckel
     box(g, mat('fr_haus', 0xe8e6df), 6.5, 1.0, 6, 0, 2.5, -L / 2 + 5);
     const steuer = new THREE.Group(); steuer.position.set(0, 3.0, -L / 2 + 6); g.add(steuer);
     box(steuer, mat('fr_haus', 0xe8e6df), 5, 1.8, 3.2, 0, 0.9, 0); box(steuer, mat('fenster', 0x1d2a36), 5.05, 0.7, 3.25, 0, 1.25, 0);
@@ -131,14 +134,14 @@ export function initSchiffe(X) {
   }
   function ausflug() {
     const g = new THREE.Group(), L = 46, B = 8.4;
-    rumpf(g, mat('au_rumpf', 0xf2f2ee), B, 2.6, L, -1.0, 8);
-    box(g, mat('au_band', 0x1f4e8c), B + 0.05, 0.3, L - 6, 0, 0.8, -1);
-    box(g, mat('au_deck', 0xf2f2ee), B - 0.8, 2.2, L - 14, 0, 2.7, -2);
-    box(g, mat('fenster', 0x1d2a36), B - 0.75, 0.9, L - 15, 0, 2.9, -2);
-    box(g, mat('au_dach', 0xd6d3cc), B - 0.6, 0.15, L - 13, 0, 3.85, -2);
-    box(g, mat('au_steuer', 0xf2f2ee), 4, 1.1, 3, 0, 4.45, L / 2 - 12);
-    const lt = lichter(g, B, L, 1.9, 5.3);
-    return { g, L, B, steuer: null, hoch: 5.3, tief: 5.3, licht: lt, kiel: kielwasser(g, B, L), fenster: MAT.fenster };
+    rumpf(g, mat('au_rumpf', 0xf2f2ee), B, 2.2, L, -1.0, 8);
+    box(g, mat('au_band', 0x1f4e8c), B + 0.05, 0.3, L - 6, 0, 0.6, -1);
+    box(g, mat('au_deck', 0xf2f2ee), B - 0.8, 2.0, L - 14, 0, 2.2, -2);
+    box(g, mat('fenster', 0x1d2a36), B - 0.75, 0.9, L - 15, 0, 2.4, -2);
+    box(g, mat('au_dach', 0xd6d3cc), B - 0.6, 0.15, L - 13, 0, 3.28, -2);
+    box(g, mat('fenster', 0x1d2a36), B - 2.6, 0.5, 2.6, 0, 3.6, L / 2 - 11); // flacher Steuerstand: die Mainbrücken lassen nur gut 4,4 m
+    const lt = lichter(g, B, L, 1.5, 3.85);
+    return { g, L, B, steuer: null, hoch: 3.95, tief: 3.95, licht: lt, kiel: kielwasser(g, B, L), fenster: MAT.fenster };
   }
   function ruderboot() {
     const g = new THREE.Group(), L = 10, B = 0.9;
@@ -175,6 +178,7 @@ export function initSchiffe(X) {
     const cam = A.camera ? A.camera.position : player.pos, ist = nacht();
     for (const sch of schiffe) {
       if (sch.pause > 0) { sch.pause -= dt; sch.g.visible = false; continue; }
+      if (sch.o !== sch.ab * sch.dir) knotenNeu(sch); // Richtung von außen geändert (Proben)
       sch.s += sch.v * sch.dir * dt;
       if (sch.s > sch.s1 || sch.s < sch.s0) { sch.dir = -sch.dir; sch.s = Math.max(sch.s0, Math.min(sch.s1, sch.s)); sch.pause = 40; sch.g.visible = false; knotenNeu(sch); continue; } // Wende hinter der Sichtweite
       const p = lage(sch, sch.s); sch.x = p.x; sch.z = p.z;
@@ -186,6 +190,7 @@ export function initSchiffe(X) {
       sch.g.visible = true; sch.g.position.set(p.x, sch.y + Math.sin(sch.t * 0.9) * 0.04, p.z); sch.g.rotation.set(Math.sin(sch.t * 0.7) * 0.004, Math.atan2(p.hx, p.hz), Math.sin(sch.t * 0.5) * 0.006);
       if (sch.steuer) { const b = brueckeNah(sch); const ziel = b && b.klar !== null && b.klar < sch.hoch + 0.4 ? 0 : 1; sch.haus += Math.max(-dt * 0.15, Math.min(dt * 0.15, ziel - sch.haus)); sch.steuer.position.y = 3.0 - (1 - sch.haus) * (sch.hoch - sch.tief); }
       for (const l of sch.licht) l.visible = ist;
+      if (MAT.fenster && MAT.fenster.userData.nacht !== ist) { MAT.fenster.userData.nacht = ist; MAT.fenster.emissive.setHex(ist ? 0xffd890 : 0x000000); MAT.fenster.emissiveIntensity = ist ? 0.55 : 0; }
       if (sch.riemen) { const a = Math.sin(sch.t * 3.2) * 0.45; for (const r of sch.riemen) r.rotation.y = a; }
     }
   }

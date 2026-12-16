@@ -26,10 +26,10 @@
  },
  {
   "n": "schiffe_4_tag",
-  "x": -1930, "z": 2268, "hour": 13, "tx": -1880, "tz": 2380,
+  "x": -1905, "z": 2283, "hour": 13, "tx": -1850, "tz": 2360,
   "wait": 0,
   "shot": false,
-  "js": "(async () => { const S = window.SCHIFFE, sa = S.aufLinie(-1880, 2380).s; const [f, a, r] = S.schiffe; f.dir = 1; f.pause = 0; f.s = sa - 10; a.dir = -1; a.pause = 0; a.s = sa + 160; r.dir = 1; r.pause = 0; r.s = sa - 90; for (const s of S.schiffe) s.y = null; await warteBilder(4); window.__s4 = { sicht: S.schiffe.map(s => s.g.visible), kiel: S.schiffe.every(s => s.kiel.visible) }; return JSON.stringify(window.__s4); })()",
+  "js": "(async () => { const S = window.SCHIFFE, sa = S.aufLinie(-1880, 2380).s; const [f, a, r] = S.schiffe; f.dir = 1; f.pause = 0; f.s = sa - 10; a.dir = 1; a.pause = 0; a.s = sa + 110; r.dir = 1; r.pause = 0; r.s = sa - 90; for (const s of S.schiffe) s.y = null; await warteBilder(4); window.__s4 = { sicht: S.schiffe.map(s => s.g.visible), kiel: S.schiffe.every(s => s.kiel.visible) }; return JSON.stringify(window.__s4); })()",
   "expect": "(r => !!r && r.sicht.filter(Boolean).length >= 2 && r.kiel)(window.__s4)"
  },
  {
@@ -38,7 +38,7 @@
  },
  {
   "n": "schiffe_5_nacht",
-  "x": -1930, "z": 2268, "hour": 22, "tx": -1880, "tz": 2380,
+  "x": -1905, "z": 2283, "hour": 22, "tx": -1850, "tz": 2360,
   "wait": 3000,
   "js": "(async () => { const S = window.SCHIFFE, sa = S.aufLinie(-1880, 2380).s; const f = S.schiffe[0]; f.dir = 1; f.pause = 0; f.s = sa + 20; await warteBilder(3); window.__s5 = { licht: f.licht.every(l => l.visible), sicht: f.g.visible }; return JSON.stringify(window.__s5); })()",
   "expect": "(r => !!r && r.licht && r.sicht)(window.__s5)"
