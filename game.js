@@ -739,8 +739,8 @@ function* buildFences() { // Generator: gibt je 3 Stücke den Hauptthread frei (
   // --- Zäune, Mauern, Hecken ---
   const fenceRail = [], fencePost = [], wall = [], hedge = [], rwall = [];
   // Stücke bis 4 m, jedes auf dem Gelände: lange gerade Kästen lagen über Kuppen im Boden (Hindernis ohne Bild)
-  const BSEG = barrierSegs(CITY); if (BUILD_TILE) barrierRegister(BUILD_TILE, BSEG);
-  for (const [ax, az, bx, bz, k] of BSEG) { if (++YC % 3 === 0) yield; const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 4), ang = Math.atan2(bx - ax, bz - az);
+  const BSEG = barrierSegs(CITY); if (BUILD_TILE) barrierRegister(BUILD_TILE, BSEG); yield; let stuecke = 0;
+  for (const [ax, az, bx, bz, k] of BSEG) { const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 4); if ((stuecke += n) >= 12) { stuecke = 0; yield; } /* #290: nach Stückzahl statt je 3 Abschnitte (det:zaun bis 41 ms) */ const ang = Math.atan2(bx - ax, bz - az);
     for (let j = 0; j < n; j++) { const px = ax + (bx - ax) * j / n, pz = az + (bz - az) * j / n, qx = ax + (bx - ax) * (j + 1) / n, qz = az + (bz - az) * (j + 1) / n, l = L / n, mx = (px + qx) / 2, mz = (pz + qz) / 2; const ty = TH(mx, mz), slope = Math.atan2(TH(px, pz) - TH(qx, qz), l);
       const box = (w, h, d, y, arr) => { const g = new THREE.BoxGeometry(w, h, d); g.rotateX(slope); g.rotateY(ang); g.translate(mx, ty + y, mz); arr.push(g); };
       if (k === 'fence') { box(0.05, 0.07, l, 1.2, fenceRail); box(0.05, 0.07, l, 0.65, fenceRail); box(0.05, 0.07, l, 0.15, fenceRail); for (const [x, z] of j === n - 1 ? [[px, pz], [qx, qz]] : [[px, pz]]) { const g = new THREE.BoxGeometry(0.09, 1.3, 0.09); g.translate(x, TH(x, z) + 0.65, z); fencePost.push(g); } }
@@ -751,7 +751,7 @@ function* buildFences() { // Generator: gibt je 3 Stücke den Hauptthread frei (
     } }
   const addMerged = (arr, mat, shadow = true) => { if (!arr.length) return; const m = new THREE.Mesh(mergeGeometries(arr), mat); m.castShadow = shadow; m.receiveShadow = true; scene.add(m); };
   yield; addMerged(fenceRail, shLambert(0x55575a), false); yield; addMerged(fencePost, shLambert(0x55575a), false);
-  yield; addMerged(wall, shLambert(0x9a9388)); addMerged(rwall, shLambert(0x8a847a)); addMerged(hedge, shLambert(0x3f6f2f));
+  yield; addMerged(wall, shLambert(0x9a9388)); yield; addMerged(rwall, shLambert(0x8a847a)); yield; addMerged(hedge, shLambert(0x3f6f2f));
 }
 const SIGN_FS = new Map(); // Schriftgröße je Schildtext, gemessen einmal für alle Kacheln (#290: Textbreiten zwischenspeichern)
 function* buildDetails() {
