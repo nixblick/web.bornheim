@@ -1,5 +1,16 @@
 [
  {
+  "n": "berger_0_viertel",
+  "x": -185,
+  "z": 424,
+  "tx": -196,
+  "tz": 427,
+  "hour": 11,
+  "wait": 2000,
+  "js": "(async () => { const G = window.G, P = G.PERF, B = G.VIERTEL && G.VIERTEL.berger; const hoch = () => { G.opts.timeSpeed = 0; G.opts.potato = false; G.world.hour = 11; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; }; const mess = async () => { const s = await P.measure({ frames: 8, maxMs: 15000, groups: false }); return { calls: s.calls, dreiecke: s.triangles, geo: s.geometries, tex: s.textures, ms: s.frameMs && s.frameMs.mean }; }; const fertig = () => B && B.pakete.length >= 1 && B.pakete.every(p => p.fertig); const bilderBis = async (f, max = 400) => { let n = 0; while (!f() && n < max) { await warteBilder(1); n++; } return f() ? n : -1; }; hoch(); G.opts.berger = false; await warteBis(() => G.VIERTEL && G.VIERTEL.fertig, 90000); window.__b0 = { zeiten: G.VIERTEL.zeiten, teile: G.VIERTEL.teile.length }; return JSON.stringify(window.__b0); })()",
+  "expect": "(r => !!r && r.teile === 4)(window.__b0)"
+ },
+ {
   "n": "berger_1_s110",
   "x": -304.1,
   "z": 504.8,
@@ -8,20 +19,8 @@
   "pitch": 0.03,
   "hour": 11,
   "wait": 2500,
-  "js": "(async () => { const G = window.G, P = G.PERF, B = G.VIERTEL && G.VIERTEL.berger; const hoch = () => { G.opts.timeSpeed = 0; G.opts.potato = false; G.world.hour = 11; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; }; const mess = async () => { const s = await P.measure({ frames: 8, maxMs: 15000, groups: false }); const h = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null; return { calls: s.calls, dreiecke: s.triangles, geo: s.geometries, tex: s.textures, ms: s.frameMs && s.frameMs.mean, heapMB: h }; }; hoch(); G.opts.berger = false; await P.settle(15000); await new Promise(r => setTimeout(r, 2500)); const vor = await mess(); G.opts.berger = true; const t0 = performance.now(); const ok = await warteBis(() => B && B.pakete.length >= 1 && B.pakete.every(p => p.fertig), 90000); const bau = Math.round(performance.now() - t0); await warteBilder(3); const nach = await mess(); window.__b0 = { s: 110, ok, bauWandMs: bau, schritte: B ? B.stats.schritte.slice(-6) : null, schrittMax: B && B.stats.schrittMax, pakete: B ? B.pakete : null, vor, nach, q: G.opts.quality }; return JSON.stringify(window.__b0); })()",
-  "expect": "(r => !!r && r.ok && r.q === 'hoch' && r.pakete.length >= 1 && r.pakete.length <= 2 && r.pakete.some(p => p.fronten > 0))(window.__b0)"
- },
- {
-  "n": "berger_1_zurueck",
-  "x": -304.1,
-  "z": 504.8,
-  "tx": -273.5,
-  "tz": 478.8,
-  "pitch": 0.03,
-  "hour": 11,
-  "wait": 4000,
-  "shot": true,
-  "js": "(async () => { const G = window.G; G.opts.timeSpeed = 0; G.world.hour = 11; const B = G.VIERTEL && G.VIERTEL.berger; await warteBis(() => B && B.pakete.every(p => p.fertig), 30000); return JSON.stringify(B ? B.pakete : null); })()"
+  "js": "(async () => { const G = window.G, P = G.PERF, B = G.VIERTEL && G.VIERTEL.berger; const hoch = () => { G.opts.timeSpeed = 0; G.opts.potato = false; G.world.hour = 11; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; }; const mess = async () => { const s = await P.measure({ frames: 8, maxMs: 15000, groups: false }); return { calls: s.calls, dreiecke: s.triangles, geo: s.geometries, tex: s.textures, ms: s.frameMs && s.frameMs.mean }; }; const fertig = () => B && B.pakete.length >= 1 && B.pakete.every(p => p.fertig); const bilderBis = async (f, max = 400) => { let n = 0; while (!f() && n < max) { await warteBilder(1); n++; } return f() ? n : -1; }; hoch(); G.opts.berger = false; await P.settle(15000); await new Promise(r => setTimeout(r, 2500)); const vor = await mess(); const g0 = B.stats.gebaut, n0 = B.stats.schritte.length; G.opts.berger = true; const bilder = await bilderBis(fertig); await warteBilder(3); const nach = await mess(); const sch = B.stats.schritte.slice(n0); G.opts.berger = false; await warteBis(() => B.pakete.length === 0, 10000); await warteBilder(3); const aus = await mess(); G.opts.berger = true; await bilderBis(fertig); window.__b1 = { s: 110, bilder, summeMs: +sch.reduce((a, q) => a + q[2], 0).toFixed(1), schrittMax: Math.max(0, ...sch.map(q => q[2])), schritte: sch, pakete: B.pakete, vor, nach, aus, q: G.opts.quality }; return JSON.stringify(window.__b1); })()",
+  "expect": "(r => !!r && r.bilder > 0 && r.q === 'hoch' && r.pakete.length >= 1 && r.pakete.length <= 2 && r.pakete.some(p => p.fronten > 0) && r.aus.geo < r.nach.geo && r.aus.tex < r.nach.tex && r.aus.calls < r.nach.calls)(window.__b1)"
  },
  {
   "n": "berger_2_s410",
@@ -32,20 +31,8 @@
   "pitch": 0.03,
   "hour": 11,
   "wait": 2500,
-  "js": "(async () => { const G = window.G, P = G.PERF, B = G.VIERTEL && G.VIERTEL.berger; const hoch = () => { G.opts.timeSpeed = 0; G.opts.potato = false; G.world.hour = 11; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; }; const mess = async () => { const s = await P.measure({ frames: 8, maxMs: 15000, groups: false }); const h = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null; return { calls: s.calls, dreiecke: s.triangles, geo: s.geometries, tex: s.textures, ms: s.frameMs && s.frameMs.mean, heapMB: h }; }; hoch(); G.opts.berger = false; await P.settle(15000); await new Promise(r => setTimeout(r, 2500)); const vor = await mess(); G.opts.berger = true; const t0 = performance.now(); const ok = await warteBis(() => B && B.pakete.length >= 1 && B.pakete.every(p => p.fertig), 90000); const bau = Math.round(performance.now() - t0); await warteBilder(3); const nach = await mess(); window.__b1 = { s: 410, ok, bauWandMs: bau, schritte: B ? B.stats.schritte.slice(-6) : null, schrittMax: B && B.stats.schrittMax, pakete: B ? B.pakete : null, vor, nach, q: G.opts.quality }; return JSON.stringify(window.__b1); })()",
-  "expect": "(r => !!r && r.ok && r.q === 'hoch' && r.pakete.length >= 1 && r.pakete.length <= 2 && r.pakete.some(p => p.fronten > 0))(window.__b1)"
- },
- {
-  "n": "berger_2_zurueck",
-  "x": -545.7,
-  "z": 682.6,
-  "tx": -514.2,
-  "tz": 657.8,
-  "pitch": 0.03,
-  "hour": 11,
-  "wait": 4000,
-  "shot": true,
-  "js": "(async () => { const G = window.G; G.opts.timeSpeed = 0; G.world.hour = 11; const B = G.VIERTEL && G.VIERTEL.berger; await warteBis(() => B && B.pakete.every(p => p.fertig), 30000); return JSON.stringify(B ? B.pakete : null); })()"
+  "js": "(async () => { const G = window.G, P = G.PERF, B = G.VIERTEL && G.VIERTEL.berger; const hoch = () => { G.opts.timeSpeed = 0; G.opts.potato = false; G.world.hour = 11; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; }; const mess = async () => { const s = await P.measure({ frames: 8, maxMs: 15000, groups: false }); return { calls: s.calls, dreiecke: s.triangles, geo: s.geometries, tex: s.textures, ms: s.frameMs && s.frameMs.mean }; }; const fertig = () => B && B.pakete.length >= 1 && B.pakete.every(p => p.fertig); const bilderBis = async (f, max = 400) => { let n = 0; while (!f() && n < max) { await warteBilder(1); n++; } return f() ? n : -1; }; hoch(); G.opts.berger = false; await P.settle(15000); await new Promise(r => setTimeout(r, 2500)); const vor = await mess(); const g0 = B.stats.gebaut, n0 = B.stats.schritte.length; G.opts.berger = true; const bilder = await bilderBis(fertig); await warteBilder(3); const nach = await mess(); const sch = B.stats.schritte.slice(n0); G.opts.berger = false; await warteBis(() => B.pakete.length === 0, 10000); await warteBilder(3); const aus = await mess(); G.opts.berger = true; await bilderBis(fertig); window.__b2 = { s: 410, bilder, summeMs: +sch.reduce((a, q) => a + q[2], 0).toFixed(1), schrittMax: Math.max(0, ...sch.map(q => q[2])), schritte: sch, pakete: B.pakete, vor, nach, aus, q: G.opts.quality }; return JSON.stringify(window.__b2); })()",
+  "expect": "(r => !!r && r.bilder > 0 && r.q === 'hoch' && r.pakete.length >= 1 && r.pakete.length <= 2 && r.pakete.some(p => p.fronten > 0) && r.aus.geo < r.nach.geo && r.aus.tex < r.nach.tex && r.aus.calls < r.nach.calls)(window.__b2)"
  },
  {
   "n": "berger_3_s800",
@@ -56,19 +43,28 @@
   "pitch": 0.03,
   "hour": 11,
   "wait": 2500,
-  "js": "(async () => { const G = window.G, P = G.PERF, B = G.VIERTEL && G.VIERTEL.berger; const hoch = () => { G.opts.timeSpeed = 0; G.opts.potato = false; G.world.hour = 11; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; }; const mess = async () => { const s = await P.measure({ frames: 8, maxMs: 15000, groups: false }); const h = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null; return { calls: s.calls, dreiecke: s.triangles, geo: s.geometries, tex: s.textures, ms: s.frameMs && s.frameMs.mean, heapMB: h }; }; hoch(); G.opts.berger = false; await P.settle(15000); await new Promise(r => setTimeout(r, 2500)); const vor = await mess(); G.opts.berger = true; const t0 = performance.now(); const ok = await warteBis(() => B && B.pakete.length >= 1 && B.pakete.every(p => p.fertig), 90000); const bau = Math.round(performance.now() - t0); await warteBilder(3); const nach = await mess(); window.__b2 = { s: 800, ok, bauWandMs: bau, schritte: B ? B.stats.schritte.slice(-6) : null, schrittMax: B && B.stats.schrittMax, pakete: B ? B.pakete : null, vor, nach, q: G.opts.quality }; return JSON.stringify(window.__b2); })()",
-  "expect": "(r => !!r && r.ok && r.q === 'hoch' && r.pakete.length >= 1 && r.pakete.length <= 2 && r.pakete.some(p => p.fronten > 0))(window.__b2)"
+  "js": "(async () => { const G = window.G, P = G.PERF, B = G.VIERTEL && G.VIERTEL.berger; const hoch = () => { G.opts.timeSpeed = 0; G.opts.potato = false; G.world.hour = 11; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; }; const mess = async () => { const s = await P.measure({ frames: 8, maxMs: 15000, groups: false }); return { calls: s.calls, dreiecke: s.triangles, geo: s.geometries, tex: s.textures, ms: s.frameMs && s.frameMs.mean }; }; const fertig = () => B && B.pakete.length >= 1 && B.pakete.every(p => p.fertig); const bilderBis = async (f, max = 400) => { let n = 0; while (!f() && n < max) { await warteBilder(1); n++; } return f() ? n : -1; }; hoch(); G.opts.berger = false; await P.settle(15000); await new Promise(r => setTimeout(r, 2500)); const vor = await mess(); const g0 = B.stats.gebaut, n0 = B.stats.schritte.length; G.opts.berger = true; const bilder = await bilderBis(fertig); await warteBilder(3); const nach = await mess(); const sch = B.stats.schritte.slice(n0); G.opts.berger = false; await warteBis(() => B.pakete.length === 0, 10000); await warteBilder(3); const aus = await mess(); G.opts.berger = true; await bilderBis(fertig); window.__b3 = { s: 800, bilder, summeMs: +sch.reduce((a, q) => a + q[2], 0).toFixed(1), schrittMax: Math.max(0, ...sch.map(q => q[2])), schritte: sch, pakete: B.pakete, vor, nach, aus, q: G.opts.quality }; return JSON.stringify(window.__b3); })()",
+  "expect": "(r => !!r && r.bilder > 0 && r.q === 'hoch' && r.pakete.length >= 1 && r.pakete.length <= 2 && r.pakete.some(p => p.fronten > 0) && r.aus.geo < r.nach.geo && r.aus.tex < r.nach.tex && r.aus.calls < r.nach.calls)(window.__b3)"
  },
  {
-  "n": "berger_3_zurueck",
-  "x": -857.3,
-  "z": 917.0,
-  "tx": -826.5,
-  "tz": 891.4,
-  "pitch": 0.03,
+  "n": "berger_4_pendeln",
+  "x": -572.92,
+  "z": 699.52,
   "hour": 11,
-  "wait": 4000,
-  "shot": true,
-  "js": "(async () => { const G = window.G; G.opts.timeSpeed = 0; G.world.hour = 11; const B = G.VIERTEL && G.VIERTEL.berger; await warteBis(() => B && B.pakete.every(p => p.fertig), 30000); return JSON.stringify(B ? B.pakete : null); })()"
+  "wait": 1500,
+  "shot": false,
+  "js": "(async () => { const G = window.G, P = G.PERF, B = G.VIERTEL && G.VIERTEL.berger; const hoch = () => { G.opts.timeSpeed = 0; G.opts.potato = false; G.world.hour = 11; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; }; const mess = async () => { const s = await P.measure({ frames: 8, maxMs: 15000, groups: false }); return { calls: s.calls, dreiecke: s.triangles, geo: s.geometries, tex: s.textures, ms: s.frameMs && s.frameMs.mean }; }; const fertig = () => B && B.pakete.length >= 1 && B.pakete.every(p => p.fertig); const bilderBis = async (f, max = 400) => { let n = 0; while (!f() && n < max) { await warteBilder(1); n++; } return f() ? n : -1; }; hoch(); G.opts.berger = true; const pts = [[-572.92, 699.52], [-576.93, 702.51], [-581.66, 706.21], [-585.59, 709.29], [-581.66, 706.21], [-576.93, 702.51], [-572.92, 699.52], [-576.93, 702.51], [-581.66, 706.21], [-585.59, 709.29], [-581.66, 706.21], [-572.92, 699.52], [-557.43, 688.52], [-552.54, 685.05], [-557.43, 688.52], [-552.54, 685.05]]; const go = (x, z) => { G.player.pos.set(x, G.TH(x, z), z); if (G.player.mesh) G.player.mesh.position.copy(G.player.pos); }; go(...pts[0]); await bilderBis(fertig); const g0 = B.stats.gebaut, a0 = B.stats.abgebaut, wege = []; for (const [x, z] of pts) { go(x, z); await bilderBis(fertig); wege.push(B.pakete.map(p => p.i).sort().join('+')); } window.__b4 = { neu: B.stats.gebaut - g0, ab: B.stats.abgebaut - a0, wege: wege.join(' ') }; return JSON.stringify(window.__b4); })()",
+  "expect": "(r => !!r && r.neu === 0 && r.ab === 0)(window.__b4)"
+ },
+ {
+  "n": "berger_5_rand",
+  "x": -600.2,
+  "z": 723.2,
+  "tx": -698.4,
+  "tz": 795.5,
+  "pitch": 0.02,
+  "hour": 11,
+  "wait": 3000,
+  "js": "(async () => { const G = window.G, P = G.PERF, B = G.VIERTEL && G.VIERTEL.berger; const hoch = () => { G.opts.timeSpeed = 0; G.opts.potato = false; G.world.hour = 11; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.weather.kind = 'clear'; G.opts.weather = 'clear'; }; const mess = async () => { const s = await P.measure({ frames: 8, maxMs: 15000, groups: false }); return { calls: s.calls, dreiecke: s.triangles, geo: s.geometries, tex: s.textures, ms: s.frameMs && s.frameMs.mean }; }; const fertig = () => B && B.pakete.length >= 1 && B.pakete.every(p => p.fertig); const bilderBis = async (f, max = 400) => { let n = 0; while (!f() && n < max) { await warteBilder(1); n++; } return f() ? n : -1; }; hoch(); G.opts.berger = true; await bilderBis(fertig); return JSON.stringify(B.pakete); })()"
  }
 ]

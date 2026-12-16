@@ -10,7 +10,7 @@ import { baueLaeden } from './viertel_laeden.js';
 
 /** Mittellinie Berger Straße vom Vorzeigeviertel (Westende der Fußgängerzone) bis zum Merianplatz */
 const LINIE = [[-221, 433], [-236, 450], [-408, 582], [-430, 598], [-575, 701], [-598, 719], [-635, 747], [-737, 825], [-786, 861], [-862, 918], [-957, 987], [-1009, 1024], [-1050, 1054]];
-const PAKET = 60, BREITE = 24, NAH = 45;
+const PAKET = 60, BREITE = 24, NAH = 45, HYST = 10;
 const SEG = []; { let s = 0; for (let i = 0; i < LINIE.length - 1; i++) { const [ax, az] = LINIE[i], [bx, bz] = LINIE[i + 1], l = Math.hypot(bx - ax, bz - az); SEG.push({ ax, az, dx: (bx - ax) / l, dz: (bz - az) / l, l, s }); s += l; } }
 export const LAENGE = SEG.reduce((a, g) => a + g.l, 0), ANZAHL = Math.ceil(LAENGE / PAKET);
 
@@ -28,7 +28,7 @@ export function initBerger(X) {
   const { scene, player, opts, world, weather } = X;
   /** @type {Map<number, any>} */ const pakete = new Map();
   const stats = { gebaut: 0, abgebaut: 0, schrittMax: 0, schritte: /** @type {any[]} */ ([]), fronten: 0, leer: 0 };
-  let stufe = '';
+  let stufe = '', nachbar = -9;
 
   function neu(i) {
     const m = punkt((i + 0.5) * PAKET), frei = [];
@@ -57,7 +57,10 @@ export function initBerger(X) {
     const L = lage(player.pos.x, player.pos.z), soll = new Set();
     if (an && L.e < NAH) {
       const i = Math.min(ANZAHL - 1, Math.floor(L.s / PAKET)), r = L.s - i * PAKET;
-      soll.add(i); const n = r < PAKET / 2 ? i - 1 : i + 1; if (n >= 0 && n < ANZAHL) soll.add(n);
+      // Nachbar zur näheren Grenze, mit 10 m Spiel: wer um die Paketmitte hin und her läuft, baut nichts neu
+      if (nachbar !== i - 1 && nachbar !== i + 1) nachbar = r < PAKET / 2 ? i - 1 : i + 1;
+      else if (nachbar === i - 1 && r > PAKET / 2 + HYST) nachbar = i + 1; else if (nachbar === i + 1 && r < PAKET / 2 - HYST) nachbar = i - 1;
+      soll.add(i); if (nachbar >= 0 && nachbar < ANZAHL) soll.add(nachbar);
     }
     for (const p of [...pakete.values()]) if (!soll.has(p.i)) weg(p);
     for (const i of soll) if (!pakete.has(i)) pakete.set(i, neu(i));
