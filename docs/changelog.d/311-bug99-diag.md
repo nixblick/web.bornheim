@@ -1,0 +1,1 @@
+- Diagnose: Probe bug99-autos misst Bildrate und Verkehrszustand am Messort von bug99 (#311).

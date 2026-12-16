@@ -1,0 +1,19 @@
+[
+ {
+  "n": "a_start",
+  "wait": 3000,
+  "js": "(async () => { const G = window.G; const fr = await new Promise(r => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 3000) requestAnimationFrame(f); else r(n / ((performance.now() - t0) / 1000)); }; requestAnimationFrame(f); }); const P = G.player.pos; const cs = G.cars.filter(c => c && c.position); const m = {}; for (const c of cs) { const k = c.userData.mode || '?'; m[k] = (m[k] || 0) + 1; } const ai = cs.filter(c => c.userData.mode === 'ai'); const st = ai.filter(c => Math.abs(c.userData.speed || 0) < 0.5).length; const dd = ai.map(c => Math.round(Math.hypot(c.position.x - P.x, c.position.z - P.z))).sort((a, b) => a - b); return JSON.stringify({ fps: +fr.toFixed(1), q: G.opts.quality, potato: !!G.opts.potato, traffic: G.opts.traffic, started: window.__started, hour: G.world.hour, wet: G.weather.wet, viertel: G.VIERTEL ? G.VIERTEL.lage : null, autos: cs.length, modi: m, aiSteh: st, aiJam: ai.filter(c => (c.userData.jamT || 0) > 6).length, aiD: dd.join(',') }); })()"
+ },
+ {
+  "n": "b_bug99",
+  "x": -138,
+  "z": 372,
+  "wait": 15000,
+  "js": "(async () => { const G = window.G; const fr = await new Promise(r => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 3000) requestAnimationFrame(f); else r(n / ((performance.now() - t0) / 1000)); }; requestAnimationFrame(f); }); const P = G.player.pos; const cs = G.cars.filter(c => c && c.position); const m = {}; for (const c of cs) { const k = c.userData.mode || '?'; m[k] = (m[k] || 0) + 1; } const ai = cs.filter(c => c.userData.mode === 'ai'); const st = ai.filter(c => Math.abs(c.userData.speed || 0) < 0.5).length; const dd = ai.map(c => Math.round(Math.hypot(c.position.x - P.x, c.position.z - P.z))).sort((a, b) => a - b); const a = cs.filter(c => !c.userData?.parked).map(c => [c, c.position.x, c.position.z]); await new Promise(r => setTimeout(r, 1500)); let bew = 0; for (const [c, x0, z0] of a) if (Math.hypot(c.position.x - x0, c.position.z - z0) >= 2) bew++; const sp = ai.map(c => +(c.userData.speed || 0).toFixed(1)).join(','); return JSON.stringify({ fps: +fr.toFixed(1), bewegt15: bew, q: G.opts.quality, potato: !!G.opts.potato, traffic: G.opts.traffic, started: window.__started, hour: G.world.hour, wet: G.weather.wet, viertel: G.VIERTEL ? G.VIERTEL.lage : null, autos: cs.length, modi: m, aiSteh: st, aiJam: ai.filter(c => (c.userData.jamT || 0) > 6).length, aiD: dd.join(','), aiV: sp }); })()"
+ },
+ {
+  "n": "c_bug99_spaeter",
+  "wait": 15000,
+  "js": "(async () => { const G = window.G; const fr = await new Promise(r => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 3000) requestAnimationFrame(f); else r(n / ((performance.now() - t0) / 1000)); }; requestAnimationFrame(f); }); const cs = G.cars.filter(c => c && c.position); const ai = cs.filter(c => c.userData.mode === 'ai'); const a = cs.filter(c => !c.userData?.parked).map(c => [c, c.position.x, c.position.z]); await new Promise(r => setTimeout(r, 1500)); let bew = 0; for (const [c, x0, z0] of a) if (Math.hypot(c.position.x - x0, c.position.z - z0) >= 2) bew++; return JSON.stringify({ fps: +fr.toFixed(1), bewegt15: bew, autos: cs.length, ai: ai.length, aiSteh: ai.filter(c => Math.abs(c.userData.speed || 0) < 0.5).length, aiJam: ai.filter(c => (c.userData.jamT || 0) > 6).length }); })()"
+ }
+]
