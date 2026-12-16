@@ -446,6 +446,7 @@ export function baueMarkt(K) {
     teile = group.children.map(m => ({ m, nc: nCafe.get(m.material) || 0, n: m.geometry.attributes.position.count }));
     for (const t of teile) if (t.m.material === M.licht || t.m.material === M.karten || t.m.material === M.glanz) t.m.castShadow = false; // nur große Formen werfen Schatten
     kleinMesh = instMesh(kug, INS); INS.forEach(([m]) => orig.push(m)); zust = '';
+    group.userData.staende = orte.concat(neuePlaetze).map(({ art, x, z, nx, nz }) => ({ art, x, z, nx, nz })); // für markt.js (#317): erst jetzt, mit Sperren
   };
   const anwenden = (markt, cafe, nacht) => {
     for (const t of teile) { if (t.m.material === M.licht || t.m.material === M.glow) { t.m.visible = cafe && (t.m.material === M.licht || nacht); continue; }
