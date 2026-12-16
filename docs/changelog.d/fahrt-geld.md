@@ -1,1 +1,2 @@
 - Bus, Bahn, Taxi, Schiff: Wer mitfährt, sammelt kein Geld und keine Gesundheit mehr ein. Bei der sichtbaren Bus- und Bahnfahrt wird die Figur hinter dem Fahrzeug mitgeführt und las bisher Pickups am Weg auf (Probe tram: 154,60 statt 97,60 €). Probe tram, Schritt tram_2b_nichts_einsammeln.
+- Wegwerf-Zweig: Gegenprobe ohne Sperre, kommt nie nach main.
