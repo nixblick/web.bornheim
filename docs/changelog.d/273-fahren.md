@@ -1,0 +1,1 @@
+- Fahren (Lenken, Gelände, Räder, Rauch, Bremsspuren, Zusammenstöße, umgefahrene Masten) als eigenes Modul `fahren.js` aus game.js gelöst (#273, #118), Verhalten unverändert.
