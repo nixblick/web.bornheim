@@ -1,1 +1,1 @@
-- Wahrzeichen erscheinen auch auf langsamen Geräten nach einer Sekunde: der Umkreis-Scan läuft nach Wanduhr statt nach (gedeckelter) Spielzeit; Probe `wahrzeichen`/roemer_rundum wartet auf das Modell statt auf eine feste Zeit (#272).
+- Wahrzeichen erscheinen auch auf langsamen Geräten nach einer Sekunde: der Umkreis-Scan läuft nach Wanduhr statt nach (gedeckelter) Spielzeit; Probe `wahrzeichen`/roemer_rundum wartet auf das Modell statt auf eine feste Zeit und nennt die Bildrate (#272).
