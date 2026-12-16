@@ -235,7 +235,7 @@ export function initWahrzeichen(X) {
     const fh = X.FAR_HAZE; if (fh) for (const h of fh) { if (!h.position) h.position = { x: h.x, z: h.z }; if (!h.userData) h.userData = { mats: h.mats }; dunst(h, cam, f); } }
   function update(dt) {
     haze();
-    scanT -= dt; if (scanT > 0) return; scanT = 1;
+    const jetzt = performance.now(); if (jetzt < scanT) return; scanT = jetzt + 1000; // Wanduhr statt Spielzeit (#272): dt ist auf 0,05 s gedeckelt, bei 1 Bild/s kam der Scan nur alle 20 s und die Probe wahrzeichen sah den Römer nicht
     const night = !!world.night;
     for (const e of LIST) { if (!e.b) continue; const key = e.n; const [cx, cz] = centroid(e.p0); const d = Math.hypot(player.pos.x - cx, player.pos.z - cz); let g = built.get(key);
       if (g && g.userData.b !== e.b) { drop(g); built.delete(key); g = null; }
