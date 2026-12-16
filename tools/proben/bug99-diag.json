@@ -1,0 +1,9 @@
+[
+ {
+  "n": "bug99_diag",
+  "x": -138,
+  "z": 372,
+  "wait": 15000,
+  "js": "(async () => { window.__c = await (async () => { const G = window.G; const snap = () => G.cars.filter(c => c && c.position && !c.userData?.parked).map(c => [c, c.position.x, c.position.z]);\n let rechts = 0, links = 0; for (let rep = 0; rep < 16 && rechts + links < 20; rep++) { const a = snap(); await new Promise(r => setTimeout(r, 1500));\n for (const [c, x0, z0] of a) { const dx = c.position.x - x0, dz = c.position.z - z0, l = Math.hypot(dx, dz); if (l < 2) continue;\n  let best = 1e9, off = 0; for (const r of G.WORLD.roads) { if (!r || r.ped || !r.p) continue; for (let i = 1; i < r.p.length; i++) { const [ax, az] = r.p[i - 1], [bx, bz] = r.p[i]; const ux = bx - ax, uz = bz - az, L2 = ux * ux + uz * uz; if (!L2) continue;\n   const t = Math.max(0, Math.min(1, ((c.position.x - ax) * ux + (c.position.z - az) * uz) / L2)); const px = ax + ux * t, pz = az + uz * t, d = Math.hypot(c.position.x - px, c.position.z - pz);\n   if (d < best) { best = d; off = (c.position.x - px) * (-dz / l) + (c.position.z - pz) * (dx / l); } } }\n  if (best > 8 || Math.abs(off) < 0.4) continue; if (off > 0) rechts++; else links++; } }\n return JSON.stringify({ rechts, links }); })(); return window.__c; })()"
+ }
+]
