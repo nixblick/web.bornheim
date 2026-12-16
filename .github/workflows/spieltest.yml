@@ -190,8 +190,8 @@ jobs:
           [ -n "$PR" ] || PR="$(gh pr list -R "$R" --head "$REF" --state open --json number,headRefOid -q ".[] | select(.headRefOid == \"$SHA\") | .number" 2>/dev/null | head -1)"
           [ -n "$PR" ] || { echo "kein offener PR mit diesem Kopf, kein Kommentar"; exit 0; }
           M='<!-- spieltest-befund -->'
-          if [ "$ST" = success ]; then K="✅ **Spieltest: grün**"; elif [ "$CTX" = Spieltest-Befund ]; then K="❌ **Spieltest: rot**, Merge gesperrt"; else K="❌ **Spieltest (Teillauf): rot**"; fi
-          [ "$CTX" = Spieltest-Befund ] || K="$K (Teillauf, zählt nicht fürs Tor)"
+          if [ "$ST" = success ]; then K="✅ **Spieltest: grün**"; else K="❌ **Spieltest: rot**"; fi
+          if [ "$CTX" != Spieltest-Befund ]; then K="$K (Teillauf, zählt nicht fürs Tor)"; elif [ "$ST" != success ]; then K="$K, Merge gesperrt"; fi
           printf '%s\n%s\n\nBEFUND: %s\nCommit `%s` · [Lauf %s](%s)\n' "$M" "$K" "$ZEILE" "${SHA:0:7}" "$GITHUB_RUN_ID" "$LAUF" > k.md
           ID="$(gh api "repos/$R/issues/$PR/comments" --paginate -q ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$M\"))) | .id" 2>/dev/null | tail -1)"
           if [ -n "$ID" ]; then gh api -X PATCH "repos/$R/issues/comments/$ID" -F body=@k.md >/dev/null && echo "Kommentar $ID aktualisiert"
