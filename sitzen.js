@@ -15,7 +15,7 @@ export function initSitzen(X) {
   const GETRAENKE = { kaffee: { n: 'Kaffee', p: 2.8, hp: 1.5, s: 40 }, aeppler: { n: 'Äppler', p: 3.2, hp: 2, s: 30 } };
   /** @type {any[]} */ let bankPlaetze = [];
   /** @type {any[]} */ let eigene = [];
-  let scanT = 0, grp = null, sitz = null, ui = null, schub = 0, schubT = 0, schnell = false;
+  let seitT = 0, scanT = 0, grp = null, sitz = null, ui = null, schub = 0, schubT = 0, schnell = false;
   const stats = { gesetzt: 0, getrunken: 0, aufgestanden: 0 };
   const W = /** @type {any} */ (window);
   const blocked = () => player.car || player.dead || (player.wanted || 0) > 0 || (A.creative && A.creative.on) || A.shopOpen || (W.BUS && W.BUS.fahrt);
@@ -110,7 +110,7 @@ export function initSitzen(X) {
   // ---------- Hinsetzen, Trinken, Aufstehen ----------
   function hinsetzen(s) {
     if (!s || sitz || blocked()) return false;
-    sitz = s; schnell = false; stats.gesetzt++;
+    sitz = s; schnell = false; stats.gesetzt++; seitT = performance.now();
     for (const k in keys) keys[k] = false;
     zeigen(); showMsg(s.art === 'cafe' ? 'DU SETZT DICH INS CAFÉ' : 'DU SETZT DICH', 1200);
     return true;
@@ -136,7 +136,7 @@ export function initSitzen(X) {
   A.fHooks.push(() => { if (sitz || blocked()) return null; const s = naechster(); return s ? { label: s.art === 'cafe' ? 'F · Ins Café setzen' : 'F · Auf die Bank setzen', act: () => hinsetzen(s) } : null; });
   const BEWEGT = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
   addEventListener('keydown', e => {
-    if (!sitz || e.repeat) return;
+    if (!sitz || e.repeat || performance.now() - seitT < 300) return; // dasselbe F, das hingesetzt hat (Ereignis am window: Reihenfolge der Hörer), steht nicht gleich wieder auf
     if (e.code === 'Digit1') trinken('kaffee'); else if (e.code === 'Digit2') trinken('aeppler'); else if (e.code === 'Space') zeit(); else if (e.code === 'KeyF') aufstehen('F'); else return;
     e.preventDefault(); e.stopImmediatePropagation();
   }, true);
