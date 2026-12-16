@@ -36,12 +36,12 @@ export function initSitzen(X) {
   let M = null;
   function mats() {
     if (M) return M;
-    M = { metall: new THREE.MeshLambertMaterial({ color: 0x3b3f44 }), holz: new THREE.MeshLambertMaterial({ color: 0x8b5a2b }), platte: new THREE.MeshLambertMaterial({ color: 0xd9d4c8 }), schirm: new THREE.MeshLambertMaterial({ color: 0xb8432f, side: THREE.DoubleSide }) };
+    M = { metall: new THREE.MeshLambertMaterial({ color: 0x3b3f44 }), holz: new THREE.MeshLambertMaterial({ color: 0x8b5a2b }), platte: new THREE.MeshLambertMaterial({ color: 0xd9d4c8 }), };
     for (const k in M) M[k].userData.shared = true;
     return M;
   }
   const frei = (x, z, r) => !solidAt || (solidAt(x, z) < 0 && solidAt(x + r, z) < 0 && solidAt(x - r, z) < 0 && solidAt(x, z + r) < 0 && solidAt(x, z - r) < 0);
-  /** Terrasse: zwei Tische mit je zwei Stühlen, ein Schirm, eine Tafel. Ort: erster freier Kandidat am Platzrand */
+  /** Terrasse: zwei Tische mit je zwei Stühlen, eine Tafel. Ort: erster freier Kandidat am Platzrand */
   function terrasse() {
     for (const [ox, oz] of [[-9, 10], [10, -12], [-11, -6], [12, 6]]) { const x = UHR.x + ox, z = UHR.z + oz; if (frei(x, z, 2.6)) return { x, z }; }
     return null;
@@ -63,8 +63,7 @@ export function initSitzen(X) {
         const fuss = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.74, 6), m.metall); fuss.position.set(tx, 0.37, tz); tg.add(fuss);
         for (const sgn of [-1, 1]) { const sz = tz + sgn * 0.62, h = sgn < 0 ? 0 : Math.PI; stuhl(tg, m, tx, sz, h); plaetze.push({ x: t.x + tx, z: t.z + sz, h, art: 'cafe', y: 0.45 }); }
       }
-      const stange = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.3, 6), m.metall); stange.position.set(0, 1.15, 0); tg.add(stange);
-      const schirm = new THREE.Mesh(new THREE.ConeGeometry(1.6, 0.45, 8, 1, true), m.schirm); schirm.position.set(0, 2.25, 0); schirm.castShadow = true; tg.add(schirm);
+      // kein Schirm: die ruhige Kamera hinter dem Sitz läge sonst darin (Probe sitzen, 16.12.2026)
       try { // Kreidetafel mit erfundenem Namen
         const tex = A.canvasTex(256, 192, (c, w, h) => { c.fillStyle = '#23272b'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2efe6'; c.font = 'bold 34px sans-serif'; c.fillText('Café am Türmchen', 10, 46); c.font = '28px sans-serif'; c.fillText('Kaffee  2,80 €', 18, 110); c.fillText('Äppler  3,20 €', 18, 160); }, 1, 1);
         const mt = new THREE.MeshBasicMaterial({ map: tex }); mt.userData.own = true;

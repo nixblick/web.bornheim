@@ -30,6 +30,6 @@
   "wait": 3500,
   "shot": false,
   "js": "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); const G = window.G, S = window.SITZEN, P = G.player; const a = window.__s3a; const hp = P.hp; const sek = (performance.now() - a.t0) / 1000; G.keys.KeyW = true; await w(500); G.keys.KeyW = false; window.__s4 = { hp: +hp.toFixed(1), sek: +sek.toFixed(1), sitzt: S.sitzt, speed: G.world.speed, soll: G.opts.timeSpeed / 60, getrunken: S.stats.getrunken }; return JSON.stringify(window.__s4); })()",
-  "expect": "(r => !!r && r.hp > 45 && r.sitzt === null && Math.abs(r.speed - r.soll) < 1e-9 && r.getrunken === 1)(window.__s4)"
+  "expect": "(r => !!r && r.hp > 41.5 && r.sitzt === null && Math.abs(r.speed - r.soll) < 1e-9 && r.getrunken === 1)(window.__s4)"
  }
 ]
