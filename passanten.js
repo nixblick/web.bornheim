@@ -35,8 +35,8 @@ export const SPRUECHE = [
   { t: 'Wo is hier de nächste Grie-Soß-Stand?', k: ['nordend'] }, { t: 'Im Nordend gibt’s die beste Cafés.', k: ['nordend'] }
 ];
 
-/** @param {import('./types').Ctx} X */
-export function initPassanten(X) {
+/** @param {import('./types').Ctx} X @param {any} [PROG] progress.js (Stadtteile) */
+export function initPassanten(X, PROG) {
   const A = /** @type {any} */ (X);
   const { THREE, player } = A;
   const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _v = new THREE.Vector3(), _ax = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
@@ -53,7 +53,7 @@ export function initPassanten(X) {
     if (h >= 5 && h < 10) k.add('frueh'); else if (h >= 11.5 && h < 14) k.add('mittag'); else if (h >= 17.5 && h < 22) k.add('abend'); else if (h >= 22 || h < 5) k.add('nacht');
     if (h >= 7 && h < 19) k.add('tag');
     if ((w.rain || 0) > 0.2 || w.kind === 'rain' || w.kind === 'storm') k.add('regen'); else if (w.kind === 'fog' || (w.fog || 0) > 0.5) k.add('nebel'); else if ((w.cloud || 0) > 0.5 || w.kind === 'cloudy') k.add('wolken'); else k.add('klar');
-    let d = null; try { d = A.PROGRESS && A.PROGRESS.districtAt ? A.PROGRESS.districtAt(player.pos.x, player.pos.z) : null; } catch (e) { d = null; }
+    let d = null; try { d = PROG && PROG.districtAt ? PROG.districtAt(player.pos.x, player.pos.z) : null; } catch (e) { d = null; }
     const n = d && d.n ? String(d.n).toLowerCase() : '';
     if (/bornheim/.test(n)) k.add('bornheim'); else if (/altstadt/.test(n)) k.add('altstadt'); else if (/sachsenhausen/.test(n)) k.add('sachsenhausen'); else if (/innenstadt|bahnhof/.test(n)) k.add('innenstadt'); else if (/nordend/.test(n)) k.add('nordend');
     if (A.wasserSpiegel) { for (const [dx, dz] of [[0, 60], [0, -60], [60, 0], [-60, 0]]) if (A.wasserSpiegel(player.pos.x + dx, player.pos.z + dz) !== null) { k.add('main'); break; } }

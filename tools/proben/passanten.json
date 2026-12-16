@@ -12,14 +12,14 @@
   "n": "pass_2_blick",
   "wait": 0,
   "shot": false,
-  "js": "(async () => { const G = window.G, P = window.PASSANTEN, pl = G.player; if (pl.car) G.toggleCar(); pl.wanted = 0; await warteBis(() => G.X.peds.some(h => h.visible && h.userData.state === 'walk' && h.userData.bones && h.userData.bones.Head), 20000); const h = G.X.peds.filter(h => h.visible && h.userData.state === 'walk' && !h.userData.cop && h.userData.bones && h.userData.bones.Head).sort((a, b) => a.position.distanceTo(pl.pos) - b.position.distanceTo(pl.pos))[0]; if (!h) { window.__p2 = { ped: false }; return JSON.stringify(window.__p2); } window.__pp = h; P.zuruecksetzen(); let w = 0; for (let i = 0; i < 40; i++) { const r = h.rotation.y; const x = h.position.x + Math.sin(r) * 2.6, z = h.position.z + Math.cos(r) * 2.6; pl.pos.set(x, h.position.y, z); if (pl.mesh) pl.mesh.position.copy(pl.pos); await warteBilder(1); w = Math.max(w, h.userData.ps ? h.userData.ps.w : 0); if (w > 0.8) break; } window.__p2 = { ped: true, w: Math.round(w * 100) / 100, blicke: P.stats.blicke, kopf: !!(h.userData.ps && h.userData.ps.qMod) }; return JSON.stringify(window.__p2); })()",
+  "js": "(async () => { const G = window.G, P = window.PASSANTEN, pl = G.player; if (pl.car) G.toggleCar(); pl.wanted = 0; await warteBis(() => G.X.peds.some(h => h.visible && h.userData.state === 'walk' && h.userData.bones && h.userData.bones.Head), 20000); const h = G.X.peds.filter(h => h.visible && h.userData.state === 'walk' && !h.userData.cop && h.userData.bones && h.userData.bones.Head).sort((a, b) => a.position.distanceTo(pl.pos) - b.position.distanceTo(pl.pos))[0]; if (!h) { window.__p2 = { ped: false }; return JSON.stringify(window.__p2); } window.__pp = h; P.zuruecksetzen(); let w = 0; for (let i = 0; i < 40; i++) { const r = h.rotation.y + 0.8; const x = h.position.x + Math.sin(r) * 2.6, z = h.position.z + Math.cos(r) * 2.6; pl.pos.set(x, h.position.y, z); if (pl.mesh) pl.mesh.position.copy(pl.pos); await warteBilder(1); w = Math.max(w, h.userData.ps ? h.userData.ps.w : 0); if (w > 0.8) break; } window.__p2 = { ped: true, w: Math.round(w * 100) / 100, blicke: P.stats.blicke, kopf: !!(h.userData.ps && h.userData.ps.qMod) }; return JSON.stringify(window.__p2); })()",
   "expect": "(r => !!r && r.ped && r.w > 0.5 && r.blicke >= 1 && r.kopf)(window.__p2)"
  },
  {
   "n": "pass_3_sprechblase",
   "wait": 1200,
   "js": "(async () => { const P = window.PASSANTEN, h = window.__pp; let ok = P.blasen > 0; if (!ok && h) ok = P.sprechen(h); await warteBilder(2); const el = document.querySelector('.sprechblase'); const text = el ? el.textContent : ''; const sp = P.SPRUECHE.find(s => s.t === text); const k = P.lage(); window.__p3 = { ok, blasen: P.blasen, text, lage: [...k], passt: !!sp && (!sp.k || sp.k.every(x => k.has(x))) }; return JSON.stringify(window.__p3); })()",
-  "expect": "(r => !!r && r.blasen >= 1 && r.text.length > 2 && r.passt)(window.__p3)"
+  "expect": "(r => !!r && r.blasen >= 1 && r.text.length > 2 && r.passt && r.lage.includes('bornheim'))(window.__p3)"
  },
  {
   "n": "pass_4_kosten",
