@@ -1,0 +1,1 @@
+- Grafikmenü (#152): Passt die gewählte Stufe nicht zum Stand beim Laden (von „Niedrig“ hoch oder zurück), steht unter der Auswahl der Hinweis, dass Höhendunst, Licht, Autolack und Wasser erst nach dem Neuladen erscheinen; auf schwacher GPU fehlt er, dort kommt der Dunst nie. Probe dunst-hinweis.

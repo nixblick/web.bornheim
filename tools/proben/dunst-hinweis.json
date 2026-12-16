@@ -1,0 +1,9 @@
+[
+ {
+  "n": "hinweis_gegenstufe",
+  "shot": false,
+  "wait": 3000,
+  "js": "(async () => { for (let i = 0; i < 170 && !(window.G && window.G.opts); i++) await new Promise(r => setTimeout(r, 1000)); const G = window.G, s = document.getElementById('o_quality'), h = document.getElementById('o_quality_hint'); const vorher = h.style.display; s.value = G.LOW_GFX ? 'hoch' : 'niedrig'; s.dispatchEvent(new Event('change')); await new Promise(r => setTimeout(r, 300)); window.__hinweis = { low: G.LOW_GFX, weak: G.WEAK_GPU, vorher, gegen: h.style.display }; s.value = G.LOW_GFX ? 'niedrig' : 'hoch'; s.dispatchEvent(new Event('change')); await new Promise(r => setTimeout(r, 300)); window.__hinweis.zurueck = h.style.display; return JSON.stringify(window.__hinweis); })()",
+  "expect": "window.__hinweis.vorher === 'none' && window.__hinweis.zurueck === 'none' && window.__hinweis.gegen === (window.__hinweis.weak ? 'none' : '')"
+ }
+]
