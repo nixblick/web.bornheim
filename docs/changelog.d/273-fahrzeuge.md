@@ -1,0 +1,1 @@
+- Fahrzeugbau (Modell-Autos, E-Auto, Taxi, Streife, Kommandowagen, Bus, Kastenauto, Fahrrad, Motorrad, Rettungswagen) als eigenes Modul `fahrzeuge.js` aus game.js gelöst (#273, #118), Verhalten unverändert.
