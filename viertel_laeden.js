@@ -1,8 +1,8 @@
 // Vorzeigeviertel, Teil laeden (André 14.12.2026): Erdgeschoss aller Fronten am Platz, 10 cm vor der Wand, bis f.base+3,28.
 // Ladenfront: Sockel und Pfeiler aus Naturstein, Schaufenster mit schlanken Rahmen, zurückgesetzte Glastür, Kämpfer, Schildband
-// mit Schrift (ein 2048er-Atlas), dazu Markisen, Nasenschilder, Wandlampen, Aufsteller, Kübel und Haustüren mit Stufen.
+// mit Schrift (ein 2048er-Atlas, große kräftige Schilder, je Laden anderer Grund), dazu Markisen, Nasenschilder, Wandlampen (schwacher Kegel nach unten), Aufsteller, Kübel und Altbau-Haustüren (Kassetten, Sprossen, Messing) mit Stufen. Je Haus ein anderer Naturstein.
 // Das Schaufensterglas zeigt per Interior Mapping einen 4 m tiefen Raum (Decke mit Leuchten, Boden, Regale, Auslage).
-// Acht Draw-Calls: Stein, Putz, Holz, Metall, Stoff, Schilder, Glas, Licht. Geometrie wird hier direkt gesammelt (schneller).
+// Neun Draw-Calls: Stein, Putz, Holz, Metall, Stoff, Pflanzen, Schilder, Glas, Licht. Nur große Teile (Stein, Putz, Markisen) werfen Schatten. Geometrie wird hier direkt gesammelt (schneller).
 // Fronten unter 5 m bleiben Putz oder Naturstein, höchstens mit Haustür.
 
 // Läden: t = Schilder, g = Innenraum-Gruppe im Shader, p = Piktogramm für das Nasenschild, a = Kreidetafel, m = Markisen-Anteil
@@ -36,22 +36,26 @@ const ARTEN = {
 const ALIAS = { interior_decoration: 'deko', houseware: 'haushalt', supermarket: 'markt', alcohol: 'wein', doityourself: 'eisen', shoes: 'clothes', gift: 'deko', convenience: 'kiosk' };
 const ZUFALL_ARTEN = ['bakery', 'cafe', 'books', 'florist', 'stationery', 'clothes', 'wein', 'hairdresser', 'deko', 'optician', 'greengrocer', 'kiosk', 'deli'];
 const OHNE_LADEN = new Set(['doctors', 'atm', 'dentist', 'post_box']);
-// Farben, gedeckt
-const PUTZ = [0xe3dccb, 0xd6c9ab, 0xcbbf9f, 0xc9c4b7, 0xb8c1ae, 0xcdb7a2, 0xaab5be, 0xd9d0bd];
-const STEIN = [0xb4afa4, 0xc2a984, 0xa98471, 0x9a9b92, 0xc4baa4];
-const DUNKEL = [0x26382e, 0x3a2a22, 0x27303d, 0x2d2f31, 0x4a2d2d, 0x39463a];
-const HELL = [0xe0d8c4, 0xcfc5ac, 0xbcc4b2, 0xc9c6bc, 0xd7c9b0];
+// Farben, gedeckt. Je Haus ein Naturstein mit passendem Sockel, Putz und Schildband (Mainsandstein rot, Kalkstein, Basalt, gelber und grünlicher Sandstein)
+const STEINE = [
+  { c: 0xc0664a, sock: 0x7e4636, putz: [0xe6dcc4, 0xd8c8a4, 0xcdd2c0, 0xc9d0d6], band: [0x2f5a42, 0xf0ead8, 0x25405f] },
+  { c: 0xe6dcc2, sock: 0x7b7d80, putz: [0xb9c4b0, 0xaebbc6, 0xcfae92, 0xd8c07e], band: [0x7a2e2e, 0x2f5a42, 0x2a4a72] },
+  { c: 0x6a6d72, sock: 0x44474c, putz: [0xece6d6, 0xded9c8, 0xd0d8d4, 0xe3cfae], band: [0xf0ead8, 0x7a2e2e, 0x6b4528] },
+  { c: 0xd0a35e, sock: 0x8a6a44, putz: [0xe8e2d0, 0xbac4b4, 0xacb9c8, 0xd9b7a6], band: [0x25405f, 0x2f5a42, 0x7a2e2e] },
+  { c: 0xa3ab96, sock: 0x5c6258, putz: [0xe9e1cc, 0xd6c5a2, 0xcdbcb0, 0xdad4c6], band: [0x7a2e2e, 0x6b4528, 0xf0ead8] },
+];
 const METALL = [0x2a2c2e, 0x34302a, 0x1f2b26, 0x3c4045, 0x4a3b2a];
-const RAHMEN_HOLZ = [0x24402f, 0x5a2a2a, 0x25344a, 0x2f2a26, 0xd9d2bf, 0x3a4a40];
-const TUEREN = [0x24402f, 0x5a2a2a, 0x24324a, 0x3a2c22, 0x2c2e30, 0x6b4a2c];
+const RAHMEN_HOLZ = [0x2f5a42, 0x7a2e2e, 0x2a4a72, 0x3a3128, 0xe4ddca, 0x4a6a55];
+// Haustüren, deutlich heller: Eiche, Flaschengrün, Weinrot, Petrol, Taubenblau, Senf
+const TUEREN = [0xbb8240, 0x3f8a62, 0xa83a48, 0x2a8394, 0x5079ad, 0xc9a23c];
 const MARKISEN = [[0xe4dcc6, 0x7a2e2e], [0xe4dcc6, 0x2f4f3f], [0xe4dcc6, 0x2e4466], [0xd8cdb2, 0x8a6a3a], [0x8a3a36, 0], [0x3a5a56, 0], [0x2f4a6a, 0], [0xe0d6bc, 0x4a5a3a]];
-const MESSING = 0xa8884a;
+const MESSING = 0xe6c46c;
 // Atlas
-const AT = 2048, SIGN_H = 74, SIGN_ZEILEN = 20, PIKTO_Y = 1536, KREIDE_Y = 1792, KREIDE_B = 292, SIGN_M = 150; // Schild 0,49 m hoch, 150 Pixel je Meter
+const AT = 2048, SIGN_H = 96, SIGN_ZEILEN = 16, PIKTO_Y = 1536, KREIDE_Y = 1792, KREIDE_B = 292, SIGN_M = 150; // Schild 0,64 m hoch, 150 Pixel je Meter
 const BREITEN = [272, 352, 432, 512, 608, 704];
 const SCHRIFTEN = [
-  s => `bold ${s}px Georgia, "Times New Roman", serif`, s => `bold ${s}px "Helvetica Neue", Arial, sans-serif`, s => `italic bold ${s}px Georgia, serif`,
-  s => `bold ${s}px Rockwell, "Courier New", serif`, s => `${s}px "Trebuchet MS", Arial, sans-serif`];
+  s => `bold ${s}px Georgia, "Times New Roman", serif`, s => `900 ${s}px "Helvetica Neue", Arial, sans-serif`, s => `italic bold ${s}px Georgia, serif`,
+  s => `bold ${s}px Rockwell, "Trebuchet MS", Arial, sans-serif`, s => `bold ${s}px "Trebuchet MS", Arial, sans-serif`];
 const KREIDE = [['Heute frisch', 'Brezeln · Brot', 'Kuchen vom Blech'], ['Kaffee & Kuchen', 'Stück 3,90 €', 'Milchkaffee 3,20 €'], ['Tagesgericht', 'Hausmannskost', 'mit Salat 11,50 €'],
   ['Mittagstisch', 'Schnitzel · Bratwurst', 'Pommes 3,50 €'], ['Frisch vom Feld', 'Äpfel · Birnen', 'regional'], ['Zeitungen', 'Zeitschriften', 'kalte Getränke'], ['Wein offen', 'Schoppen 3,80 €', 'Käse & Brot']];
 
@@ -74,14 +78,14 @@ float gR(vec2 p, vec2 h) { vec2 a = abs(p) - h; return step(max(a.x, a.y), 0.0);
 float gE(vec2 p, vec2 r) { vec2 q = p / r; return step(dot(q, q), 1.0); }
 vec3 gFarbe(float r) {
   float k = floor(fract(r) * 8.0);
-  if (k < 1.0) return vec3(0.66, 0.2, 0.17);
-  if (k < 2.0) return vec3(0.2, 0.38, 0.56);
-  if (k < 3.0) return vec3(0.86, 0.7, 0.26);
-  if (k < 4.0) return vec3(0.24, 0.5, 0.32);
-  if (k < 5.0) return vec3(0.84, 0.82, 0.76);
-  if (k < 6.0) return vec3(0.58, 0.32, 0.5);
-  if (k < 7.0) return vec3(0.88, 0.5, 0.2);
-  return vec3(0.22, 0.24, 0.28);
+  if (k < 1.0) return vec3(0.56, 0.22, 0.19);
+  if (k < 2.0) return vec3(0.25, 0.37, 0.5);
+  if (k < 3.0) return vec3(0.76, 0.64, 0.34);
+  if (k < 4.0) return vec3(0.28, 0.45, 0.32);
+  if (k < 5.0) return vec3(0.8, 0.77, 0.7);
+  if (k < 6.0) return vec3(0.5, 0.34, 0.46);
+  if (k < 7.0) return vec3(0.74, 0.5, 0.28);
+  return vec3(0.24, 0.26, 0.3);
 }
 vec4 gItem(vec2 q, float grp, float sd, float row) {
   float cw = 0.2;
@@ -91,51 +95,86 @@ vec4 gItem(vec2 q, float grp, float sd, float row) {
   vec2 p = vec2(q.x - (i + 0.5) * cw, q.y);
   float r = gh2(vec2(i, sd * 17.0 + row * 5.0));
   float r2 = gh2(vec2(i + 13.0, sd * 5.0 + row * 3.0));
-  vec3 c = gFarbe(r * 3.1 + sd);
+  float cl = gh2(vec2(floor(q.x / 0.7) + 40.0, sd * 3.0 + row));
+  float lueck = 0.2; if (grp == 6.0) lueck = 0.08; else if (grp == 7.0) lueck = -1.0;
+  if (cl < lueck) return vec4(0.0);
+  if (grp != 3.0 && grp != 7.0 && grp != 6.0) p.y = p.y / (0.72 + 0.6 * cl);
+  vec3 c = mix(gFarbe(r * 3.1 + sd), gFarbe(sd * 5.3 + 1.0), 0.35);
   float m = 0.0;
   if (r2 < 0.1 && grp != 6.0 && grp != 7.0) return vec4(0.0);
   if (grp == 6.0) {
-    float hh = 0.17 + 0.16 * r2; float ww = cw * (0.3 + 0.2 * r);
+    float hh = 0.15 + 0.2 * r2; float ww = cw * (0.28 + 0.22 * r);
     m = gR(p - vec2(0.0, hh * 0.5), vec2(ww, hh * 0.5));
-    c *= 0.8; c = mix(c, vec3(0.9, 0.84, 0.66), step(0.8, fract(p.y * 6.0)) * step(0.5, r2) * 0.6);
+    c *= 0.82; c = mix(c, vec3(0.9, 0.84, 0.66), step(0.8, fract(p.y * 6.0)) * step(0.5, r2) * 0.6);
   } else if (grp == 11.0) {
+    float k = floor(r * 3.0);
+    c = k < 1.0 ? vec3(0.13, 0.22, 0.13) : (k < 2.0 ? vec3(0.28, 0.15, 0.09) : vec3(0.62, 0.6, 0.3));
     m = max(gR(p - vec2(0.0, 0.11), vec2(0.045, 0.11)), gR(p - vec2(0.0, 0.27), vec2(0.014, 0.06)));
-    c = mix(vec3(0.12, 0.2, 0.12), vec3(0.28, 0.14, 0.08), step(0.5, r));
     if (p.y > 0.06 && p.y < 0.13 && abs(p.x) < 0.046) c = vec3(0.9, 0.86, 0.75);
+    if (p.y > 0.31) c = vec3(0.7, 0.55, 0.2);
   } else if (grp == 5.0) {
     float k = floor(r * 4.0);
-    c = k < 1.0 ? vec3(0.75, 0.15, 0.1) : (k < 2.0 ? vec3(0.35, 0.58, 0.16) : (k < 3.0 ? vec3(0.9, 0.5, 0.12) : vec3(0.9, 0.78, 0.2)));
+    c = k < 1.0 ? vec3(0.66, 0.18, 0.12) : (k < 2.0 ? vec3(0.4, 0.56, 0.2) : (k < 3.0 ? vec3(0.82, 0.5, 0.15) : vec3(0.84, 0.72, 0.24)));
     m = max(gE(p - vec2(0.0, 0.1), vec2(0.12, 0.1)), gE(p - vec2(0.0, 0.28), vec2(0.1, 0.09)) * step(0.4, r2));
+    if (p.y < 0.02) { m = 1.0; c = vec3(0.45, 0.32, 0.2); }
   } else if (grp == 12.0) {
-    c = r < 0.25 ? vec3(0.85, 0.4, 0.55) : (r < 0.5 ? vec3(0.9, 0.82, 0.3) : (r < 0.75 ? vec3(0.9, 0.88, 0.84) : vec3(0.6, 0.35, 0.65)));
+    c = r < 0.25 ? vec3(0.8, 0.45, 0.55) : (r < 0.5 ? vec3(0.86, 0.78, 0.34) : (r < 0.75 ? vec3(0.88, 0.86, 0.82) : vec3(0.58, 0.38, 0.62)));
     m = gE(p - vec2(0.0, 0.36), vec2(0.11, 0.1));
     if (m < 0.5 && gR(p - vec2(0.0, 0.15), vec2(0.012, 0.15)) > 0.5) { m = 1.0; c = vec3(0.25, 0.5, 0.22); }
   } else if (grp == 1.0) {
-    c = mix(vec3(0.62, 0.38, 0.18), vec3(0.8, 0.58, 0.3), r);
-    m = max(gE(p - vec2(0.0, 0.07), vec2(0.14, 0.07)), gE(p - vec2(0.0, 0.19), vec2(0.08, 0.06)) * step(0.5, r2));
-    c *= 0.9 + 0.1 * step(0.5, fract(p.x * 14.0));
+    float t = floor(r * 3.0);
+    c = mix(vec3(0.58, 0.34, 0.15), vec3(0.8, 0.56, 0.28), r2);
+    if (t < 1.0) {
+      m = gE(p - vec2(0.0, 0.075), vec2(0.15, 0.075));
+      c *= 0.9 + 0.2 * step(0.5, fract((p.x + p.y * 1.3) * 15.0));
+    } else if (t < 2.0) {
+      vec2 b = p - vec2(0.0, 0.1);
+      m = max(step(abs(length(b) - 0.075), 0.02), gR(b - vec2(0.0, -0.03), vec2(0.105, 0.016)));
+      c = mix(c, vec3(0.92, 0.88, 0.8), step(0.93, gh2(floor(p * 70.0))) * 0.8);
+    } else {
+      m = gE(vec2(abs(p.x) - 0.075, p.y - 0.05), vec2(0.07, 0.05));
+      c *= 1.05 - 0.12 * step(0.5, fract(p.y * 22.0));
+    }
   } else if (grp == 4.0) {
     float k = floor(r * 4.0);
-    c = k < 1.0 ? vec3(0.9, 0.9, 0.88) : (k < 2.0 ? vec3(0.3, 0.55, 0.75) : (k < 3.0 ? vec3(0.35, 0.65, 0.5) : vec3(0.8, 0.3, 0.3)));
+    c = k < 1.0 ? vec3(0.88, 0.88, 0.85) : (k < 2.0 ? vec3(0.34, 0.55, 0.72) : (k < 3.0 ? vec3(0.38, 0.63, 0.5) : vec3(0.74, 0.34, 0.32)));
     m = gR(p - vec2(0.0, 0.07 + 0.04 * r2), vec2(0.035 + 0.03 * r, 0.07 + 0.04 * r2));
     if (r2 > 0.7) { m = gR(p - vec2(0.0, 0.07), vec2(0.035, 0.07)); c = vec3(0.5, 0.3, 0.1); }
   } else if (grp == 10.0) {
     float hh = 0.1 + 0.06 * r2;
     c = gFarbe(r * 5.0) * 1.1; m = gR(p - vec2(0.0, hh), vec2(0.045, hh));
-    if (p.y > hh * 2.0 - 0.04) c = vec3(0.9);
+    if (p.y > hh * 2.0 - 0.04) c = vec3(0.88);
   } else if (grp == 3.0) {
-    float d1 = abs(length(p - vec2(-0.06, 0.055)) - 0.035); float d2 = abs(length(p - vec2(0.06, 0.055)) - 0.035);
-    m = min(1.0, step(d1, 0.006) + step(d2, 0.006) + gR(p - vec2(0.0, 0.07), vec2(0.03, 0.004)));
-    c = r < 0.33 ? vec3(0.1, 0.08, 0.07) : (r < 0.66 ? vec3(0.4, 0.25, 0.12) : vec3(0.8, 0.65, 0.3));
+    vec2 pl = p - vec2(-0.06, 0.055); vec2 pr = p - vec2(0.06, 0.055);
+    float ring = max(step(abs(length(pl) - 0.036), 0.009), step(abs(length(pr) - 0.036), 0.009));
+    float brueck = gR(p - vec2(0.0, 0.07), vec2(0.026, 0.006));
+    float linse = max(step(length(pl), 0.036), step(length(pr), 0.036));
+    c = r < 0.33 ? vec3(0.14, 0.11, 0.1) : (r < 0.66 ? vec3(0.5, 0.3, 0.15) : vec3(0.78, 0.64, 0.32));
+    m = max(ring, brueck);
+    if (m < 0.5 && linse > 0.5) { m = 0.45; c = vec3(0.6, 0.72, 0.8); }
+    if (p.y < 0.012) { m = 1.0; c = vec3(0.85); }
   } else if (grp == 7.0) {
-    float w = 0.1 + 0.1 * (1.0 - clamp(p.y / 0.8, 0.0, 1.0)) + 0.05 * step(0.5, p.y) * step(p.y, 0.72);
-    m = step(abs(p.x), w) * step(p.y, 0.8) * step(0.0, p.y);
-    c *= 0.85;
+    float kk = floor(r * 4.0);
+    vec3 g1 = kk < 1.0 ? vec3(0.6, 0.24, 0.26) : (kk < 2.0 ? vec3(0.24, 0.35, 0.5) : (kk < 3.0 ? vec3(0.76, 0.68, 0.5) : vec3(0.3, 0.42, 0.34)));
+    float y = p.y;
+    float tw = mix(0.07, 0.115, smoothstep(0.48, 0.66, y));
+    float torso = step(abs(p.x), tw) * step(0.4, y) * step(y, 0.66);
+    float rock = step(abs(p.x), mix(0.2, 0.09, smoothstep(0.1, 0.42, y))) * step(0.12, y) * step(y, 0.42);
+    float hose = gR(vec2(abs(p.x) - 0.045, y - 0.22), vec2(0.035, 0.2));
+    float unten = r2 < 0.5 ? rock : hose;
+    float kopf = gE(p - vec2(0.0, 0.76), vec2(0.045, 0.055));
+    float hals = gR(p - vec2(0.0, 0.69), vec2(0.018, 0.03));
+    m = max(max(torso, unten), max(kopf, hals));
+    c = g1;
+    if (torso < 0.5 && unten < 0.5) c = vec3(0.82, 0.78, 0.72);
+    else if (unten > 0.5 && torso < 0.5 && r2 >= 0.5) c = g1 * 0.55;
+    if (y < 0.05 && abs(p.x) < 0.08) { m = 1.0; c = vec3(0.3, 0.3, 0.32); }
   } else {
     if (r < 0.4) m = gR(p - vec2(0.0, 0.08 + 0.1 * r2), vec2(0.06, 0.08 + 0.1 * r2));
     else if (r < 0.7) { m = max(gE(p - vec2(0.0, 0.09), vec2(0.06, 0.09)), gR(p - vec2(0.0, 0.2), vec2(0.015, 0.04))); }
     else m = gE(p - vec2(0.0, 0.035), vec2(0.1, 0.035));
   }
+  c *= 0.84 + 0.2 * (1.0 - clamp(abs(p.x) / (cw * 0.5), 0.0, 1.0));
   return vec4(c, m);
 }
 vec3 gFlur(vec2 q) {
@@ -143,8 +182,39 @@ vec3 gFlur(vec2 q) {
   vec2 l = vec2((fract(q.x / 2.4) - 0.5) * 2.4, q.y - 2.1);
   return c + vec3(0.9, 0.6, 0.25) * exp(-1.2 * length(l));
 }
+vec3 gTheke(vec2 q, float sd) {
+  vec3 holz = mix(vec3(0.42, 0.27, 0.16), vec3(0.24, 0.33, 0.3), step(0.5, gh1(sd * 3.0)));
+  if (q.y < 0.95) return holz * (0.78 + 0.22 * step(0.03, fract(q.x / 0.55))) * (0.8 + 0.25 * q.y);
+  if (q.y < 1.0) return vec3(0.86, 0.83, 0.77);
+  float yy = q.y - 1.0;
+  vec3 c = vec3(0.5, 0.43, 0.35);
+  float ci = floor(q.x / 0.9); float cx = q.x - (ci + 0.5) * 0.9; float rr = gh2(vec2(ci, sd * 11.0));
+  if (rr < 0.34) {
+    if (gR(vec2(cx, yy - 0.24), vec2(0.3, 0.24)) > 0.5) {
+      c = mix(vec3(0.66, 0.68, 0.7), vec3(0.2, 0.2, 0.22), step(0.2, yy));
+      if (yy < 0.12 && abs(cx) < 0.2) c = vec3(0.1);
+      if (yy > 0.3 && yy < 0.34) c = vec3(0.7, 0.2, 0.15);
+    }
+  } else if (rr < 0.68) {
+    if (yy < 0.04 && abs(cx) < 0.3) c = vec3(0.9);
+    else if (yy >= 0.04 && gE(vec2(cx, yy - 0.04), vec2(0.27, 0.3)) > 0.5) { c = vec3(0.74, 0.8, 0.84); if (yy < 0.15 && abs(cx) < 0.23) c = vec3(0.82, 0.56, 0.32); }
+  } else {
+    if (gR(vec2(abs(cx) - 0.2, yy - 0.05), vec2(0.07, 0.05)) > 0.5) c = vec3(0.92, 0.9, 0.86);
+    if (gR(vec2(cx, yy - 0.2), vec2(0.05, 0.2)) > 0.5) c = vec3(0.35, 0.5, 0.55);
+  }
+  return c;
+}
+vec3 gLampen(vec2 q, vec3 wand) {
+  vec2 l = vec2((fract(q.x / 1.5) - 0.5) * 1.5, q.y - 2.75);
+  vec3 c = wand * 0.85 + vec3(0.55, 0.36, 0.14) * exp(-2.5 * length(l * vec2(1.0, 1.4)));
+  if (abs(l.x) < 0.004 && l.y > 0.0) c = vec3(0.1);
+  if (gE(l, vec2(0.17, 0.1)) > 0.5 && l.y > -0.05) c = vec3(0.13, 0.2, 0.15);
+  if (l.y < -0.02 && length(l - vec2(0.0, -0.05)) < 0.07) c = vec3(1.6, 1.3, 0.8);
+  return c;
+}
 vec3 gWand(vec2 q, float grp, float sd, vec3 wand) {
   if (grp > 12.5) return gFlur(q);
+  if (grp == 2.0) { if (q.y < 1.61) return gTheke(q, sd); if (q.y > 2.5) return gLampen(q, wand); }
   if (grp == 8.0 && q.y > 1.0) {
     float fr = step(fract(q.x / 1.3), 0.03);
     vec3 m = vec3(0.66, 0.74, 0.78) * (0.8 + 0.2 * sin(q.x * 2.3 + q.y * 1.7));
@@ -161,7 +231,8 @@ vec3 gWand(vec2 q, float grp, float sd, vec3 wand) {
     if (yy < 0.025) c = vec3(0.5, 0.37, 0.25);
     else {
       c = wand * 0.64;
-      if (!(grp == 2.0 && k < 2.0) && !(grp == 9.0 && k < 3.0)) { vec4 w = gItem(vec2(q.x, yy - 0.025), gg, sd, k); c = mix(c, w.rgb, w.a); }
+      if (!(grp == 9.0 && k < 3.0)) { vec4 w = gItem(vec2(q.x, yy - 0.025), gg, sd, k); c = mix(c, w.rgb, w.a); }
+      c *= 1.0 - 0.42 * smoothstep(0.2, 0.42, yy);
     }
   }
   return c;
@@ -199,7 +270,8 @@ vec4 gAuslage(vec2 q, float grp, float sd) {
       if (q.y > 1.9 && gE(vec2(cx, q.y - 2.15), vec2(0.2, 0.1)) > 0.5) o = vec4(1.0, 0.86, 0.55, 1.0);
     }
   } else if (grp == 7.0) {
-    if (q.y > 1.625 && q.y < 1.655) o = vec4(0.6, 0.6, 0.62, 1.0);
+    if (q.y > 0.4 && q.y < 0.82) o = vec4(0.6, 0.55, 0.5, 1.0);
+    else if (q.y > 1.625 && q.y < 1.655) o = vec4(0.6, 0.6, 0.62, 1.0);
     else if (q.y > 0.82 && q.y < 1.62) { vec4 w = gItem(vec2(q.x, q.y - 0.82), 7.0, sd, 1.0); if (w.a > 0.5) o = w; }
   } else if (grp == 8.0) {
     float ci = floor(q.x / 1.4); float cx = q.x - (ci + 0.5) * 1.4; float rr = gh2(vec2(ci, sd));
@@ -241,7 +313,7 @@ vec3 gRaum(vec3 p, vec3 d, float grp, float sd, float W) {
   if (grp == 4.0) wand = vec3(0.88, 0.89, 0.88); else if (grp == 6.0) wand = vec3(0.5, 0.4, 0.3); else if (grp == 11.0) wand = vec3(0.42, 0.32, 0.24);
   else if (grp == 2.0) wand = mix(vec3(0.62, 0.5, 0.38), vec3(0.45, 0.52, 0.45), step(0.5, gh1(sd * 3.0)));
   vec3 c; float licht = 1.0;
-  if (t == tz) { c = gWand(h.xy, grp, sd, wand); licht = 0.78 + 0.22 * smoothstep(0.0, 2.6, h.y); }
+  if (t == tz) { c = gWand(h.xy, grp, sd, wand); licht = 0.86 * (0.8 + 0.22 * smoothstep(0.0, 2.6, h.y)); }
   else if (t == ty) {
     if (d.y > 0.0) {
       vec2 lq = vec2(fract(h.x / 1.7) - 0.5, fract(h.z / 1.6) - 0.5) * vec2(1.7, 1.6);
@@ -250,7 +322,8 @@ vec3 gRaum(vec3 p, vec3 d, float grp, float sd, float W) {
       vec2 lq = vec2(fract(h.x / 1.7) - 0.5, fract(h.z / 1.6) - 0.5) * vec2(1.7, 1.6);
       c = gBoden(h.xz, grp, sd); licht = 0.45 + 0.65 * exp(-1.1 * dot(lq, lq));
     }
-  } else { c = gWand(vec2(h.z, h.y), grp, sd, wand * 0.95); licht = 0.7; }
+  } else { c = gWand(vec2(h.z, h.y), grp, sd, wand * 0.95); licht = 0.78; }
+  if (t != tz) licht *= 1.0 - 0.42 * clamp(h.z / D, 0.0, 1.0);
   float ta = (0.7 - p.z) / d.z;
   if (ta > 0.0 && ta < t) {
     vec3 a = p + d * ta;
@@ -266,6 +339,7 @@ vec3 gGlas() {
   vec3 p = vec3(vL.x, vL.y, 0.0);
   float grp = floor(vF.z + 0.5); float sd = vF.w; float dimm = vG.x; float W = vG.y;
   vec3 c = gRaum(p, d, grp, sd, W);
+  if (grp > 13.5) c = c * (1.25 + 0.9 * uNacht) + vec3(0.2, 0.12, 0.04);
   float dist = length(vWP - cameraPosition);
   c = mix(c, vec3(0.46, 0.4, 0.33), smoothstep(16.0, 46.0, dist) * 0.7);
   c = pow(max(c, vec3(0.0)), vec3(2.2));
@@ -278,9 +352,11 @@ vec3 gGlas() {
   vec3 rr = reflect(rd, N);
   float skyl = smoothstep(0.12, 0.45, rr.y + 0.06 * sin(vWP.x * 0.9 + vWP.z * 0.7));
   vec3 himmel = mix(vec3(0.62, 0.7, 0.8), vec3(0.28, 0.48, 0.85), clamp(rr.y * 1.4, 0.0, 1.0));
-  vec3 gegen = vec3(0.34, 0.31, 0.28) * (0.55 + 0.45 * clamp(rr.y * 3.0, 0.0, 1.0));
+  float fx = dot(vWP.xz + rr.xz * 14.0, u);
+  float fen = step(0.55, fract(fx * 0.42)) * step(0.45, fract(rr.y * 4.2 + 0.3));
+  vec3 gegen = mix(vec3(0.3, 0.285, 0.27), vec3(0.4, 0.36, 0.31) * (0.72 + 0.5 * fen), smoothstep(-0.05, 0.08, rr.y)) * (0.6 + 0.4 * clamp(rr.y * 3.0 + 0.4, 0.0, 1.0));
   vec3 sp = mix(gegen, himmel, skyl) * mix(0.03, 1.0, uTag);
-  float rf = fr * 0.85 + 0.07 + 0.12 * uNass;
+  float rf = (fr * 0.85 + 0.09 + 0.12 * uNass) * (grp > 13.5 ? 0.3 : 1.0);
   return c * lampe * hell + sp * rf;
 }
 `;
@@ -316,13 +392,16 @@ export function baueLaeden(K) {
     c.fillStyle = '#f4f4f2'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(0,0,0,.07)';
     for (let i = 0; i < w; i += 2) { c.fillRect(i, 0, 1, h); c.fillRect(0, i, w, 1); }
   });
-  const texLicht = X.canvasTex(128, 128, c => {
+  const texLicht = X.canvasTex(256, 128, c => { // links: runder Schein (Boden, Leuchtkörper), rechts: weicher Kegel nach unten (Wandlampe)
     const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.4)'); g.addColorStop(1, 'rgba(255,255,255,0)');
     c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+    const im = c.createImageData(128, 128), d = im.data;
+    for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const nx = (x - 63.5) / 64, t = y / 127, hw = .2 + .8 * t, a = Math.pow(1 - t, 1.4) * Math.pow(Math.max(0, 1 - Math.abs(nx) / hw), 1.6), i = (y * 128 + x) * 4; d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = Math.round(a * 255); }
+    c.putImageData(im, 128, 0);
   });
   for (const t of [texStein, texPutz, texHolz, texStoff, texLicht]) { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; }
 
-  // ---- Materialien (acht Draw-Calls)
+  // ---- Materialien (neun Draw-Calls)
   const mStein = new T.MeshStandardMaterial({ vertexColors: true, map: texStein, roughness: .93, metalness: 0 });
   const mPutz = new T.MeshStandardMaterial({ vertexColors: true, map: texPutz, roughness: .95, metalness: 0 });
   const mHolz = new T.MeshStandardMaterial({ vertexColors: true, map: texHolz, roughness: .6, metalness: 0 });
@@ -341,10 +420,10 @@ export function baueLaeden(K) {
   };
 
   // ---- Sammler: je Material ein Puffer, Eckpunkte gleich in Weltkoordinaten
-  const sacke = new Map();
-  const sack = (mat, o = {}) => { const s = { mat, k: o.k || 1, farbe: !!o.farbe, glas: !!o.glas, sch: !!o.sch, P: [], N: [], U: [], C: [], F: [], G: [] }; sacke.set(mat, s); return s; };
-  const sStein = sack(mStein, { k: .5, farbe: 1, sch: 1 }), sPutz = sack(mPutz, { k: .66, farbe: 1, sch: 1 }), sHolz = sack(mHolz, { k: 1, farbe: 1, sch: 1 }), sMet = sack(mMetall, { farbe: 1, sch: 1 });
-  const sStoff = sack(mStoff, { farbe: 1, sch: 1 }), sSchild = sack(mSchild, { sch: 1 }), sGlas = sack(mGlas, { glas: 1 }), sLicht = sack(mLicht, { farbe: 1 });
+  const sacke = [];
+  const sack = (mat, o = {}) => { const s = { mat, k: o.k || 1, farbe: !!o.farbe, glas: !!o.glas, sch: !!o.sch, P: [], N: [], U: [], C: [], F: [], G: [] }; sacke.push(s); return s; };
+  const sStein = sack(mStein, { k: .5, farbe: 1, sch: 1 }), sPutz = sack(mPutz, { k: .66, farbe: 1, sch: 1 }), sHolz = sack(mHolz, { k: 1, farbe: 1 }), sMet = sack(mMetall, { farbe: 1 });
+  const sStoff = sack(mStoff, { farbe: 1, sch: 1 }), sPfl = sack(mStoff, { farbe: 1 }), sSchild = sack(mSchild, { sch: 1 }), sGlas = sack(mGlas, { glas: 1 }), sLicht = sack(mLicht, { farbe: 1 });
   /** Dreieck; Punkte [s, y, o] im Frontrahmen (f null: schon Welt), nl Normale im Frontrahmen */
   function tri(S, f, a, b, c, nl, ua, ub, uc, col, ex) {
     const n = f ? [f.ux * nl[0] + f.nx * nl[2], nl[1], f.uz * nl[0] + f.nz * nl[2]] : nl;
@@ -404,13 +483,15 @@ export function baueLaeden(K) {
     slots.set(key, S); jobs.push(c => zeichneSchild(c, x, y, bucket, SIGN_H, { text, stil, fo, pal, rot }));
     return S;
   }
-  const PAL_HOLZ = [['#3b2b1f', '#e8d8a8'], ['#24402f', '#e6d9a8'], ['#4a2424', '#e9dcb8'], ['#1f2f46', '#e4d6a2']];
-  const PAL_EMAILLE = [['#efe9d9', '#22262a'], ['#20456b', '#f2ecd8'], ['#2f5a42', '#f2ecd8'], ['#f1ede2', '#7a2626'], ['#d9c9a0', '#2a2f3a']];
-  const PAL_BUCH = [['#b89a52', '#40331a'], ['#cfd2d4', '#33373a'], ['#2c2f33', '#12130f'], ['#efe8d8', '#4a4036'], ['#7b2a2a', '#2a0f0f'], ['#2d4a3a', '#101e16']];
-  const PAL_GLAS = [['#14181a', '#d4b46a'], ['#101a2a', '#e6dcc0']];
+  // Schildgründe (Grund, Schrift): hell auf dunkel oder dunkel auf hell, kräftiger Kontrast
+  const PAL_HOLZ = [['#7a4e2a', '#fff3cf'], ['#2c5a40', '#f8f1d2'], ['#8a2f2f', '#fdf0d4'], ['#24466e', '#faf2da'], ['#3b2b1f', '#f6e6b4']]; // Eiche, Dunkelgrün, Rot, Blau, Dunkelholz
+  const PAL_EMAILLE = [['#f3eddc', '#20252a'], ['#2c5f98', '#fbf6e6'], ['#2f6a4c', '#fbf6e6'], ['#f4efe2', '#a02828'], ['#e8d9a8', '#2a2f3a']]; // Creme, Blau, Grün, Creme mit Rot, Sand
+  const PAL_BUCH = [['#f6dc90', '#9a7a2a'], ['#f6f2e6', '#a9a496'], ['#2c2f33', '#0e0f10'], ['#f1ede2', '#8f8a7a'], ['#7b2a2a', '#3a0f0f'], ['#27493a', '#0f2018']];
+  const PAL_GLAS = [['#14181a', '#ffe9a8'], ['#101a2a', '#f8f3e0']];
+  const hexZ = h => parseInt(h.slice(1), 16);
   function zeichneSchild(c, x, y, w, h, o) {
     c.save(); c.translate(x, y);
-    const text = o.stil === 1 || o.fo === 4 ? o.text.toUpperCase() : o.text, avail = w - (o.rot ? 100 : 50), maxH = Math.round(h * .62);
+    const text = o.stil === 1 || o.fo === 4 ? o.text.toUpperCase() : o.text, avail = w - (o.rot ? 100 : 50), maxH = Math.round(h * .74);
     let s = maxH; c.font = SCHRIFTEN[o.fo](s); const mw = c.measureText(text).width; if (mw > avail) s = Math.max(14, Math.floor(s * avail / mw));
     c.font = SCHRIFTEN[o.fo](s); c.textAlign = 'center'; c.textBaseline = 'middle';
     const tx = w / 2 + (o.rot ? 36 : 0), ty = h / 2 + 1;
@@ -419,20 +500,20 @@ export function baueLaeden(K) {
       for (let i = 0; i < 30; i++) { c.fillStyle = `rgba(0,0,0,${.03 + (i % 5) * .012})`; c.fillRect(0, (i * 37) % h, w, 1); }
       const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,.14)'); g.addColorStop(.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.28)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
       c.strokeStyle = fg; c.globalAlpha = .55; c.lineWidth = 2; c.strokeRect(6, 6, w - 12, h - 12); c.globalAlpha = 1;
-      c.fillStyle = 'rgba(0,0,0,.5)'; c.fillText(text, tx + 1.5, ty + 2); c.fillStyle = fg; c.fillText(text, tx, ty);
+      c.fillStyle = 'rgba(0,0,0,.55)'; c.fillText(text, tx + 2, ty + 3); c.fillStyle = fg; c.strokeStyle = fg; c.lineJoin = 'round'; c.lineWidth = Math.max(2, s * .05); c.strokeText(text, tx, ty); c.fillText(text, tx, ty);
     } else if (o.stil === 1) { const [bg, fg] = PAL_EMAILLE[o.pal % PAL_EMAILLE.length];
       c.fillStyle = fg; c.fillRect(0, 0, w, h); c.fillStyle = bg; c.fillRect(4, 4, w - 8, h - 8);
       const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(.45, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
       c.fillStyle = 'rgba(0,0,0,.35)'; for (const [rx, ry] of [[10, 10], [w - 10, 10], [10, h - 10], [w - 10, h - 10]]) { c.fillRect(rx - 1.5, ry - 1.5, 3, 3); }
-      c.fillStyle = fg; c.fillText(text, tx, ty);
+      c.fillStyle = fg; c.strokeStyle = fg; c.lineJoin = 'round'; c.lineWidth = Math.max(2, s * .05); c.strokeText(text, tx, ty); c.fillText(text, tx, ty);
     } else if (o.stil === 2) { const [hi, lo] = PAL_BUCH[o.pal % PAL_BUCH.length]; // Einzelbuchstaben, Rest bleibt durchsichtig
-      c.fillStyle = 'rgb(28,24,20)'; c.fillText(text, tx + 2, ty + 3); c.strokeStyle = lo; c.lineWidth = 3; c.lineJoin = 'round'; c.strokeText(text, tx, ty);
+      c.fillStyle = 'rgb(28,24,20)'; c.fillText(text, tx + 2, ty + 3); c.strokeStyle = lo; c.lineWidth = Math.max(4, s * .09); c.lineJoin = 'round'; c.strokeText(text, tx, ty);
       const g = c.createLinearGradient(0, ty - s / 2, 0, ty + s / 2); g.addColorStop(0, hi); g.addColorStop(1, lo); c.fillStyle = g; c.fillText(text, tx, ty);
     } else { const [bg, fg] = PAL_GLAS[o.pal % PAL_GLAS.length];
       c.fillStyle = bg; c.fillRect(0, 0, w, h);
       const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(.4, 'rgba(255,255,255,0)'); g.addColorStop(.6, 'rgba(255,255,255,.06)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
       c.strokeStyle = fg; c.lineWidth = 2; c.strokeRect(5, 5, w - 10, h - 10); c.strokeRect(9, 9, w - 18, h - 18);
-      c.fillStyle = fg; c.fillText(text, tx, ty);
+      c.fillStyle = fg; c.strokeStyle = fg; c.lineJoin = 'round'; c.lineWidth = Math.max(2, s * .045); c.strokeText(text, tx, ty); c.fillText(text, tx, ty);
     }
     if (o.rot) { c.fillStyle = '#b3261e'; c.font = `bold ${Math.round(h * .74)}px "Helvetica Neue", Arial, sans-serif`; c.textAlign = 'center'; c.fillText('A', 44, h / 2 + 3); }
     c.restore();
@@ -465,18 +546,18 @@ export function baueLaeden(K) {
 
   // ---- Bausteine
   const ctx = { uhr: false };
-  /** Wandlampe mit Lichtkegel (nachts): Arm und Schirm aus Metall, weicher Schein additiv */
+  const UL = [[0, 0], [.5, 0], [.5, 1], [0, 1]], UK = [[.5, 0], [1, 0], [1, 1], [.5, 1]];
+  /** Wandlampe: Arm und Schirm aus Metall, nachts ein kleiner Leuchtpunkt und ein schwacher, weicher Kegel nach unten auf der Wand */
   function lampe(f, s, y, mc, o = .26) {
     kasten(sMet, f, s - .012, s + .012, y + .03, y + .06, o, o + .13, mc, 'ft');
     kasten(sMet, f, s - .055, s + .055, y - .1, y + .1, o + .13, o + .24, mc, 'ftblr');
-    const warm = [1, .72, .4];
-    quad(sLicht, f, [[s - .35, y - .35, o + .27], [s + .35, y - .35, o + .27], [s + .35, y + .35, o + .27], [s - .35, y + .35, o + .27]], [0, 0, 1], [[0, 0], [1, 0], [1, 1], [0, 1]], dunkler(warm, .55));
-    quad(sLicht, f, [[s - .55, y - 1.5, o + .02], [s + .55, y - 1.5, o + .02], [s + .55, y + .1, o + .02], [s - .55, y + .1, o + .02]], [0, 0, 1], [[0, 0], [1, 0], [1, 1], [0, 1]], dunkler(warm, .28));
+    quad(sLicht, f, [[s - .09, y - .2, o + .19], [s + .09, y - .2, o + .19], [s + .09, y - .02, o + .19], [s - .09, y - .02, o + .19]], [0, 0, 1], UL, [.6, .45, .26]);
+    quad(sLicht, f, [[s - .6, y - 1.45, o + .02], [s + .6, y - 1.45, o + .02], [s + .6, y - .1, o + .02], [s - .6, y - .1, o + .02]], [0, 0, 1], UK, [.3, .22, .12]);
   }
   /** Boden vor dem Laden warm beleuchtet (nachts), folgt dem Gelände */
   function schein(f, a, b, o0, o1, k) {
     for (let s = a; s < b - .01; s += 2.4) { const e = Math.min(b, s + 2.4), c = (p, q) => [p, gr(f, p, q) + .07, q];
-      quad(sLicht, f, [c(s - .3, o0), c(e + .3, o0), c(e + .3, o1), c(s - .3, o1)], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], [1 * k, .72 * k, .42 * k]); }
+      quad(sLicht, f, [c(s - .3, o0), c(e + .3, o0), c(e + .3, o1), c(s - .3, o1)], [0, 1, 0], UL, [1 * k, .72 * k, .42 * k]); }
   }
   /** Pflanzkübel mit Pflanze (kleine Klumpen), auf dem Boden bei (s, o) */
   const ico = (d) => { const g = new T.IcosahedronGeometry(1, d), p = g.attributes.position.array, o = []; for (let i = 0; i < p.length; i += 9) o.push([[p[i], p[i + 1], p[i + 2]], [p[i + 3], p[i + 4], p[i + 5]], [p[i + 6], p[i + 7], p[i + 8]]]); g.dispose(); return o; };
@@ -490,7 +571,7 @@ export function baueLaeden(K) {
     const klumpen = [[0, g + H + .3, 0, .3, 1], [.13, g + H + .22, .1, .17, 0], [-.12, g + H + .24, -.09, .17, 0]];
     for (const [dx, dy, dz, rad, fein] of klumpen) for (const T3 of fein ? ICO1 : ICO0) {
       const col = r() < .07 && art ? pick(r, bluete) : tone(pick(r, gruen), r, .1), P = T3.map(v => { const j = 1 + .2 * (Math.sin(v[0] * 12.9 + v[1] * 7.7 + v[2] * 3.1) * .5), l = Math.hypot(...v); return [x + dx + v[0] / l * rad * j, dy + v[1] / l * rad * .85 * j, z + dz + v[2] / l * rad * j]; }), Nn = T3.map(v => { const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; });
-      for (let q = 0; q < 3; q++) { sStoff.P.push(...P[q]); sStoff.N.push(...Nn[q]); sStoff.U.push(0, 0); sStoff.C.push(col[0], col[1], col[2]); } }
+      for (let q = 0; q < 3; q++) { sPfl.P.push(...P[q]); sPfl.N.push(...Nn[q]); sPfl.U.push(0, 0); sPfl.C.push(col[0], col[1], col[2]); } }
     const e = .3; K.sperre([[x - e, z, x, z - e, 1], [x, z - e, x + e, z, 1], [x + e, z, x, z + e, 1], [x, z + e, x - e, z, 1]]);
     return true;
   }
@@ -546,17 +627,38 @@ export function baueLaeden(K) {
     if (y0 < ym - .05) { kasten(sPutz, f, s0, s1, y0, ym, .1, .2, dunkler(pc, .88), ym >= y1 ? fl : 'ftlr'); if (y1 > ym) kasten(sPutz, f, s0, s1, ym, y1, .1, .2, tone(pc, r, .02), fl); }
     else kasten(sPutz, f, s0, s1, y0, y1, .1, .2, tone(pc, r, .02), fl);
   }
-  /** Haustür mit Gewände, Oberlicht, Stufen, Klingelbrett und Lampe; sc = Mitte */
+  /** Haustür im Altbaustil: Gewände mit Laibung, zweiflügelig mit Kassetten, Glasfeldern mit Sprossen oder massiv, Messinggriffe, Oberlicht mit Sprossen und warmem Licht, Stufen, Klingelbrett, Lampe; sc = Mitte */
   function haustuer(f, sc, st, r, pc) {
-    const B = f.base, dw = 1.3, a = sc - dw / 2, b = sc + dw / 2, jb = .24, dc = tone(lin(pick(r, TUEREN)), r, .05), stc = tone(st, r, .04), mc = lin(pick(r, METALL)), ms = lin(MESSING);
+    const B = f.base, dw = 1.3, a = sc - dw / 2, b = sc + dw / 2, jb = .24, dc = tone(lin(pick(r, TUEREN)), r, .04), rahm = dunkler(dc, .8), kass = dunkler(dc, 1.08), tief = dunkler(dc, .86);
+    const stc = tone(st, r, .04), mc = lin(pick(r, METALL)), ms = lin(MESSING), glasTuer = r() < .6, sd = r(), O = .135;
+    // Gewände: Pfosten, Sturz mit Schlussstein; die Innenseiten der Pfosten bilden die Laibung
     kasten(sStein, f, a - jb, a, B, B + 2.9, .1, .27, stc, 'ftlr'); kasten(sStein, f, b, b + jb, B, B + 2.9, .1, .27, stc, 'ftlr');
     kasten(sStein, f, a - jb, b + jb, B + 2.9, B + 3.2, .1, .3, dunkler(stc, 1.05), 'ftblr'); kasten(sStein, f, sc - .14, sc + .14, B + 2.84, B + 3.14, .1, .33, dunkler(stc, 1.1), 'ftblr');
-    kasten(sHolz, f, a, b, B, B + 2.3, .1, .14, dc, 'f');
-    kasten(sHolz, f, sc - .012, sc + .012, B, B + 2.3, .1, .15, dunkler(dc, .5), 'f');
-    for (const [p0, p1] of [[a + .1, sc - .04], [sc + .04, b - .1]]) { kasten(sHolz, f, p0, p1, B + .15, B + .95, .14, .17, dunkler(dc, .85), 'ftblr'); kasten(sHolz, f, p0, p1, B + 1.08, B + 2.2, .14, .17, dc.map(v => v * 1.12), 'ftblr'); }
-    for (const hx of [sc - .09, sc + .09]) kasten(sMet, f, hx - .012, hx + .012, B + 1.0, B + 1.25, .17, .2, ms, 'ftlr');
-    glas(f, a, b, B + 2.3, B + 2.9, .12, { s0: a, s1: b, g: 13, sd: r(), dim: 0 });
-    kasten(sMet, f, a, b, B + 2.3, B + 2.34, .12, .16, mc, 'ftb'); kasten(sMet, f, sc - .012, sc + .012, B + 2.34, B + 2.9, .12, .15, mc, 'flr');
+    // zwei Flügel: Rahmen, untere Kassette, obere Glasfelder mit Sprossen oder zwei Kassetten
+    for (const [s0, s1] of [[a, sc], [sc, b]]) {
+      const cx = (s0 + s1) / 2, i0 = s0 + .1, i1 = s1 - .1;
+      kasten(sHolz, f, s0, s1, B, B + 2.3, .1, O, rahm, 'f');
+      kasten(sMet, f, s0 + .06, s1 - .06, B + .03, B + .25, O, O + .008, ms, 'f');
+      kasten(sHolz, f, i0, i1, B + .3, B + 1.0, O, O + .025, kass, 'ftblr'); kasten(sHolz, f, i0 + .07, i1 - .07, B + .37, B + .93, O + .025, O + .032, tief, 'f');
+      if (glasTuer) {
+        glas(f, i0, i1, B + 1.16, B + 2.2, O + .004, { s0, s1, g: 13, sd: sd + s0 * .01, dim: 0 });
+        for (const [x0, x1, y0, y1] of [[i0, i0 + .04, B + 1.16, B + 2.2], [i1 - .04, i1, B + 1.16, B + 2.2], [i0, i1, B + 1.16, B + 1.2], [i0, i1, B + 2.16, B + 2.2]]) kasten(sHolz, f, x0, x1, y0, y1, O, O + .028, kass, 'ftblr');
+        kasten(sHolz, f, cx - .012, cx + .012, B + 1.16, B + 2.2, O + .004, O + .022, kass, 'f');
+        for (const hy of [B + 1.51, B + 1.86]) kasten(sHolz, f, i0, i1, hy - .012, hy + .012, O + .004, O + .022, kass, 'f');
+      } else {
+        kasten(sHolz, f, i0, i1, B + 1.16, B + 1.62, O, O + .025, kass, 'ftblr'); kasten(sHolz, f, i0 + .07, i1 - .07, B + 1.23, B + 1.55, O + .025, O + .032, tief, 'f');
+        kasten(sHolz, f, i0, i1, B + 1.72, B + 2.2, O, O + .025, kass, 'ftblr'); kasten(sHolz, f, i0 + .07, i1 - .07, B + 1.79, B + 2.13, O + .025, O + .032, tief, 'f');
+      }
+    }
+    kasten(sHolz, f, sc - .016, sc + .016, B, B + 2.3, O, O + .035, rahm, 'ftblr');
+    // Messing: lange Griffe an der Mitte, Rosetten, Schlüsselschild
+    for (const hx of [sc - .1, sc + .1]) { kasten(sMet, f, hx - .014, hx + .014, B + .92, B + 1.5, O + .06, O + .095, ms, 'ftblr'); for (const hy of [B + .92, B + 1.5]) kasten(sMet, f, hx - .014, hx + .014, hy - .02, hy + .02, O + .035, O + .06, ms, 'ftblr'); }
+    kasten(sMet, f, sc + .13, sc + .17, B + .98, B + 1.1, O + .01, O + .02, ms, 'f');
+    // Oberlicht mit Sprossen, warmes Licht dahinter
+    glas(f, a, b, B + 2.34, B + 2.9, .12, { s0: a, s1: b, g: 14, sd, dim: 0 });
+    kasten(sHolz, f, a, b, B + 2.3, B + 2.36, .1, O + .02, rahm, 'ftb'); kasten(sHolz, f, a, b, B + 2.86, B + 2.9, .1, O + .02, rahm, 'fb');
+    for (let i = 0; i <= 6; i++) { const s = a + dw * i / 6, h = i === 0 || i === 6 ? .02 : .012; kasten(sHolz, f, s - h, s + h, B + 2.36, B + 2.88, .12, O + .018, rahm, 'flr'); }
+    kasten(sHolz, f, a, b, B + 2.61, B + 2.63, .12, O + .016, rahm, 'f');
     stufen(f, a - jb, b + jb, stc, r, 2);
     const kx = b + jb / 2, ku = piktoSlot(7);
     kasten(sMet, f, kx - .08, kx + .08, B + 1.05, B + 1.5, .27, .285, mc, 'f');
@@ -572,12 +674,12 @@ export function baueLaeden(K) {
     kasten(sStein, f, a - .08, b + .08, y0 - .08, y0, .1, .3, tone(st, r, .04), 'ftblr'); kasten(sStein, f, a - .1, b + .1, y1, y1 + .12, .1, .24, tone(st, r, .04), 'ftblr');
   }
   /** Putz- oder Natursteinfläche einer Front (kurze Fronten, Wohnhäuser), optional mit Haustür und Fenstern */
-  function putzeinheit(f, u, r, pc, st, stein) {
+  function putzeinheit(f, u, r, pc, st, stein, sock) {
     const B = f.base, w = u.s1 - u.s0, frei = [];
     if (u.tuer && w >= 2.3) { const sc = w < 3.6 ? (u.s0 + u.s1) / 2 : (r() < .5 ? u.s0 + 1.35 : u.s1 - 1.35); haustuer(f, sc, st, r, pc); frei.push([u.s0, sc - .89], [sc + .89, u.s1]); }
     else frei.push([u.s0, u.s1]);
     for (const [x0, x1] of frei) { if (x1 - x0 < .02) continue;
-      sockel(f, x0, x1, st, r);
+      sockel(f, x0, x1, sock, r);
       const fen = x1 - x0 >= 2.2 && !stein && r() < .85;
       if (stein) kasten(sStein, f, x0, x1, B + .56, B + 3.28, .1, .2, tone(st, r, .03), 'flr');
       if (fen) { const wc = (x0 + x1) / 2, ww = Math.min(1.25, x1 - x0 - .9), a1 = wc - ww / 2 - .1, b1 = wc + ww / 2 + .1;
@@ -592,7 +694,7 @@ export function baueLaeden(K) {
     const links = r() < .5, dw = Wi >= 4.4 ? 1.25 : 1.05, d0 = links ? x0 : x1 - dw, d1 = links ? x0 + dw : x1, w0 = links ? d1 : x0, w1 = links ? x1 : d0;
     const gu = { s0: u.s0, s1: u.s1, g: A.g, sd: r(), dim: u.dim ? 1 : 0 };
     // Sockel mit Lücke an der Tür, Pfeiler, Schwelle
-    if (d0 - u.s0 > .01) sockel(f, u.s0, d0, st, r); if (u.s1 - d1 > .01) sockel(f, d1, u.s1, st, r);
+    if (d0 - u.s0 > .01) sockel(f, u.s0, d0, fc.sock, r); if (u.s1 - d1 > .01) sockel(f, d1, u.s1, fc.sock, r);
     kasten(sStein, f, u.s0, x0, B + .56, B + 2.28, .1, .27, tone(st, r, .05), 'flr'); kasten(sStein, f, x1, u.s1, B + .56, B + 2.28, .1, .27, tone(st, r, .05), 'flr');
     kasten(sStein, f, u.s0 - .005, x0 + .03, B + 2.12, B + 2.28, .1, .3, stein.map(v => v * 1.06), 'ftblr'); kasten(sStein, f, x1 - .03, u.s1 + .005, B + 2.12, B + 2.28, .1, .3, stein.map(v => v * 1.06), 'ftblr');
     // Schaufenster: Glas, Rahmen, Pfosten, Kämpfer
@@ -607,19 +709,23 @@ export function baueLaeden(K) {
     kasten(SR, f, d0 + .07, d1 - .07, B + 1.98, B + 2.06, .1, .15, rc, 'ftb'); kasten(sMet, f, d0 + .07, d1 - .07, B, B + .3, .1, .15, lin(MESSING).map(v => v * .8), 'ftlr');
     const hx = links ? d1 - .17 : d0 + .17; kasten(sMet, f, hx - .012, hx + .012, B + .95, B + 1.5, .12, .18, lin(MESSING), 'ftlr');
     kasten(sStein, f, d0 + .07, d1 - .07, B - .02, B + .02, .1, .27, stein, 'ft'); stufen(f, d0, d1, st, r, 1);
-    // Schildband mit Kranzleiste
-    const dunkelBand = r() < .55, bc = dunkelBand ? tone(lin(pick(r, DUNKEL)), r, .05) : tone(lin(pick(r, HELL)), r, .03);
+    // Schildgrund zuerst wählen (Holz, Emaille, Einzelbuchstaben, dunkles Glas): das Band bekommt dieselbe Farbe, das Schild füllt es fast aus
+    const txt = A.t[Math.floor(r() * A.t.length) % A.t.length], text = u.art === 'cafe' && !ctx.uhr ? (ctx.uhr = true, 'Café am Uhrtürmchen') : txt;
+    const fo = Math.floor(r() * SCHRIFTEN.length), stil = pick(r, [0, 0, 1, 1, 2, 3]);
+    let pal = 0, bandMat = sHolz, bc;
+    if (stil === 0) { pal = Math.floor(r() * PAL_HOLZ.length); bc = lin(hexZ(PAL_HOLZ[pal][0])); }
+    else if (stil === 1) { pal = Math.floor(r() * PAL_EMAILLE.length); bc = lin(hexZ(PAL_EMAILLE[pal][0])); bandMat = sPutz; }
+    else if (stil === 3) { pal = Math.floor(r() * PAL_GLAS.length); bc = lin(hexZ(PAL_GLAS[pal][0])); }
+    else { bc = pick(r, fc.band); const dunkel = .2126 * bc[0] + .7152 * bc[1] + .0722 * bc[2] < .12; pal = dunkel ? pick(r, [0, 1, 3]) : pick(r, [2, 4, 5]); if (!dunkel) bandMat = sPutz; }
+    bc = tone(bc, r, .03);
     kasten(sStein, f, u.s0, u.s1, B + 2.28, B + 2.34, .1, .285, tone(st, r, .04), 'ftblr');
-    kasten(dunkelBand ? sHolz : sPutz, f, u.s0, u.s1, B + 2.34, B + 3.2, .1, .26, bc, 'ftlr');
+    kasten(bandMat, f, u.s0, u.s1, B + 2.34, B + 3.2, .1, .26, bc, 'ftlr');
     kasten(sStein, f, u.s0, u.s1, B + 3.2, B + 3.28, .1, .31, tone(st, r, .04), 'ftblr');
     // Markise zuerst (bestimmt die Schildhöhe), dann Schild
     const mont = r() < A.m && Wi >= 3 ? markise(f, x0 + .05, x1 - .05, r) : 0;
-    const txt = A.t[Math.floor(r() * A.t.length) % A.t.length], text = u.art === 'cafe' && !ctx.uhr ? (ctx.uhr = true, 'Café am Uhrtürmchen') : txt;
-    const fo = Math.floor(r() * SCHRIFTEN.length), stil = dunkelBand ? pick(r, [0, 2, 2, 3]) : pick(r, [0, 1, 1, 2, 2]);
-    const pal = stil === 2 ? (dunkelBand ? pick(r, [0, 1, 3]) : pick(r, [2, 4, 5])) : Math.floor(r() * 5), roh = Math.min(BREITEN[BREITEN.length - 1], Math.floor(Wi * pxM * .96));
-    const need = wText(stil === 1 ? text.toUpperCase() : text, SCHRIFTEN[fo], Math.round(SIGN_H * .62)) + (A.rot ? 110 : 64), bucket = Math.max(BREITEN[0], BREITEN.find(b => b >= need && b <= roh) || Math.min(roh, BREITEN[BREITEN.length - 1]));
-    const bk = BREITEN.filter(b => b <= bucket).pop() || BREITEN[0], sg = schild(text, stil, fo, pal, bk, !!A.rot), sw = sg.m, sc0 = u.s0 + W / 2 - sw / 2;
-    const sh0 = SIGN_H / SIGN_M, yb = Math.max(B + 2.7, mont ? B + mont + .12 : 0), ks = (B + 3.19 - yb) / sh0, sw2 = sw * ks, sc1 = u.s0 + W / 2 - sw2 / 2;
+    const sh0 = SIGN_H / SIGN_M, yb = Math.max(B + 2.4, mont ? B + mont + .12 : 0), ks = (B + 3.19 - yb) / sh0, roh = Math.min(BREITEN[BREITEN.length - 1], Math.floor(Wi * .96 * pxM / ks));
+    const need = wText(stil === 1 ? text.toUpperCase() : text, SCHRIFTEN[fo], Math.round(SIGN_H * .74)) + (A.rot ? 110 : 64), bucket = Math.max(BREITEN[0], BREITEN.find(b => b >= need && b <= roh) || Math.min(roh, BREITEN[BREITEN.length - 1]));
+    const bk = BREITEN.filter(b => b <= bucket).pop() || BREITEN[0], sg = schild(text, stil, fo, pal, bk, !!A.rot), sw = sg.m, sw2 = sw * ks, sc1 = u.s0 + W / 2 - sw2 / 2;
     quad(sSchild, f, [[sc1, yb, .265], [sc1 + sw2, yb, .265], [sc1 + sw2, B + 3.19, .265], [sc1, B + 3.19, .265]], [0, 0, 1], [[sg.uv[0], sg.uv[1]], [sg.uv[2], sg.uv[1]], [sg.uv[2], sg.uv[3]], [sg.uv[0], sg.uv[3]]]);
     // Markise, Lampe, Nasenschild, Aufsteller, Kübel, Schein
     if (r() < .55) lampe(f, links ? u.s0 + pl * .5 : u.s1 - pr * .5, B + 2.0, mc);
@@ -652,15 +758,15 @@ export function baueLaeden(K) {
     return out;
   }
   for (const f of K.fronten) {
-    const r = K.zufall(f.seed * 7 + 3), fc = { st: lin(pick(r, STEIN)) }, pc = lin(pick(r, PUTZ)), stein = r() < .3;
-    for (const u of planen(f, r)) { if (u.typ === 'laden') laden(f, u, r, fc); else putzeinheit(f, u, r, pc, fc.st, stein && f.l < 5); }
+    const r = K.zufall(f.seed * 7 + 3), art = STEINE[Math.floor(K.zufall(f.seed * 13 + 5)() * STEINE.length) % STEINE.length], fc = { st: lin(art.c), sock: lin(art.sock), band: art.band.map(lin) }, pc = lin(pick(r, art.putz)), stein = r() < .3;
+    for (const u of planen(f, r)) { if (u.typ === 'laden') laden(f, u, r, fc); else putzeinheit(f, u, r, pc, fc.st, stein && f.l < 5, fc.sock); }
   }
 
   // ---- Atlas bauen, Puffer in Meshes umsetzen
   const atlas = X.canvasTex(AT, AT, c => { for (const j of jobs) j(c); });
   atlas.colorSpace = T.SRGBColorSpace; atlas.anisotropy = 8; atlas.wrapS = atlas.wrapT = T.ClampToEdgeWrapping;
   mSchild.map = atlas; mSchild.emissiveMap = atlas;
-  for (const S of sacke.values()) {
+  for (const S of sacke) {
     if (!S.P.length) continue;
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(S.P), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(S.N), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(S.U), 2));
     if (S.farbe) g.setAttribute('color', new T.BufferAttribute(new Float32Array(S.C), 3));
@@ -673,7 +779,7 @@ export function baueLaeden(K) {
     const k = erst ? 1 : Math.min(1, dt * .9), ziel = st.nacht ? 1 : 0, sp = st.nacht && (st.stunde >= 22 || st.stunde < 5) ? 1 : 0;
     erst = false; nacht += (ziel - nacht) * k; nass += ((st.nass || 0) - nass) * k; spaet += (sp - spaet) * k;
     U.uNacht.value = nacht; U.uTag.value = 1 - nacht; U.uSpaet.value = spaet; U.uNass.value = nass;
-    mLicht.opacity = .8 * nacht; mLicht.visible = nacht > .01; mSchild.emissiveIntensity = .2 * nacht * (1 - .4 * spaet);
+    mLicht.opacity = .8 * nacht; mLicht.visible = nacht > .01; mSchild.emissiveIntensity = .38 * nacht * (1 - .3 * spaet);
     const nasf = 1 - .16 * nass; for (const m of [mStein, mPutz, mHolz]) { m.color.setScalar(nasf); m.roughness = (m === mHolz ? .6 : .93) - .3 * nass; }
   }
   return { group, update };

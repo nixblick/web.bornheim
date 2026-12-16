@@ -1,10 +1,13 @@
 // Vorzeigeviertel, Teil markt (André 14.12.2026): Bornheimer Wochenmarkt und Straßencafés am Uhrtürmchen.
 // Sieben Stände in der Fußgängerzone (Berger Straße, abwechselnd links und rechts der Linie), zwei auf dem Platz
-// südwestlich des Turms, dazu zwei Cafés vor Café-/Bäckerfronten. Platzsuche zur Laufzeit gegen Häuser, Straßen und die
-// Liste des Freizuhaltenden. Ein Textur-Atlas (Streifenstoffe oben, handgeschriebene Preisschilder unten) für alle Stoffe.
-// Markt 7 bis 18 Uhr, Café 7 bis 23 Uhr (ab 18:30 und nachts Lichterkette und Tischlichter). Alles in acht Draw-Calls: Sammler je Material,
-// Kleinteile (Früchte, Blüten, Tassen) als ein InstancedMesh. Das Café wird zuerst gesammelt, dann der Markt: so lässt sich
+// südwestlich des Turms, zwei weitere im Blickfeld vom Startplatz (links des Turms und weiter nördlich), dazu zwei Cafés vor Café-/Bäckerfronten.
+// Platzsuche zur Laufzeit gegen Häuser, Straßen, die Liste des Freizuhaltenden und die Möbel aus viertel_platz.js.
+// Zwei Textur-Atlanten: Stoffe (weich gestreift mit Faltenwurf, Preisschilder unten) und Karten (alphaTest: Sträuße, Kräuter,
+// durchbrochene Kisten mit Griffloch, Marmor, Eiche, Bistro-Geflecht, Speisekarte).
+// Markt 7 bis 18 Uhr, Café 7 bis 23 Uhr (ab 18:30 und nachts Lichterkette und Tischlichter). Acht Draw-Calls (sechs Sammler-Materialien, Karten, ein
+// InstancedMesh für Früchte). Nur große Formen werfen Schatten, Kleinteile nicht. Das Café wird zuerst gesammelt, dann der Markt: so lässt sich
 // der Markt über den Zeichenbereich (drawRange) und über Nullmatrizen ausblenden, ohne Draw-Calls zu verdoppeln.
+// Keine Figuren: makeHuman kostet je Figur 5 bis 8 Draw-Calls und rund 2000 Dreiecke, acht Figuren sprengten das Budget des Teils.
 
 const PI = Math.PI, TAU = PI * 2;
 /** Freizuhalten (x, z, Radius): Turm, Brunnen, Story-Punkt, Bäume, Laternen, Automaten, Briefkasten, Fahrradständer */
@@ -18,6 +21,9 @@ const ACHSE = [-179, 422, -196, 427];
 const BERGER = [[-220.6, 433], [-205.6, 438], [-194, 427.7], [-142.5, 370], [-125.7, 349.8]];
 /** Stände in Aufbaureihenfolge: Art, Stoffzeile im Atlas (0 rot, 1 orange, 2 grün, 3 blau, 5 gelb, 6 braun, 7 bordeaux) */
 const LINIE = [['obst', 0], ['gemuese', 2], ['kaese', 5], ['brot', 6], ['wurst', 0], ['wein', 7], ['kraeuter', 2]];
+/** Zwei Zusatzstände im Blickfeld vom Startplatz (Blick zum Turm): Art, Stoffzeile, Wunschwinkel zur Blickachse (Grad, negativ links, positiv rechts) und Wunschabstand (m).
+ *  Rechts vom Turm liegt die Café-Terrasse mit Schirmen und Tischen: im rechten Bilddrittel ist kein Platz, der zweite Stand rückt weiter nach rechts (Richtung Brunnen). */
+const START = [-185, 424], TURM = [-196, 427], SICHT = /** @type {[string, number, number, number][]} */ ([['brot', 6, -20, 19], ['wurst', 3, 60, 14]]);
 const PLATZ = [{ art: 'blumen', row: 1, grad: 150, r: 15 }, { art: 'apfelwein', row: 3, grad: 105, r: 21 }]; // Wunschlage: Winkel ab Turm (90 = Süd, 180 = West) und Abstand
 /** Preisschilder im Atlas (4 x 4 Zellen, Zeilen je Schild) */
 const SCHILD = [['Frische', 'Freiland-Rosen', 'Strauß 5,–'], ['Tulpen', '10 Stück', '6,50 €'], ['Äpfel Boskoop', '2,80 €/kg'], ['Orangen süß', '3,20 €/kg'],
@@ -25,17 +31,27 @@ const SCHILD = [['Frische', 'Freiland-Rosen', 'Strauß 5,–'], ['Tulpen', '10 S
   ['Bergkäse', '100 g 2,10 €'], ['Bauernbrot', '4,20 €'], ['Bratwurst', '4,– €'], ['Riesling', 'Schoppen 3,50'], ['Grie Soß', 'Kräuter 3,– €'],
   ['Äppler', 'Bembel 14,– €'], ['Café', 'Kaffee 2,80', 'Kuchen 3,90']];
 const STOFFE = [['#b3392f', '#eee6d4'], ['#d8782c', '#eee6d4'], ['#53803f', '#eee6d4'], ['#4d6c8e', '#eee6d4'], ['#ece3cb', '#e3d9bd'], ['#d8b543', '#eee6d4'], ['#8c6c4a', '#e8dbc0'], ['#7b303b', '#eee6d4']];
-const BLUETEN = [0xc7506a, 0xdc7b93, 0xe8b24a, 0xe9e4d4, 0xd9772f, 0x9c5aa0, 0xb8332f, 0xefb7c2, 0xe3d06a];
-const KISTEN = [0xb99c70, 0xa98a5e, 0xc2a67a, 0x9d805a], PLASTIK = [0x587f5c, 0x56718f, 0xa9524a, 0xc9a54a];
+const KISTEN = [0xb99c70, 0xa98a5e, 0xc2a67a, 0x9d805a];
 
 function dSeg(px, pz, ax, az, bx, bz) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(px - ax - dx * t, pz - az - dz * t); }
 const dLinie = (x, z, L) => { let m = 1e9; for (let i = 0; i < L.length - 1; i++) m = Math.min(m, dSeg(x, z, L[i][0], L[i][1], L[i + 1][0], L[i + 1][1])); return m; };
 
-/** Atlas: oben acht Streifenstoffe (je 64 px hoch, Periode 128 px = 0,5 m), unten 16 Schilder (256 x 128 px) */
+/** Fester Zufall für die Texturen (eigener Strom, unabhängig vom Aufbau) */
+const lcg = s => () => (s = s * 16807 % 2147483647) / 2147483647;
+const hexRgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+
+/** Atlas: oben acht Streifenstoffe (je 64 px hoch, Periode 128 px = 0,5 m), unten 16 Schilder (256 x 128 px).
+ *  Stoffe: weiche Streifenkanten (3,5 cm), je Streifen leichte Farbabweichung, Faltenwurf als langsame Hell-Dunkel-Welle, feines Gewebe. */
 function zeichneAtlas(c, w) {
-  STOFFE.forEach(([a, b], r) => { for (let p = 0; p < 8; p++) { c.fillStyle = a; c.fillRect(p * 128, r * 64, 64, 64); c.fillStyle = b; c.fillRect(p * 128 + 64, r * 64, 64, 64); if (r === 4) { c.fillStyle = 'rgba(120,100,60,.22)'; c.fillRect(p * 128, r * 64, 2, 64); } } });
-  for (let x = 0; x < w; x += 2) { c.fillStyle = x % 4 ? 'rgba(0,0,0,.05)' : 'rgba(255,255,255,.06)'; c.fillRect(x, 0, 1, 512); }
-  for (let y = 0; y < 512; y += 3) { c.fillStyle = y % 6 ? 'rgba(0,0,0,.04)' : 'rgba(255,255,255,.05)'; c.fillRect(0, y, w, 1); }
+  const rd = lcg(31415);
+  STOFFE.forEach(([a, b], r) => { const A = hexRgb(a), B = hexRgb(b); let j = 1;
+    for (let x = 0; x < w; x++) { const q = x % 128; if (!q) j = 1 + (rd() - .5) * .07;
+      const s = q < 32 ? Math.max(0, Math.min(1, .5 - q / 7)) : q < 96 ? Math.max(0, Math.min(1, (q - 64) / 7 + .5)) : Math.max(0, Math.min(1, .5 - (q - 128) / 7));
+      const fold = 1 + .085 * (Math.sin(x * .052 + r * 1.7) * .6 + Math.sin(x * .0173 + r * 3.1) * .4) + (rd() - .5) * .03, f = fold * j;
+      c.fillStyle = `rgb(${A.map((v, i) => Math.min(255, Math.round((v + (B[i] - v) * s) * f))).join(',')})`; c.fillRect(x, r * 64, 1, 64); }
+    if (r === 4) for (let p = 0; p < 8; p++) { c.fillStyle = 'rgba(120,100,60,.2)'; c.fillRect(p * 128, r * 64, 2, 64); } });
+  for (let x = 0; x < w; x += 2) { c.fillStyle = x % 4 ? 'rgba(0,0,0,.04)' : 'rgba(255,255,255,.05)'; c.fillRect(x, 0, 1, 512); }
+  for (let y = 0; y < 512; y += 3) { c.fillStyle = y % 6 ? 'rgba(0,0,0,.035)' : 'rgba(255,255,255,.045)'; c.fillRect(0, y, w, 1); }
   SCHILD.forEach((z, i) => { const cx = (i % 4) * 256, cy = 512 + ((i / 4) | 0) * 128, tafel = i === 15;
     c.fillStyle = tafel ? '#2a2f2c' : '#e7cb5e'; c.fillRect(cx + 3, cy + 3, 250, 122); c.fillStyle = tafel ? 'rgba(255,255,255,.05)' : 'rgba(255,244,170,.38)'; c.fillRect(cx + 9, cy + 8, 238, 56);
     c.strokeStyle = tafel ? '#6b5338' : 'rgba(120,90,20,.55)'; c.lineWidth = tafel ? 5 : 2; c.strokeRect(cx + 3, cy + 3, 250, 122);
@@ -43,6 +59,81 @@ function zeichneAtlas(c, w) {
     let g = z.length > 2 ? 34 : 42; const font = () => (c.font = `italic bold ${g}px "Segoe Print","Bradley Hand","Comic Sans MS",cursive`); font();
     while (g > 14 && Math.max(...z.map(t => c.measureText(t).width)) > 226) { g -= 2; font(); }
     const lh = g * 1.16; z.forEach((t, k) => c.fillText(t, 0, (k - (z.length - 1) / 2) * lh)); c.restore(); });
+}
+
+/** Karten-Atlas 1024 x 512 (alphaTest): oben acht Sträuße (je 128 x 256), Mitte Kräuter, Marmor, Eiche, Geflecht, Speisekarte, Posy, Grünzeug (je 128 x 128),
+ *  unten Stapelkisten aus Holz und Plastik mit Griffloch (lang 256 x 128, kurz 192 x 128). Zellen mit Rand, Alpha 0 außen. */
+const KB = 1024, KH = 512;
+const Z = { strauss: i => [i * 128, 0, 128, 256], kraut0: [0, 256, 128, 128], kraut1: [128, 256, 128, 128], marmor: [256, 256, 128, 128], eiche: [384, 256, 128, 128], geflecht: [512, 256, 128, 128],
+  karte: [640, 256, 128, 128], posy: [768, 256, 128, 128], gruen: [896, 256, 128, 128], kiste: [0, 384, 256, 128], kisteK: [256, 384, 192, 128], plastik: [448, 384, 256, 128], plastikK: [704, 384, 192, 128] };
+function zeichneKarten(c, w, h) {
+  const r = lcg(4711), ra = (a, b) => a + (b - a) * r(), pk = a => a[Math.floor(r() * a.length) % a.length];
+  const kreis = (x, y, rad, f, s) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, rad, 0, TAU); c.fill(); if (s) { c.strokeStyle = s; c.lineWidth = 1; c.stroke(); } };
+  const oval = (x, y, rx, ry, rot, f, s) => { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, TAU); c.fill(); if (s) { c.strokeStyle = s; c.lineWidth = 1; c.stroke(); } };
+  const linie = (x0, y0, x1, y1, f, b) => { c.strokeStyle = f; c.lineWidth = b; c.lineCap = 'round'; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
+  const klemme = (x, y, bw, bh) => { c.save(); c.beginPath(); c.rect(x, y, bw, bh); c.clip(); };
+  const GR = ['#3f6b36', '#4f8040', '#5f9348', '#34602f'], RAND = 'rgba(15,45,20,.4)';
+  const blatt = (x, y, l, rot) => oval(x + Math.cos(rot) * l / 2, y + Math.sin(rot) * l / 2, l / 2, l * .23, rot, pk(GR), RAND);
+  const BL = {
+    rose: (x, y, s, p) => { kreis(x, y, s, p[0], 'rgba(40,0,10,.45)'); kreis(x - s * .1, y - s * .1, s * .8, p[1]); c.strokeStyle = p[2]; c.lineWidth = Math.max(1, s * .14); for (const q of [.58, .34]) { c.beginPath(); c.arc(x, y, s * q, ra(0, 3), ra(3.4, 6)); c.stroke(); } kreis(x + s * .04, y, s * .15, p[0]); },
+    tulpe: (x, y, s, p) => { c.fillStyle = p[1]; c.strokeStyle = p[0]; c.lineWidth = 1; c.beginPath(); c.moveTo(x - s * .85, y - s * .35); c.lineTo(x - s * .6, y - s * 1.35); c.lineTo(x - s * .2, y - s * .65); c.lineTo(x, y - s * 1.5); c.lineTo(x + s * .2, y - s * .65); c.lineTo(x + s * .6, y - s * 1.35); c.lineTo(x + s * .85, y - s * .35); c.closePath(); c.fill(); c.stroke();
+      oval(x, y + s * .15, s * .85, s * .95, 0, p[1], p[0]); oval(x - s * .25, y, s * .3, s * .7, .2, p[2]); },
+    sonne: (x, y, s, p) => { for (let k = 0; k < 13; k++) { const a = k * TAU / 13; oval(x + Math.cos(a) * s * .72, y + Math.sin(a) * s * .72, s * .42, s * .17, a, k % 2 ? p[0] : p[1], 'rgba(120,70,0,.35)'); } kreis(x, y, s * .5, '#4a2f17'); kreis(x, y, s * .34, '#6e4a22'); for (let k = 0; k < 5; k++) kreis(x + ra(-s * .25, s * .25), y + ra(-s * .25, s * .25), Math.max(.8, s * .05), '#2a190c'); },
+    marg: (x, y, s, p) => { for (let k = 0; k < 9; k++) { const a = k * TAU / 9 + ra(-.1, .1); oval(x + Math.cos(a) * s * .6, y + Math.sin(a) * s * .6, s * .5, s * .17, a, p[0], 'rgba(110,110,90,.5)'); } kreis(x, y, s * .3, p[1], 'rgba(120,80,0,.5)'); },
+    gerbera: (x, y, s, p) => { for (let k = 0; k < 18; k++) { const a = k * TAU / 18; oval(x + Math.cos(a) * s * .62, y + Math.sin(a) * s * .62, s * .5, s * .12, a, k % 2 ? p[0] : p[1]); } kreis(x, y, s * .26, '#3a2a1c'); kreis(x, y, s * .13, '#8a8a3a'); },
+    hort: (x, y, s, p) => { kreis(x, y, s, p[2], 'rgba(40,40,90,.3)'); for (let k = 0; k < 16; k++) { const a = ra(0, TAU), q = Math.sqrt(r()) * s * .82, px = x + Math.cos(a) * q, py = y + Math.sin(a) * q; kreis(px, py, s * .27, pk(p), 'rgba(40,40,90,.25)'); kreis(px - s * .05, py - s * .05, s * .09, 'rgba(255,255,255,.5)'); } }
+  };
+  /** Strauß in die Zelle (x0, y0, 128 x H): Blätter hinten, Stängel, Köpfe von oben nach unten, optional weißer Schleier */
+  const strauss = (x0, y0, H, o) => { const cx = x0 + 64; klemme(x0 + 3, y0 + 2, 122, H - 4);
+    const pts = []; for (let k = 0; k < o.n; k++) { const a = ra(0, TAU), q = Math.sqrt(r()); pts.push([cx + Math.cos(a) * o.rx * q, y0 + o.cy + Math.sin(a) * o.ry * q, ra(o.s[0], o.s[1])]); }
+    for (let k = 0; k < (o.blaetter || 14); k++) { const a = ra(0, TAU); blatt(cx + Math.cos(a) * o.rx * .55, y0 + o.cy + Math.sin(a) * o.ry * .55, ra(o.s[1] * 1.8, o.s[1] * 3), a + ra(-.4, .4)); }
+    if (o.lavendel) { for (let k = 0; k < o.n; k++) { const x1 = cx + ra(-8, 8), x2 = cx + ra(-o.rx, o.rx), y2 = y0 + ra(o.cy - o.ry, o.cy), len = Math.hypot(x2 - x1, y2 - (y0 + H - 4));
+        linie(x1, y0 + H - 4, x2, y2, '#5c8a48', 1.8); const pal = pk([['#7a52b4', '#a47bd2', '#5c3d94'], ['#8f68c4', '#b997e0', '#6c4aa6']]);
+        for (let t = .42; t < 1; t += .035) { const px = x1 + (x2 - x1) * t, py = y0 + H - 4 + (y2 - (y0 + H - 4)) * t; oval(px - 2.4, py, 2.8, 4.2, -.4, pk(pal)); oval(px + 2.4, py - 2, 2.8, 4.2, .4, pk(pal)); } } c.restore(); return; }
+    for (const [x, y] of pts) linie(cx + ra(-7, 7), y0 + H - 4, x, y + 6, pk(['#4c7a3a', '#3f6b36', '#5a8a42']), ra(1.6, 2.6));
+    for (let k = 0; k < 8; k++) blatt(cx + ra(-14, 14), y0 + H - ra(30, 100), ra(22, 36), pk([-.9, -2.2, -.5, -2.6]));
+    pts.sort((a, b) => a[1] - b[1]); for (const [x, y, s] of pts) { const e = pk(o.f); BL[e[0]](x, y, s, pk(e[1])); }
+    if (o.schleier) for (let k = 0; k < 26; k++) { const a = ra(0, TAU), q = Math.sqrt(r()) * 1.1; kreis(cx + Math.cos(a) * o.rx * q, y0 + o.cy + Math.sin(a) * o.ry * q, ra(1.4, 2.4), '#f6f3ea'); }
+    c.restore(); };
+  const rot = [['#8e1226', '#c41f36', '#e65a6c']], rosa = [['#c9577e', '#ec8fae', '#f8c7d6'], ['#d8688a', '#f2a3bb', '#fbd8e2']];
+  const SORTEN = [
+    { n: 30, rx: 42, ry: 52, cy: 88, s: [8, 11], f: [['rose', rot]], schleier: true },
+    { n: 18, rx: 44, ry: 50, cy: 98, s: [12, 15], f: [['rose', rosa]], blaetter: 10 },
+    { n: 22, rx: 40, ry: 56, cy: 84, s: [8, 10], f: [['tulpe', [['#c88a10', '#f4c63a', '#ffe27a']]], ['tulpe', [['#b24a12', '#e9762a', '#f7b072']]], ['tulpe', [['#9a1c24', '#d8383c', '#f08a8c']]]] },
+    { n: 11, rx: 42, ry: 48, cy: 94, s: [15, 19], f: [['sonne', [['#f1b81c', '#e59a12']]]], blaetter: 12 },
+    { n: 36, rx: 44, ry: 54, cy: 90, s: [7, 9], f: [['marg', [['#fbfaf2', '#eab623']]]], schleier: true },
+    { n: 22, rx: 42, ry: 70, cy: 90, s: [8, 10], f: [], lavendel: true },
+    { n: 10, rx: 42, ry: 44, cy: 106, s: [17, 21], f: [['hort', [['#8fa6e0', '#a9b8ee', '#7d8fd0', '#c6a6e0']]], ['hort', [['#c99ad8', '#e0b5ea', '#b384c8', '#9f9fe0']]]], blaetter: 16 },
+    { n: 18, rx: 44, ry: 52, cy: 92, s: [11, 14], f: [['gerbera', [['#ef7d22', '#f6a640']]], ['gerbera', [['#e0457a', '#f07aa6']]], ['gerbera', [['#f2c51e', '#f9de62']]]] }];
+  SORTEN.forEach((o, i) => strauss(i * 128, 0, 256, o));
+  strauss(768, 256, 128, { n: 9, rx: 30, ry: 24, cy: 40, s: [7, 9], f: [['marg', [['#fbfaf2', '#eab623']]], ['rose', rosa], ['gerbera', [['#f2c51e', '#f9de62']]]], blaetter: 6 });
+  // Kräuter: Petersilie (krause Dreierblätter) und Basilikum (ovale Blätter mit Rippe)
+  klemme(131, 259, 122, 122); for (let k = 0; k < 9; k++) { const x1 = 192 + ra(-10, 10), x2 = 192 + ra(-44, 44), y2 = 276 + ra(0, 40); linie(x1, 376, x2, y2, '#4a7a38', 2); for (let t = 0; t < 3; t++) { const px = x1 + (x2 - x1) * (.55 + t * .22), py = 376 + (y2 - 376) * (.55 + t * .22); for (const [dx, dy] of [[-4, 2], [4, 2], [0, -4]]) kreis(px + dx, py + dy, ra(4.5, 6.5), pk(['#3c7a34', '#4f9142', '#2f6a2c']), 'rgba(10,40,10,.35)'); } } c.restore();
+  klemme(3, 259, 122, 122); for (let k = 0; k < 7; k++) { const x1 = 64 + ra(-8, 8), x2 = 64 + ra(-42, 42), y2 = 270 + ra(0, 40); linie(x1, 376, x2, y2, '#4d7c3a', 2); for (let t = 0; t < 4; t++) { const px = x1 + (x2 - x1) * (.35 + t * .2), py = 376 + (y2 - 376) * (.35 + t * .2), a = Math.atan2(y2 - 376, x2 - x1); for (const sg of [-1, 1]) { oval(px + Math.cos(a + sg * 1.1) * 8, py + Math.sin(a + sg * 1.1) * 8, 9, 5.5, a + sg * 1.1, pk(['#3f8a3a', '#4f9c44', '#357a32']), 'rgba(10,50,10,.4)'); linie(px, py, px + Math.cos(a + sg * 1.1) * 15, py + Math.sin(a + sg * 1.1) * 15, 'rgba(200,230,160,.5)', 1); } } } c.restore();
+  // Marmor: weißer Grund, weiche graue Wolken, dünne Adern
+  klemme(256, 256, 128, 128); c.fillStyle = '#ebe8e2'; c.fillRect(256, 256, 128, 128); for (let k = 0; k < 14; k++) kreis(256 + ra(0, 128), 256 + ra(0, 128), ra(14, 34), `rgba(${190 + ((r() * 25) | 0)},${192 + ((r() * 20) | 0)},${198 + ((r() * 20) | 0)},.16)`);
+  for (let k = 0; k < 6; k++) { let x = 256 + ra(0, 128), y = 256 + ra(0, 128), a = ra(0, TAU); c.strokeStyle = `rgba(${110 + ((r() * 30) | 0)},${112 + ((r() * 30) | 0)},${120 + ((r() * 30) | 0)},${ra(.35, .7)})`; c.lineWidth = ra(.7, 1.9); c.beginPath(); c.moveTo(x, y); for (let t = 0; t < 14; t++) { a += ra(-.7, .7); x += Math.cos(a) * 9; y += Math.sin(a) * 9; c.lineTo(x, y); } c.stroke(); } c.restore();
+  // Eiche: fünf Bohlen mit Maserung und Fugen
+  for (let k = 0; k < 5; k++) { const y = 256 + k * 25.6; c.fillStyle = pk(['#a67b49', '#9c7141', '#af8553', '#a07545']); c.fillRect(384, y, 128, 26); for (let g = 0; g < 9; g++) linie(384, y + ra(2, 24), 512, y + ra(2, 24), 'rgba(70,40,15,.28)', ra(.6, 1.4)); c.fillStyle = 'rgba(50,30,10,.6)'; c.fillRect(384, y, 128, 1.5); }
+  // Geflecht: kreuzweise Streifen, waagerecht creme, senkrecht dunkelgrün, wechselnd drüber und drunter
+  for (let i = 0; i < 11; i++) for (let j = 0; j < 11; j++) { const x = 512 + 1 + i * 11.6, y = 256 + 1 + j * 11.6, oben = (i + j) % 2; const hor = () => { c.fillStyle = '#e9dfc2'; c.fillRect(x - 1, y + 1.5, 13.6, 8.4); c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(x - 1, y + 9, 13.6, 1.4); }, ver = () => { c.fillStyle = '#1f4a31'; c.fillRect(x + 1.5, y - 1, 8.4, 13.6); c.fillStyle = 'rgba(255,255,255,.1)'; c.fillRect(x + 2, y - 1, 1.4, 13.6); };
+    c.fillStyle = '#12261b'; c.fillRect(x, y, 11.6, 11.6); if (oben) { ver(); hor(); } else { hor(); ver(); } }
+  // Speisekarte
+  c.fillStyle = '#f3ecd9'; c.fillRect(643, 259, 122, 122); c.strokeStyle = '#8c6c3a'; c.lineWidth = 2; c.strokeRect(649, 265, 110, 110); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#2a2318'; c.font = 'bold 19px Georgia,serif'; c.fillText('Speisekarte', 704, 286); linie(670, 299, 738, 299, '#8c6c3a', 1);
+  c.font = '14px Georgia,serif'; ['Kaffee 2,80', 'Äppler 3,20', 'Kuchen 3,90', 'Grie Soß 9,50'].forEach((t, k) => c.fillText(t, 704, 318 + k * 16));
+  // Grünzeug: Zweige mit gepaarten Blättchen
+  klemme(899, 259, 122, 122); for (let k = 0; k < 6; k++) { const x1 = 960 + ra(-8, 8), x2 = 960 + ra(-45, 45), y2 = 270 + ra(0, 40); linie(x1, 376, x2, y2, '#5b7f55', 1.8); for (let t = .25; t < 1; t += .1) { const px = x1 + (x2 - x1) * t, py = 376 + (y2 - 376) * t; oval(px - 4, py, 5, 3, -.5, pk(['#6f9a74', '#7fa87f', '#5f8a66']), 'rgba(20,50,30,.35)'); oval(px + 4, py, 5, 3, .5, pk(['#6f9a74', '#7fa87f', '#5f8a66']), 'rgba(20,50,30,.35)'); } } c.restore();
+  // Stapelkisten: durchbrochene Latten, Eckpfosten, Griffloch (lang und kurz); Plastik mit Schlitzen und Griffmulde
+  const holz = (x0, bw) => { const y0 = 384; c.fillStyle = '#e6d5ae'; for (const y of [4, 47, 90]) { c.fillRect(x0 + 4, y0 + y, bw - 8, 34); for (let g = 0; g < 4; g++) linie(x0 + 4, y0 + y + ra(3, 31), x0 + bw - 4, y0 + y + ra(3, 31), 'rgba(140,110,60,.35)', ra(.6, 1.2)); c.fillStyle = 'rgba(90,65,30,.5)'; c.fillRect(x0 + 4, y0 + y + 33, bw - 8, 1.5); c.fillStyle = '#e6d5ae'; }
+    c.fillStyle = '#d2bd91'; for (const x of [4, bw - 20]) { c.fillRect(x0 + x, y0 + 4, 16, 120); c.fillStyle = 'rgba(90,65,30,.35)'; c.fillRect(x0 + x + 15, y0 + 4, 1.2, 120); c.fillStyle = '#d2bd91'; }
+    c.save(); c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; c.beginPath(); c.ellipse(x0 + bw / 2, y0 + 64, bw > 200 ? 30 : 24, 9, 0, 0, TAU); c.fill(); c.restore(); };
+  holz(0, 256); holz(256, 192);
+  const plast = (x0, bw) => { const y0 = 384; c.fillStyle = '#f1f1ef'; c.fillRect(x0 + 3, y0 + 3, bw - 6, 122); c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(x0 + 3, y0 + 3, bw - 6, 5); c.fillRect(x0 + 3, y0 + 120, bw - 6, 5);
+    c.save(); c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; const n = Math.floor((bw - 20) / 17); for (let i = 0; i < n; i++) for (const [y, hh] of [[32, 36], [74, 40]]) c.fillRect(x0 + 10 + i * ((bw - 20) / n) + 2, y0 + y, (bw - 20) / n - 7, hh);
+    c.beginPath(); c.ellipse(x0 + bw / 2, y0 + 17, 32, 6.5, 0, 0, TAU); c.fill(); c.restore(); };
+  plast(448, 256); plast(704, 192);
+  // Rand ausbluten: transparente Pixel bekommen die Farbe der Nachbarschaft bei Alpha 48 (Mip-Stufen ohne dunklen Saum), alphaTest 0,5 verwirft sie
+  try { const im = c.getImageData(0, 0, w, h), d = im.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] < 8) { const y = ((i / 4) / w) | 0, k = y < 256 ? [84, 118, 60] : y < 384 ? [150, 140, 120] : [200, 190, 165]; d[i] = k[0]; d[i + 1] = k[1]; d[i + 2] = k[2]; d[i + 3] = 48; } c.putImageData(im, 0, 0); } catch (e) { /* Canvas gesperrt: ohne Saumkorrektur weiter */ }
 }
 
 /** Wochenmarkt und Straßencafés. @param {any} K Kontext aus viertel_kern.js */
@@ -54,12 +145,18 @@ export function baueMarkt(K) {
   // --- Texturen und Materialien (alles hier erzeugt, damit disposeHierarchy es freigibt) ---
   const M = { holz: new T.MeshStandardMaterial({ vertexColors: true, roughness: .86 }), stoff: new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: T.DoubleSide }),
     metall: new T.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .5 }), glanz: new T.MeshStandardMaterial({ vertexColors: true, roughness: .3 }),
+    karten: new T.MeshStandardMaterial({ vertexColors: true, roughness: .88, alphaTest: .5, side: T.DoubleSide, emissive: 0xffffff, emissiveIntensity: .1 }),
     klein: new T.MeshStandardMaterial({ roughness: .62 }), licht: new T.MeshBasicMaterial({ vertexColors: true }),
     glow: new T.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: .55 }) };
-  const S = K.sammler(), zaehl = new Map(), INS = [], BLT = [];
+  // Stoff: leicht durchscheinend (Textur als schwaches Eigenleuchten, Untersicht und Rückseiten dreimal heller). Karten: Rückseiten nicht abdunkeln (Blattwerk gleichmäßig beleuchtet).
+  M.stoff.emissive.setHex(0xffffff); M.stoff.emissiveIntensity = .1; M.stoff.customProgramCacheKey = () => 'markt-stoff';
+  M.stoff.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= gl_FrontFacing ? 1.0 : 3.2;'); };
+  M.karten.customProgramCacheKey = () => 'markt-karten';
+  M.karten.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '')); };
+  const S = K.sammler(), zaehl = new Map(), INS = [];
   const add = (mat, geo, farbe) => { zaehl.set(mat, (zaehl.get(mat) || 0) + (geo.index ? geo.index.count : geo.attributes.position.count)); S.add(mat, geo, farbe); };
   const glatt = g => { const n = g.attributes.position.clone(); for (let i = 0; i < n.count; i++) { const l = Math.hypot(n.getX(i), n.getY(i), n.getZ(i)); n.setXYZ(i, n.getX(i) / l, n.getY(i) / l, n.getZ(i) / l); } g.setAttribute('normal', n); return g; };
-  const kug = glatt(new T.IcosahedronGeometry(1, 0)), blat = glatt(new T.OctahedronGeometry(1, 0));
+  const kug = glatt(new T.IcosahedronGeometry(1, 0));
 
   // --- Bauer: setzt Geometrie und Instanzen in einen Rahmen fm (Stand- oder Weltrahmen) ---
   const E = new T.Euler(0, 0, 0, 'YXZ'), Mq = new T.Matrix4(), Mi = new T.Matrix4(), Vp = new T.Vector3(), Vs = new T.Vector3(), Qr = new T.Quaternion();
@@ -71,8 +168,11 @@ export function baueMarkt(K) {
       cyl: (mat, col, rt, rb, h, seg, x, y, z, rx, ry, rz, offen = false) => add(mat, setz(new T.CylinderGeometry(rt, rb, h, seg, 1, offen), x, y, z, rx, ry, rz), col),
       /** Kleinteil: Kugel mit Skalierung (sx, sy, sz) und Drehung, Farbe je Instanz */
       inst: (x, y, z, sx, sy, sz, col, rx = 0, ry = 0, rz = 0) => { E.set(rx, ry, rz); Mi.compose(Vp.set(x, y, z), Qr.setFromEuler(E), Vs.set(sx, sy, sz)).premultiply(fm); INS.push([Mi.clone(), col]); },
-      /** Blüte oder Blatt: achtseitiger Körper (8 Dreiecke), nur für den Markt */
-      bl: (x, y, z, sx, sy, sz, col, rx = 0, ry = 0, rz = 0) => { E.set(rx, ry, rz); Mi.compose(Vp.set(x, y, z), Qr.setFromEuler(E), Vs.set(sx, sy, sz)).premultiply(fm); BLT.push([Mi.clone(), col]); },
+      /** Karte aus dem Karten-Atlas (Zelle z), Unterkante im Punkt, Normalen nach oben (Blattwerk): kreuzweise gestellt ergibt das einen dichten Strauß aus 2 Dreiecken je Karte */
+      karte: (z, x, y, zz, bw, bh, ry = 0, rx = 0, rz = 0, col = 0xffffff, hoch = true) => { const g = zelle(new T.PlaneGeometry(bw, bh), z).translate(0, bh / 2, 0); setz(g, x, y, zz, rx, ry, rz);
+        if (hoch) { const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); } add(M.karten, g, col); },
+      /** Fläche (w x h) aus dem Karten-Atlas, Mitte im Punkt, mit echter Normale */
+      flaeche: (z, col, bw, bh, x, y, zz, rx = 0, ry = 0, rz = 0, g = new T.PlaneGeometry(bw, bh)) => add(M.karten, setz(zelle(g, z), x, y, zz, rx, ry, rz), col),
       mit: lf => bauer(fm.clone().multiply(lf)) };
     return B;
   }
@@ -90,6 +190,8 @@ export function baueMarkt(K) {
   const surf = (x, z) => (X.surfAt ? X.surfAt(x, z) : X.TH(x, z));
   const rahmen = (x, z, nx, nz) => new T.Matrix4().set(nz, 0, nx, x, 0, 1, 0, surf(x, z), -nx, 0, nz, z, 0, 0, 0, 1);
   const vz = row => 1 - (row * 64 + 32) / 1024;
+  /** UV einer Fläche (0..1) in eine Zelle des Karten-Atlas legen, mit 2,5 px Rand gegen Mip-Überblutung */
+  const zelle = (g, [x, y, zw, zh]) => { const u = g.attributes.uv, p = 2.5; for (let i = 0; i < u.count; i++) u.setXY(i, (x + p + u.getX(i) * (zw - 2 * p)) / KB, 1 - (y + p + (1 - u.getY(i)) * (zh - 2 * p)) / KH); return g; };
   const zuWelt = (fm, x, z) => { const v = new T.Vector3(x, 0, z).applyMatrix4(fm); return [v.x, v.z]; };
 
   // --- Wiederverwendbare Einzelteile (alle im Rahmen ihres Bauers B) ---
@@ -112,16 +214,24 @@ export function baueMarkt(K) {
     for (let l = 0; l < ebenen; l++) { const mx = nx - l, mz = nz - l; if (mx < 1 || mz < 1) break;
       for (let i = 0; i < mx; i++) for (let j = 0; j < mz; j++) Kc.inst(-w / 2 + .025 + r * (l ? 2 : 1) + i * 2 * r + rnd(-.006, .006), .014 + r * sk[1] * (.85 + l * 1.3) + rnd(0, .008), -.025 - r * (l ? 2 : 1) - j * 2 * r + rnd(-.006, .006), r * sk[0], r * sk[1], r * sk[2], abw(wahl(farben), .07), 0, rnd(0, TAU), 0); }
   };
-  /** Stapel Kisten (geschlossene Quader) für die Rückwand */
-  const stapel = (B, x, z, n, ry) => { for (let l = 0; l < n; l++) { const c = R() < .5 ? wahl(KISTEN) : wahl(PLASTIK), dx = rnd(-.03, .03), r2 = ry + rnd(-.06, .06);
-    B.box(M.holz, abw(c, .07), .5, .3, .36, x + dx, .15 + l * .3, z, 0, r2, 0); B.box(M.holz, abw(0x3c3a34, .1), .22, .035, .014, x + dx, .22 + l * .3, z + .185 * Math.cos(r2), 0, r2, 0); } };
-  const eimer = (B, x, y, z, col = 0x3b3f40) => B.cyl(M.holz, abw(col, .1), .14, .115, .28, 10, x, y + .14, z);
+  /** Durchbrochene Kiste aus dem Karten-Atlas (4 Wände mit Latten oder Plastikschlitzen und Griffloch, Boden): 10 Dreiecke. Ursprung unten Mitte. */
+  const kistenTex = (B, x, y, z, ry, w, h, d, plastik, col) => { const A = B.mit(new T.Matrix4().makeRotationY(ry).setPosition(x, y, z)), lang = plastik ? Z.plastik : Z.kiste, kurz = plastik ? Z.plastikK : Z.kisteK;
+    A.flaeche(lang, col, w, h, 0, h / 2, d / 2); A.flaeche(lang, col, w, h, 0, h / 2, -d / 2, 0, PI); A.flaeche(kurz, col, d, h, -w / 2, h / 2, 0, 0, -PI / 2); A.flaeche(kurz, col, d, h, w / 2, h / 2, 0, 0, PI / 2);
+    A.flaeche(plastik ? Z.marmor : Z.eiche, plastik ? col : 0xd8c8a8, w, d, 0, .02, 0, -PI / 2); };
+  const HOLZT = [0xffffff, 0xf0e2c8, 0xe6d3b0, 0xd9c29a], PLASTIKT = [0x4f8a5a, 0x4a76b0, 0xb94a40, 0xd8b23a, 0xc9ccc8];
+  /** Stapel durchbrochener Kisten (Holz oder Plastik in Grün, Blau, Rot, Gelb), leicht versetzt und verdreht */
+  const stapel = (B, x, z, n, ry, plastik = R() < .45) => { for (let l = 0; l < n; l++) kistenTex(B, x + rnd(-.03, .03), l * .25, z, ry + rnd(-.07, .07), .5, .25, .36, plastik, abw(plastik ? wahl(PLASTIKT) : wahl(HOLZT), .05)); };
+  /** Flache Holzstiegen (Obst- und Gemüsestiegen) übereinander, die obere gern schräg */
+  const stiegen = (B, x, z, n, ry) => { for (let l = 0; l < n; l++) kistenTex(B, x + rnd(-.03, .03), l * .17, z + rnd(-.03, .03), ry + rnd(-.12, .12) + (l === n - 1 ? rnd(-.3, .3) : 0), .5, .17, .38, false, abw(wahl(HOLZT), .05)); };
+  const EIMER = [0x8d9296, 0x1d1f21, 0x9a9fa2, 0x2a2c2e];
+  const eimer = (B, x, y, z, col = 0x3b3f40) => B.cyl(M.holz, abw(col, .08), .14, .115, .28, 10, x, y + .14, z);
   const waage = (B, x, z, y = .87) => { B.box(M.metall, 0x3f4a43, .2, .05, .26, x, y + .025, z); B.cyl(M.metall, 0x3f4a43, .018, .018, .27, 6, x, y + .18, z - .08); B.cyl(M.metall, 0xb3b7b8, .16, .16, .012, 14, x, y + .07, z + .02);
     B.cyl(M.metall, 0xe6e0d0, .065, .065, .02, 12, x, y + .3, z - .08, PI / 2); };
-  const strauss = (B, x, y, z, hoch = .5, r = .17) => { eimer(B, x, y, z, wahl([0x3b3f40, 0x84908f, 0x3b3f40])); B.cyl(M.holz, abw(0x56764a, .12), r * .85, .05, hoch - .28, 7, x, y + .28 + (hoch - .28) / 2, z);
-    const c1 = wahl(BLUETEN), c2 = wahl(BLUETEN), c3 = wahl(BLUETEN), n = Math.round(18 + r * 70);
-    for (let k = 0; k < n; k++) { const rr = r * Math.sqrt(rnd(0, 1)), a = rnd(0, TAU), q = R(); B.bl(x + Math.cos(a) * rr, y + hoch + .02 + Math.sqrt(Math.max(0, r * r - rr * rr)) * .5, z + Math.sin(a) * rr, .052, .034, .052, abw(q < .6 ? c1 : q < .85 ? c2 : c3, .08), Math.sin(a) * rr * 2, a, -Math.cos(a) * rr * 2); }
-    for (let k = 0; k < 7; k++) { const a = k * TAU / 7 + rnd(0, .5), rr = r * .95; B.bl(x + Math.cos(a) * rr, y + hoch - .05, z + Math.sin(a) * rr, .085, .02, .045, abw(0x4f7040, .15), 0, -a, rnd(-.4, .4)); } };
+  /** Eimer (grau oder schwarz) mit dichtem Strauß aus drei gekreuzten Karten; sorte 0 bis 7 im Atlas */
+  const strauss = (B, x, y, z, hoch = .62, sorte = 0, br = .46) => { eimer(B, x, y, z, wahl(EIMER)); const ry0 = rnd(0, PI);
+    for (let k = 0; k < 3; k++) B.karte(Z.strauss(sorte), x + rnd(-.012, .012), y + .2, z + rnd(-.012, .012), br * rnd(.94, 1.06), hoch * rnd(.95, 1.05), ry0 + k * PI / 3, rnd(-.09, .09), rnd(-.09, .09), abw(0xffffff, .04)); };
+  /** Krautbund: zwei gekreuzte Karten */
+  const kraut = (B, zl, x, y, z, bw, bh) => { const ry0 = rnd(0, PI); for (let k = 0; k < 2; k++) B.karte(zl, x, y, z, bw, bh, ry0 + k * PI / 2, rnd(-.12, .12), rnd(-.12, .12), abw(0xffffff, .06)); };
   const korb = (B, x, y, z, r, h, col = 0xa57a4a) => { B.cyl(M.holz, abw(col, .08), r, r * .88, h, 12, x, y + h / 2, z, 0, 0, 0, true); B.cyl(M.holz, 0x5a4026, r * .88, r * .88, .012, 12, x, y + .008, z); B.cyl(M.holz, abw(col, .05), r + .006, r + .006, .02, 12, x, y + h, z); };
   const vase = (B, x, y, z, col = 0xe6dfd0) => B.geo(M.glanz, col, dreh([[0, 0], [.07, 0], [.1, .08], [.115, .22], [.09, .36], [.065, .44], [.075, .48], [0, .48]], 10), x, y, z);
   const flasche = (B, x, y, z, col = 0x2d3d2c) => B.geo(M.glanz, abw(col, .15), dreh([[0, 0], [.037, 0], [.037, .2], [.014, .28], [.014, .34], [0, .34]], 6), x, y, z);
@@ -151,7 +261,6 @@ export function baueMarkt(K) {
     for (const [r, g] of cand) { const a = g * PI / 180, x = K.mitte.x + Math.cos(a) * r, z = K.mitte.z + Math.sin(a) * r, l = Math.hypot(K.mitte.x - x, K.mitte.z - z), nx = (K.mitte.x - x) / l, nz = (K.mitte.z - z) / l;
       if (dLinie(x, z, BERGER) < 4.9 || !platzOk(x, z, nx, nz, 1.9, 1.55) || !besetzt.every(([bx, bz]) => Math.hypot(x - bx, z - bz) >= 6.2)) continue;
       besetzt.push([x, z]); orte.push({ art, row, x, z, nx, nz }); break; } });
-
   // --- Café: Schirme, Tische, Stühle, Lichter (Weltkoordinaten, Rahmen = Einheit) ---
   const W = bauer(new T.Matrix4()), sperrSegs = [], Vy = new T.Vector3(0, 1, 0);
   const quadrat = (x, z, h, y = 1) => { sperrSegs.push([x - h, z - h, x + h, z - h, y], [x + h, z - h, x + h, z + h, y], [x + h, z + h, x - h, z + h, y], [x - h, z + h, x - h, z - h, y]); };
@@ -171,24 +280,30 @@ export function baueMarkt(K) {
       stab([cx, yt - .02, cz], [cx + Math.cos(a0) * r, yr - .02, cz + Math.sin(a0) * r], .009, M.metall, 0xbfc0bc); rim.push([cx + Math.cos(a0) * r, yr - .06, cz + Math.sin(a0) * r]); }
     W.cyl(M.metall, 0xd2d3cf, .022, .022, yt - y0 + .08, 6, cx, (yt + y0) / 2 + .04, cz); W.cyl(M.holz, 0x73747a, .3, .33, .07, 12, cx, y0 + .035, cz); W.cyl(M.metall, 0xd2d3cf, .035, .035, .05, 6, cx, yt + .06, cz);
     return rim; };
-  const bistroTisch = (x, z) => { const y = surf(x, z); W.cyl(M.holz, abw(0xdcd8cc, .04), .34, .34, .028, 16, x, y + .735, z); W.cyl(M.metall, 0x38453d, .025, .025, .7, 6, x, y + .36, z); W.cyl(M.metall, 0x38453d, .21, .22, .03, 12, x, y + .015, z);
-    quadrat(x, z, .34, 1); const n = Math.floor(rnd(0, 3)); for (let k = 0; k < n; k++) { const a = rnd(0, TAU), rr = rnd(.08, .2); if (R() < .6) { W.inst(x + Math.cos(a) * rr, y + .78, z + Math.sin(a) * rr, .045, .03, .045, 0xf1ede2); W.inst(x + Math.cos(a) * rr, y + .752, z + Math.sin(a) * rr, .07, .007, .07, 0xece7da); } else W.inst(x + Math.cos(a) * rr, y + .8, z + Math.sin(a) * rr, .028, .05, .028, 0xc3d2d4); }
+  /** Tisch mit Marmorplatte (Café 1) oder Eichenplatte (Café 2), Gussfuß, Vase mit Sträußchen, Speisekarte-Aufsteller, manchmal Tasse oder Glas */
+  const bistroTisch = (x, z, marmor) => { const y = surf(x, z), a0 = rnd(0, TAU), ox = Math.cos(a0) * .15, oz = Math.sin(a0) * .15;
+    W.cyl(M.holz, marmor ? 0xc9c4ba : 0x4a3520, .345, .345, .03, 18, x, y + .735, z); W.flaeche(marmor ? Z.marmor : Z.eiche, marmor ? 0xffffff : 0xe8d8c0, .69, .69, x, y + .7525, z, -PI / 2, 0, rnd(0, TAU), new T.CircleGeometry(.335, 18));
+    W.cyl(M.metall, 0x2f3b34, .025, .025, .7, 6, x, y + .36, z); W.cyl(M.metall, 0x2f3b34, .21, .22, .03, 12, x, y + .015, z); quadrat(x, z, .34, 1);
+    W.geo(M.glanz, 0xdfe8e3, dreh([[0, 0], [.024, 0], [.032, .04], [.02, .085], [.014, .1], [.02, .115], [0, .115]], 6), x + ox, y + .7535, z + oz); for (let k = 0; k < 2; k++) W.karte(Z.posy, x + ox, y + .8, z + oz, .17, .16, k * PI / 2 + a0);
+    const an = a0 + PI * (.7 + rnd(0, .6)), Mn = W.mit(new T.Matrix4().makeRotationY(an).setPosition(x + Math.cos(an) * .2, y + .7525, z + Math.sin(an) * .2)); for (const sg of [-1, 1]) Mn.flaeche(Z.karte, 0xffffff, .09, .12, 0, .058, sg * .03, -.25, sg < 0 ? PI : 0);
+    if (R() < .6) { const a = a0 + PI / 2 + (R() < .5 ? 0 : PI) + rnd(-.4, .4), rr = rnd(.16, .24); if (R() < .6) { W.inst(x + Math.cos(a) * rr, y + .78, z + Math.sin(a) * rr, .045, .03, .045, 0xf1ede2); W.inst(x + Math.cos(a) * rr, y + .7545, z + Math.sin(a) * rr, .07, .007, .07, 0xece7da); } else W.inst(x + Math.cos(a) * rr, y + .8, z + Math.sin(a) * rr, .028, .05, .028, 0xc3d2d4); }
     lampe(x, y + .8, z, .12, 0xffbf6a); };
-  const stuhl = (x, z, fx, fz, rahmenFarbe, sitzFarbe) => { const y = surf(x, z), ry = Math.atan2(fx, fz), A = bauer(new T.Matrix4().makeRotationY(ry).setPosition(x, y, z));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) A.box(M.metall, rahmenFarbe, .022, .45, .022, sx * .17, .225, sz * .17);
-    A.cyl(M.holz, abw(sitzFarbe, .06), .21, .2, .03, 10, 0, .465, 0); for (const sx of [-1, 1]) A.box(M.metall, rahmenFarbe, .02, .4, .02, sx * .17, .66, -.185, -.08);
-    A.box(M.metall, rahmenFarbe, .36, .04, .018, 0, .85, -.2); A.box(M.metall, rahmenFarbe, .3, .025, .016, 0, .66, -.195); };
+  /** Pariser Bistrostuhl: Rohrrahmen mit gespreizten Beinen, hochgezogene Rückenholme, runder Sitz mit Geflecht in Dunkelgrün und Creme, Geflechtfeld im Rücken */
+  const stuhl = (x, z, fx, fz, rahmen) => { const y = surf(x, z), ry = Math.atan2(fx, fz), A = bauer(new T.Matrix4().makeRotationY(ry).setPosition(x, y, z));
+    for (const sx of [-1, 1]) { A.cyl(M.metall, rahmen, .011, .011, .47, 5, sx * .175, .235, .175, -.07, 0, 0, true); A.cyl(M.metall, rahmen, .011, .011, .47, 5, sx * .175, .235, -.175, .07, 0, 0, true); A.cyl(M.metall, rahmen, .011, .011, .5, 5, sx * .175, .71, -.19, -.1, 0, 0, true); }
+    A.cyl(M.metall, rahmen, .206, .206, .03, 10, 0, .465, 0, 0, 0, 0, true); A.flaeche(Z.geflecht, abw(0xffffff, .05), .4, .4, 0, .478, 0, -PI / 2, 0, rnd(0, TAU), new T.CircleGeometry(.2, 10));
+    A.cyl(M.metall, rahmen, .01, .01, .37, 5, 0, .93, -.235, 0, 0, PI / 2, true); A.cyl(M.metall, rahmen, .01, .01, .37, 5, 0, .66, -.205, 0, 0, PI / 2, true); A.flaeche(Z.geflecht, abw(0xffffff, .05), .35, .25, 0, .795, -.22, -.1); };
   let nCafe = new Map(), nKleinCafe = 0;
   const cafeBauen = () => { const kandidaten = K.fronten.filter(f => f.laeden.some(l => l.k === 'cafe' || l.k === 'bakery')).sort((a, b) => a.d - b.d), gewaehlt = [];
     for (const f of kandidaten) { if (gewaehlt.length >= 2) break; const mx = f.ax + f.ux * f.l / 2, mz = f.az + f.uz * f.l / 2; if (f.d > 45 || gewaehlt.some(g => Math.hypot(g.mx - mx, g.mz - mz) < 12)) continue; gewaehlt.push({ f, mx, mz }); }
-    gewaehlt.forEach(({ f }, ci) => { const l0 = f.laeden.find(l => l.k === 'cafe' || l.k === 'bakery'), s0 = Math.max(3.2, Math.min(f.l - 3.2, l0.s + 2)), farben = ci ? [0x4a4742, 0x9a6f4a] : [0x39503f, 0xa88c62], rims = [], mitte = [];
+    gewaehlt.forEach(({ f }, ci) => { const l0 = f.laeden.find(l => l.k === 'cafe' || l.k === 'bakery'), s0 = Math.max(3.2, Math.min(f.l - 3.2, l0.s + 2)), farben = ci ? [0x25292c] : [0x2a4a37], rims = [], mitte = [];
       const P = (s, o) => [f.ax + f.ux * s + f.nx * o, f.az + f.uz * s + f.nz * o];
       for (const sw of [-3.6, 0, 3.6]) { let ok = null; for (const ds of [0, .5, -.5, 1, -1, 1.6, -1.6]) { for (const o of [3.5, 4.2, 4.9]) { const s = s0 + sw + ds, [x, z] = P(s, o);
         if (![[0, 0], [1.1, 0], [-1.1, 0], [0, 1.1], [0, -1.1], [.8, .8], [-.8, -.8], [.8, -.8], [-.8, .8]].every(([a, b]) => { const qx = x + f.ux * a + f.nx * b, qz = z + f.uz * a + f.nz * b; return !solid(qx, qz) && frei(qx, qz, .45); })) continue;
         if (besetzt.some(([bx, bz]) => Math.hypot(x - bx, z - bz) < 4.5) || mitte.some(([bx, bz]) => Math.hypot(x - bx, z - bz) < 2.9)) continue; ok = [x, z, s, o]; break; } if (ok) break; }
         if (ok) { mitte.push(ok); } }
-      for (const [x, z] of mitte) { const rim = schirm(x, z, 4); rims.push([x, z, rim]);
-        for (const sg of [-1, 1]) { const tx = x + f.ux * .72 * sg, tz = z + f.uz * .72 * sg; bistroTisch(tx, tz); for (const so of [-1, 1]) { const cx = tx + f.nx * .62 * so + rnd(-.04, .04), cz = tz + f.nz * .62 * so + rnd(-.04, .04); stuhl(cx, cz, tx - cx + rnd(-.1, .1), tz - cz + rnd(-.1, .1), farben[0], farben[1]); } } }
+      for (const [x, z] of mitte) { const rim = schirm(x, z, 4); rims.push([x, z, rim]); besetzt.push([x, z]);
+        for (const sg of [-1, 1]) { const tx = x + f.ux * .72 * sg, tz = z + f.uz * .72 * sg; bistroTisch(tx, tz, ci === 0); for (const so of [-1, 1]) { const cx = tx + f.nx * .62 * so + rnd(-.04, .04), cz = tz + f.nz * .62 * so + rnd(-.04, .04); stuhl(cx, cz, tx - cx + rnd(-.1, .1), tz - cz + rnd(-.1, .1), farben[0]); } } }
       for (const [, , rim] of rims) for (let k = 0; k < rim.length; k++) { const a = rim[k], b = rim[(k + 1) % rim.length]; lampe(a[0], a[1] - .02, a[2], .11); kette(a, b, .07, .5, false); lampe((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - .06, (a[2] + b[2]) / 2, .1); }
       for (let i = 0; i < rims.length - 1; i++) { const [x0, z0, r0] = rims[i], [x1, z1, r1] = rims[i + 1]; if (Math.hypot(x1 - x0, z1 - z0) > 5) continue;
         let a = r0[0], b = r1[0], bd = 1e9; for (const p of r0) for (const q of r1) { const d = Math.hypot(p[0] - q[0], p[2] - q[2]); if (d < bd) { bd = d; a = p; b = q; } } kette(a, b, .22, .34); }
@@ -273,18 +388,22 @@ export function baueMarkt(K) {
         for (const y of [.57, 1.07]) for (let i = 0; i < 10; i++) flasche(B, -.95 + i * .21, y, -.9 + rnd(-.04, .04), wahl([0x2d3d2c, 0x7c8a4a, 0x33432f]));
         bigSchild = 12; kleine = [[12, -.3]]; break; }
       case 'kraeuter': {
-        const paket = Kc2 => { for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const x = -.2 + i * .13, z = -.1 - j * .15; Kc2.box(M.holz, abw(0xcdb893, .06), .1, .13, .05, x, .09, z, 0, rnd(-.15, .15), 0); Kc2.box(M.holz, 0x6b8f3f, .1, .02, .052, x, .12, z); for (let k = 0; k < 3; k++) Kc2.bl(x + rnd(-.03, .03), .2 + k * .01, z + rnd(-.02, .02), .045, .05, .03, abw(wahl([0x5d8a3c, 0x7aa346, 0x4a7a38]), .12), 0, rnd(0, TAU), 0); } };
-        const buendel = Kc2 => { for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) for (let k = 0; k < 4; k++) Kc2.bl(-.2 + i * .13 + rnd(-.03, .03), .06 + k * .02, -.1 - j * .15 + rnd(-.03, .03), .07, .035, .055, abw(wahl([0x5d8a3c, 0x7aa346, 0x4a7a38, 0x86a84a, 0x3f6e34]), .1), 0, rnd(0, TAU), rnd(-.2, .2)); };
+        const paket = Kc2 => { for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const x = -.2 + i * .13, z = -.1 - j * .15; Kc2.box(M.holz, abw(0xcdb893, .06), .1, .13, .05, x, .09, z, 0, rnd(-.15, .15), 0); Kc2.box(M.holz, 0x6b8f3f, .1, .02, .052, x, .12, z); for (let k = 0; k < 3; k++) if (k === 0) kraut(Kc2, R() < .5 ? Z.kraut0 : Z.kraut1, x + rnd(-.02, .02), .13, z + rnd(-.02, .02), .2, .17); } };
+        const buendel = Kc2 => { for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) kraut(Kc2, R() < .5 ? Z.kraut0 : Z.kraut1, -.2 + i * .13 + rnd(-.02, .02), .02, -.1 - j * .15 + rnd(-.02, .02), .24, .2); };
         zwei([paket, buendel, paket, buendel], [buendel, paket, buendel, paket]);
-        for (let i = 0; i < 4; i++) { const x = -.45 + i * .6; eimer(B, x, 0, 1.4, 0x84908f); for (let k = 0; k < 9; k++) { const a = rnd(0, TAU), rr = rnd(0, .1); B.bl(x + Math.cos(a) * rr, .38 + rnd(0, .08), 1.4 + Math.sin(a) * rr, .08, .05, .07, abw(wahl([0x5d8a3c, 0x7aa346, 0x4a7a38, 0x86a84a]), .1), 0, a, rnd(-.3, .3)); } }
+        for (let i = 0; i < 4; i++) { const x = -.45 + i * .6; eimer(B, x, 0, 1.4, 0x84908f); for (let k = 0; k < 3; k++) B.karte(k % 2 ? Z.kraut1 : Z.kraut0, x + rnd(-.03, .03), .2, 1.4 + rnd(-.03, .03), .42, .36, k * PI / 3 + rnd(0, .5), rnd(-.08, .08), rnd(-.08, .08), abw(0xffffff, .06)); }
         bigSchild = 13; kleine = [[13, .3]]; break; }
       case 'blumen': {
+        const sorten = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => R() - .5); let si = 0; const sorte = () => sorten[si++ % 8];
         B.box(M.holz, 0x8a6d4a, 3.0, .2, .5, 0, .97, .2);
-        for (let i = 0; i < 4; i++) strauss(B, -1.05 + i * .7, 1.07, .2, .62 + rnd(0, .08), .2);
-        for (let i = 0; i < 5; i++) strauss(B, -1.1 + i * .55, .87, .76 + (i % 2) * .06, .46 + rnd(0, .06), .17); vase(B, 1.35, 1.07, .2);
-        for (let i = 0; i < 3; i++) B.bl(1.35 + rnd(-.05, .05), 1.07 + .5 + i * .03, .2 + rnd(-.05, .05), .05, .035, .05, abw(wahl(BLUETEN), .08));
-        for (let i = 0; i < 6; i++) strauss(B, -1.25 + i * .5 + (i % 2) * .04, 0, 1.4 + (i % 2) * .06, .5, .18);
-        schild(B, 0, 0, 1.76, 1.18, .72, 0); for (const sx of [-.3, .3]) B.cyl(M.metall, 0x4d5252, .005, .005, .33, 4, sx, 2.05, 1.16); // Hängeschild an der Vorderschiene, die Eimer verdecken sonst den Boden
+        for (let i = 0; i < 7; i++) strauss(B, -1.2 + i * .4, 1.07, .16 + rnd(-.03, .03), .74 + rnd(0, .14), sorte(), .5); // hintere Reihe auf der Stufe
+        for (let i = 0; i < 7; i++) strauss(B, -1.2 + i * .4 + (i % 2) * .03, .876, .62 + (i % 2) * .05, .52 + rnd(0, .12), sorte(), .44); // mittlere Reihe auf dem Tisch
+        for (let i = 0; i < 6; i++) B.karte(Z.strauss(sorte()), -1.12 + i * .45 + rnd(-.03, .03), .89, .86, .3, .36, rnd(-.25, .25), 1.15, rnd(-.1, .1), abw(0xffffff, .04)); // lose Sträuße vorn, Köpfe über die Tischkante
+        vase(B, 1.38, 1.07, .2); for (let k = 0; k < 2; k++) B.karte(Z.posy, 1.38, 1.07 + .36, .2, .36, .34, k * PI / 2 + rnd(0, .4));
+        for (let i = 0; i < 6; i++) strauss(B, -1.25 + i * .5, 0, 1.42 + (i % 2) * .04, .62 + rnd(0, .1), sorte(), .52); // Boden, erste Reihe
+        for (let i = 0; i < 5; i++) strauss(B, -1.0 + i * .5, 0, 1.82, .72 + rnd(0, .12), sorte(), .56); // Boden, zweite Reihe
+        for (const sx of [-1, 1]) { strauss(B, sx * 2.2, 0, .9, .95, 3, .62); strauss(B, sx * 2.1, 0, 1.55, .8, sorte(), .54); } // große Eimer neben dem Stand
+        schild(B, 0, 0, 1.76, 1.18, .72, 0); for (const sx of [-.3, .3]) B.cyl(M.metall, 0x4d5252, .005, .005, .33, 4, sx, 2.05, 1.16); // Hängeschild an der Vorderschiene
         waageX = 99; bigSchild = -1; kleine = [[1, -.3]]; break; }
       case 'apfelwein': {
         nachRiser(); for (let i = 0; i < 5; i++) bembel(B, -1.2 + i * .62, .87, .78 + (i % 2) * .12, .9 + rnd(0, .25));
@@ -294,36 +413,52 @@ export function baueMarkt(K) {
         wk(-.4, 1.55); wk(.25, 1.55); B.geo(M.holz, abw(0x7a5430, .06), dreh([[0, 0], [.26, 0], [.3, .15], [.33, .42], [.3, .7], [.26, .85], [0, .85]], 14), 1.25, 0, -.5); B.cyl(M.metall, 0x4d5252, .31, .31, .03, 14, 1.25, .12, -.5);
         stapel(B, -.1, -.95, 2, .08); waageX = 99; bigSchild = 14; kleine = [[14, .3]]; break; }
     }
+    if (a.art !== 'blumen') { stiegen(B, -2.3, .3, 3 + (R() < .5 ? 1 : 0), .2); stapel(B, 2.25, .4, 2 + (R() < .5 ? 1 : 0), -.15); } // neben dem Stand: Holzstiegen links, durchbrochene Stapelkisten rechts
     if (waageX < 50) waage(B, waageX, .78);
     if (bigSchild >= 0) schild(B, bigSchild, -1.05, .17, 1.17, .62, -.2); for (const [zelle, x] of kleine) schild(B, zelle, x, .94, 1.04, .24, -.3);
     // Sperre: Standfläche samt Tisch
     const ecken = [[-1.6, -1.2], [1.6, -1.2], [1.6, 1.15], [-1.6, 1.15]].map(([x, z]) => zuWelt(fm, x, z)); sperrStand.push(...ecken.map((p, i) => [p[0], p[1], ecken[(i + 1) % 4][0], ecken[(i + 1) % 4][1], 1.1]));
   };
+  // Zusatzstände im linken und rechten Bilddrittel vom Startplatz, 12 bis 25 m entfernt, nie auf der Blickachse und mit Abstand zu Bänken, Kübeln, Säulen und Rädern aus viertel_platz.js.
+  // Läuft direkt nach dem Café (dessen Schirme stehen dann in besetzt); gebaut werden die zwei Stände in einem eigenen Schritt vor dem Abschluss.
+  const sichtPlanen = () => { const pg = X.scene && X.scene.getObjectByName('viertel_platz'), lay = (pg && pg.userData.layout) || {}, moebel = [], neu = [];
+    for (const k of ['baenke', 'kuebel', 'saeulen', 'koerbe', 'roste', 'raeder', 'poller']) for (const q of lay[k] || []) moebel.push([q[0], q[1], q[2] || .5]);
+    const bw = Math.atan2(TURM[1] - START[1], TURM[0] - START[0]);
+    for (const [art, row, offW, dW] of SICHT) { const cand = []; for (let d = 12; d <= 25; d += 1) for (let off = -45; off <= 72; off += 3) if (Math.abs(off) >= 15) cand.push([d, off, Math.abs(d - dW) * .5 + Math.abs(off - offW) * .25]); cand.sort((a, b) => a[2] - b[2]);
+      const ok = rand => { for (const [d, off] of cand) { const a = bw + off * PI / 180, x = START[0] + Math.cos(a) * d, z = START[1] + Math.sin(a) * d; if (Math.hypot(TURM[0] - x, TURM[1] - z) < 9) continue;
+        const l1 = Math.hypot(START[0] - x, START[1] - z), l2 = Math.hypot(TURM[0] - x, TURM[1] - z), fx = (START[0] - x) / l1 * .7 + (TURM[0] - x) / l2 * .3, fz = (START[1] - z) / l1 * .7 + (TURM[1] - z) / l2 * .3, fl = Math.hypot(fx, fz), nx = fx / fl, nz = fz / fl, ux = nz, uz = -nx;
+        if (dSeg(x, z, ...ACHSE) < 4.2 || !platzOk(x, z, nx, nz, 1.9, 1.55, rand) || !besetzt.every(([bx, bz]) => Math.hypot(x - bx, z - bz) >= 5.4)) continue;
+        if (moebel.some(([mx, mz, mr]) => Math.abs((mx - x) * ux + (mz - z) * uz) < 1.9 + mr + .35 && Math.abs((mx - x) * nx + (mz - z) * nz) < 1.55 + mr + .35)) continue; // Bank, Kübel & Co. nicht im Standrechteck
+        besetzt.push([x, z]); neu.push({ art, row, x, z, nx, nz }); return true; } return false; };
+      ok(1.2) || ok(.8); }
+    return neu; };
+
   // --- Abschluss: Sammler-Meshes (Café zuerst gesammelt, darum Zeichenbereich), Kleinteile, Sperren ---
-  let teile = [], kleinMesh = null, blMesh = null, zust = ''; const orig = [], nullM = new T.Matrix4().makeScale(0, 0, 0);
-  const instMesh = (geo, L) => { if (!L.length) return null; const m = new T.InstancedMesh(geo, M.klein, L.length); m.castShadow = true; m.receiveShadow = true;
+  let teile = [], kleinMesh = null, zust = ''; const orig = [], nullM = new T.Matrix4().makeScale(0, 0, 0);
+  const instMesh = (geo, L) => { if (!L.length) return null; const m = new T.InstancedMesh(geo, M.klein, L.length); m.castShadow = false; m.receiveShadow = true; // Kleinteile werfen keinen Schatten (Leistung)
     L.forEach(([mat, c], i) => { m.setMatrixAt(i, mat); m.setColorAt(i, new T.Color(c)); }); m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; m.computeBoundingSphere(); group.add(m); return m; }; // Kugel über alle Teile, bevor ein Ausblenden sie auf Nullmatrizen legt
   const abschluss = () => {
     // Texturen erst hier: vorher hängt nichts an der Gruppe, ein vorzeitiger Abbau fände sie nicht
     M.stoff.map = X.canvasTex(1024, 1024, zeichneAtlas, 1, 1); M.stoff.map.wrapT = T.ClampToEdgeWrapping;
+    M.karten.map = X.canvasTex(KB, KH, zeichneKarten, 1, 1); M.karten.map.wrapS = M.karten.map.wrapT = T.ClampToEdgeWrapping; M.karten.emissiveMap = M.karten.map; M.stoff.emissiveMap = M.stoff.map;
     M.glow.map = X.canvasTex(64, 64, (c, w, h) => { const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.32)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
     K.sperre(sperrStand); K.sperre(sperrSegs); S.fertig(group);
     teile = group.children.map(m => ({ m, nc: nCafe.get(m.material) || 0, n: m.geometry.attributes.position.count }));
-    for (const t of teile) if (t.m.material === M.licht) t.m.castShadow = false;
-    kleinMesh = instMesh(kug, INS); blMesh = instMesh(blat, BLT); INS.forEach(([m]) => orig.push(m)); zust = '';
+    for (const t of teile) if (t.m.material === M.licht || t.m.material === M.karten || t.m.material === M.glanz) t.m.castShadow = false; // nur große Formen werfen Schatten
+    kleinMesh = instMesh(kug, INS); INS.forEach(([m]) => orig.push(m)); zust = '';
   };
   const anwenden = (markt, cafe, nacht) => {
     for (const t of teile) { if (t.m.material === M.licht || t.m.material === M.glow) { t.m.visible = cafe && (t.m.material === M.licht || nacht); continue; }
       const von = cafe ? 0 : t.nc, bis = markt ? t.n : t.nc; t.m.geometry.setDrawRange(von, Math.max(0, bis - von)); t.m.visible = bis > von; }
     if (kleinMesh) { for (let i = 0; i < INS.length; i++) kleinMesh.setMatrixAt(i, (i < nKleinCafe ? cafe : markt) ? orig[i] : nullM); kleinMesh.instanceMatrix.needsUpdate = true; kleinMesh.visible = markt || cafe; }
-    if (blMesh) blMesh.visible = markt;
     M.licht.color.setScalar(nacht ? 1 : .6);
   };
   // Aufbau in Schritten (je Bild einer: Café, jeder Stand, Abschluss), damit es nicht ruckelt
-  const schritte = [cafeBauen, ...orte.map(a => () => standBauen(a)), abschluss];
+  let neuePlaetze = [];
+  const schritte = [() => { cafeBauen(); neuePlaetze = sichtPlanen(); }, ...orte.map(a => () => standBauen(a)), () => neuePlaetze.forEach(standBauen), abschluss];
   const update = (dt, st) => {
     if (schritte.length) { schritte.shift()(); return; }
-    const nass = Math.min(1, st.nass || 0); M.stoff.color.setScalar(1 - .2 * nass); M.holz.color.setScalar(1 - .12 * nass); M.glanz.roughness = .3 - .12 * nass;
+    const nass = Math.min(1, st.nass || 0); M.stoff.emissiveIntensity = st.nacht ? .05 : .1 * (1 - .4 * nass); M.karten.emissiveIntensity = st.nacht ? .05 : .12; M.stoff.color.setScalar(1 - .2 * nass); M.holz.color.setScalar(1 - .12 * nass); M.glanz.roughness = .3 - .12 * nass;
     const h = Number.isFinite(st.stunde) ? st.stunde : 12, markt = h >= 7 && h < 18, cafe = h >= 7 && h < 23, nacht = (!!st.nacht || h >= 18.5) && cafe, z = `${+markt}${+cafe}${+nacht}`;
     if (z !== zust) { zust = z; anwenden(markt, cafe, nacht); }
   };

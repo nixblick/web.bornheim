@@ -1,8 +1,9 @@
 // Vorzeigeviertel, Teil platz (André 14.12.2026): Boden und Ausstattung am Uhrtürmchen. Ein durchgehender Belag (Segmentbogen-
 // Kleinpflaster, Granit-Gehbahn mit Rinne entlang der Berger Straße, Kreisornament um den Turm, heller Bordstein) liegt 6 cm über
 // dem Gelände und deckt die Flicken aus game.js ab. Dazu Bänke, Kübel, Poller, Litfaßsäulen, Körbe, Baumroste, Räder und Tauben.
-// Bei Nässe wird der Belag dunkler und spiegelt: eine einmalige Würfelaufnahme des Platzes dient dann als envMap.
-// Acht Draw-Calls: Pflaster, Gehbahn samt Bordstein, Kreis, Eisen, Holz, Stein, Laub, Plakate.
+// Bei Nässe wird der Belag dunkler und spiegelt: eine Würfelaufnahme des Platzes dient dann als envMap, box-projiziert auf eine Box um den Platz.
+// Nachts legen sich warme, weiche Lichtflecken unter Laternen, vor Ladenfronten, um den Turm und in die Automaten (ein Draw-Call).
+// Neun Draw-Calls: Pflaster, Gehbahn samt Bordstein, Kreis, Eisen, Holz, Stein, Laub (Blatt- und Blütenkarten), Plakate, Licht.
 
 const PI = Math.PI, TAU = PI * 2, TURM = [-196, 427], R_BELAG = 60, BRUNNEN = [-180, 411], STEIN = 0.06;
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -49,7 +50,7 @@ function backePflaster(N) {
   });
 }
 
-/** Gehbahn: 4,4 m breit (0,4 m Rinne aus dunklen Steinen, 3 x 1,2 m Granitplatten, 0,4 m Rinne), 8,8 m lang; Platten im Halbverband. */
+/** Gehbahn: 4,4 m breit (0,4 m Rinne aus dunklen Steinen, 6 Spalten Granitplatten à 0,6 m, 0,4 m Rinne), 8,8 m lang (22 Reihen à 0,4 m); Platten im Halbverband. */
 function backeGehbahn(W, H) {
   const BR = 4.4, LA = 8.8, RW = 0.4, DUNKEL = [[58, 57, 57], [66, 63, 62], [50, 50, 52], [74, 70, 66]];
   return backe(W, H, (px, py, o) => {
@@ -59,9 +60,9 @@ function backeGehbahn(W, H) {
       const d = Math.min(xx - row * 0.2, (row + 1) * 0.2 - xx, fl * 0.24, (1 - fl) * 0.24), h1 = hash(row + w, ((k % 37) + 37) % 37, 3), h2 = hash(row + w, ((k % 37) + 37) % 37, 4);
       stein(o, px, py, DUNKEL[Math.floor(h1 * 4)], h2, h1, d, h2 - 0.5, [70, 66, 60], 0.0035, 0.0095, 0.5); o[3] *= 1 - 0.3 * (1 - Math.abs(xx - 0.2) / 0.2);
     } else { // Platten
-      const xs = x - RW, col = Math.floor(xs / 1.2), fx = xs / 1.2 - col, ys = y + (col & 1) * 0.55, row = Math.floor(ys / 1.1), fy = ys / 1.1 - row;
-      const d = Math.min(fx * 1.2, (1 - fx) * 1.2, fy * 1.1, (1 - fy) * 1.1), id = col * 9 + (((row % 8) + 8) % 8), h1 = hash(id, 21, 1), h2 = hash(id, 22, 2);
-      const g0 = 164 + 22 * (h1 - 0.5) + 14 * (vn(x * 3.2, y * 3.2, 5, 14) - 0.5), ns = hash(px, py, 2), fl = ns > 0.94 ? -34 : ns < 0.04 ? 24 : 0, wa = 4 * (h2 - 0.5);
+      const xs = x - RW, col = Math.floor(xs / 0.6), fx = xs / 0.6 - col, ys = y + (col & 1) * 0.2, row = Math.floor(ys / 0.4), fy = ys / 0.4 - row;
+      const d = Math.min(fx * 0.6, (1 - fx) * 0.6, fy * 0.4, (1 - fy) * 0.4), id = col * 23 + (((row % 22) + 22) % 22), h1 = hash(id, 21, 1), h2 = hash(id, 22, 2), h3 = hash(id, 23, 3);
+      const g0 = 160 + 18 * (h1 - 0.5) + 16 * (vn(x * 3.2, y * 3.2, 5, 14) - 0.5) + (h3 < 0.12 ? -16 : h3 > 0.9 ? 12 : 0), ns = hash(px, py, 2), fl = ns > 0.94 ? -26 : ns < 0.04 ? 18 : 0, wa = 7 * (h2 - 0.5);
       const c = [g0 + 4 + wa + fl, g0 + fl, g0 - 4 - wa + fl];
       stein(o, px, py, c, 0.5, h2, d, (h1 - 0.5) * 0.4, [96, 91, 84], 0.004, 0.011, 0.5);
       const cx = Math.floor(x / 0.5), cy = Math.floor(y / 0.5); if (hash(cx, cy, 7) < 0.06) { const dd = Math.hypot(x - (cx + hash(cx, cy, 8)) * 0.5, y - (cy + hash(cx, cy, 9)) * 0.5); if (dd < 0.014) { o[0] *= 0.45; o[1] *= 0.45; o[2] *= 0.47; } } // Kaugummi
@@ -154,7 +155,20 @@ export function bauePlatz(K) {
     return [m, cv, yc, sf]; };
   /** Höhe des Belags: auf Geländehöhe + 6 cm; neben Fahrbahnen über dem Straßenband (im Ring und an der Fußgängerlinie nie unter Gelände + 6 cm, dort liegen Plaza und Band auf dem Gelände);
    *  am Fahrbahnrand steigt er um 10 cm zum Bordstein an */
-  const hoehe = (x, z, m, cv, sf) => (cv === null ? sf : (imRing(x, z) || dLinie(x, z) <= 2.6) ? Math.max(cv, sf) : cv) + 0.1 * (1 - sm(0, 0.85, Math.max(0, m)));
+  /** Alte Bänder aus game.js, die der Belag überdecken muss (Probe von_weit: ihre Kanten stachen gezackt durchs Pflaster). c12: Gehwegband aller Straßen und der Platzumrandung, r.w + 5 breit
+   *  (Fußwege r.w), in Höhe der Mittellinie + 2 cm, Fußwege folgen dem Gelände; c14: Granitband r.w breit, + 4,2 cm; dazu Kappen an Knicken und Enden (flach in Höhe des Knotens, sie ragen am Hang aus der Fahrbahn). */
+  const baender = [], kappen = [];
+  for (const r of CITY.roads || []) { if (!r.p || r.p.length < 2 || r.w === undefined || r.k || r.ry || !r.p.some(q => mitte(q[0], q[1]) < R_BELAG + 12)) continue;
+    const q = !r.mw && !!r.ped, ring = r.p.length >= 4 && Math.hypot(r.p[0][0] - r.p[r.p.length - 1][0], r.p[0][1] - r.p[r.p.length - 1][1]) < 1, liste = [[(r.w + (r.mw ? 1.6 : r.fb ? 0.6 : 5)) / 2, 0.02]]; if (r.ped && !ring && r.w >= 4) liste.push([r.w / 2, 0.042]);
+    for (const [hw, y] of liste) { for (let i = 0; i < r.p.length - 1; i++) baender.push([r.p[i][0], r.p[i][1], r.p[i + 1][0] - r.p[i][0], r.p[i + 1][1] - r.p[i][1], hw, y, q]);
+      r.p.forEach(([px, pz], i) => { if (i && i < r.p.length - 1) { const [ax, az] = r.p[i - 1], [bx, bz] = r.p[i + 1], ux = px - ax, uz = pz - az, vx = bx - px, vz = bz - pz; if (ux * vx + uz * vz > 0.9994 * Math.hypot(ux, uz) * Math.hypot(vx, vz)) return; } kappen.push([px, pz, hw, y, q]); }); } }
+  /** Höhe, auf die der Belag mindestens muss: oberstes altes Band + 3 cm; außerhalb eines Bandes fällt sie mit 12 % ab (kein Absatz im Belag) */
+  const bandY = (x, z) => { let m = -1e9, t0 = null; const th = () => t0 === null ? (t0 = X.TH(x, z)) : t0;
+    const hoch = (px, pz, d, y, q) => { const yf = X.TH(px, pz), h = (q && Math.abs(th() - yf) > 0.05 ? th() : yf) + y + 0.03 - 0.12 * Math.max(0, d); if (h > m) m = h; };
+    for (const [ax, az, dx, dz, hw, y, q] of baender) { const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), px = ax + dx * t, pz = az + dz * t, d = Math.hypot(x - px, z - pz) - hw; if (d <= 1.6) hoch(px, pz, d, y, q); }
+    for (const [px, pz, hw, y, q] of kappen) { const d = Math.hypot(x - px, z - pz) - hw; if (d <= 1.6) hoch(px, pz, d, y, q); }
+    return m; };
+  const hoehe = (x, z, m, cv, sf) => Math.max((cv === null ? sf : (imRing(x, z) || dLinie(x, z) <= 2.6) ? Math.max(cv, sf) : cv) + 0.1 * (1 - sm(0, 0.85, Math.max(0, m))), bandY(x, z));
   const belagY = (x, z) => { const [m, cv, , sf] = rInfo(x, z); return hoehe(x, z, m, cv, sf); };
   const fr = (x, z, s) => vn(x, z, s);
   /** Farbton je Punkt: großräumig, warm/kalt, Rinne am Fahrbahnrand dunkler, Gehspur heller */
@@ -223,14 +237,23 @@ export function bauePlatz(K) {
   const tex = (w, h, D, srgb) => { const t = X.canvasTex(w, h, c => { const im = c.createImageData(w, h); im.data.set(D); c.putImageData(im, 0, 0); }); if (!srgb) t.colorSpace = THREE.NoColorSpace; return t; };
   const baue = (D, w, h, bump) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: tex(w, h, D.C, true), bumpMap: null, roughnessMap: null, bumpScale: bump, roughness: 1, metalness: 0 });
     const s = tex(w, h, D.S, false); m.bumpMap = s; m.roughnessMap = s; m.polygonOffset = true; return m; };
-  const nassU = { value: 0 }, varU = { value: tex(256, 256, backeVar(256), false) };
+  // Nässe im Shader: dunklerer Belag, matter Glanz, Pfützen mit glatter Normale und klarer Spiegelung. Die Würfelaufnahme (envMap) wird auf eine Box um den Platz projiziert (Parallaxe),
+  // nachts mit Kontrastkurve (blasser Himmel fällt weg, warme Fenster und Laternen bleiben als lange Reflexe) und gedämpftem diffusem Umgebungslicht.
+  const CP = [-190, surf(-190, 426) + 1.8, 426], BOX = [new THREE.Vector3(CP[0] - 32, CP[1] - 1.85, CP[2] - 32), new THREE.Vector3(CP[0] + 32, CP[1] - 1.85 + 16, CP[2] + 32)];
+  const nassU = { value: 0 }, varU = { value: tex(256, 256, backeVar(256), false) }, envU = { uEnvG: { value: 1 }, uEnvK: { value: 1 }, uIrr: { value: 1 }, uBoxMin: { value: BOX[0] }, uBoxMax: { value: BOX[1] }, uCubePos: { value: new THREE.Vector3(CP[0], CP[1], CP[2]) } };
+  const PA1 = 'reflectVec = inverseTransformDirection( reflectVec, viewMatrix );', PA2 = 'return envMapColor.rgb * envMapIntensity;', PA3 = 'return PI * envMapColor.rgb * envMapIntensity;';
+  const EP = THREE.ShaderChunk.envmap_physical_pars_fragment, boxOk = EP.includes(PA1) && EP.includes(PA2) && EP.includes(PA3);
+  const BOXFN = 'vec3 boxProj( vec3 rv ) {\n  vec3 P = clamp( vWpos, uBoxMin + 0.5, uBoxMax - 0.5 );\n  vec3 d = rv + vec3( 0.00001 );\n  vec3 t1 = ( uBoxMax - P ) / d;\n  vec3 t2 = ( uBoxMin - P ) / d;\n  vec3 tf = max( t1, t2 );\n  float tt = min( min( tf.x, tf.y ), tf.z );\n  return normalize( P + d * tt - uCubePos );\n}\n';
+  const EPNEU = boxOk ? BOXFN + EP.replace(PA1, PA1 + '\n\t\t\treflectVec = boxProj( reflectVec );').replace(PA2, 'return pow( max( envMapColor.rgb, vec3( 0.0 ) ), vec3( uEnvG ) ) * uEnvK * envMapIntensity;').replace(PA3, 'return PI * envMapColor.rgb * envMapIntensity * uIrr;') : EP;
   const nass = (m, off) => { m.polygonOffsetFactor = off; m.polygonOffsetUnits = off;
-    m.onBeforeCompile = sh => { sh.uniforms.uNass = nassU; sh.uniforms.uVar = varU;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position.xz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWp;\nuniform float uNass;\nuniform sampler2D uVar;')
-        .replace('#include <map_fragment>', '#include <map_fragment>\n  vec3 vr = texture2D( uVar, vWp * 0.0104 ).rgb;\n  diffuseColor.rgb *= mix( 0.84, 1.16, vr.r ) * ( 1.0 - 0.14 * vr.b );\n  float pud = smoothstep( 0.56, 0.70, vr.g ) * uNass;\n  diffuseColor.rgb *= 1.0 - 0.32 * uNass - 0.2 * pud;')
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix( roughnessFactor, roughnessFactor * 0.55, uNass );\n  roughnessFactor = mix( roughnessFactor, 0.06, pud );'); };
-    m.customProgramCacheKey = () => 'platz-belag-1'; return m; };
+    m.onBeforeCompile = sh => { sh.uniforms.uNass = nassU; sh.uniforms.uVar = varU; for (const k in envU) sh.uniforms[k] = envU[k];
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWp;\nvarying vec3 vWpos;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position.xz;\nvWpos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWp;\nvarying vec3 vWpos;\nuniform float uNass;\nuniform sampler2D uVar;\nuniform float uEnvG;\nuniform float uEnvK;\nuniform float uIrr;\nuniform vec3 uBoxMin;\nuniform vec3 uBoxMax;\nuniform vec3 uCubePos;')
+        .replace('#include <envmap_physical_pars_fragment>', boxOk ? EPNEU : '#include <envmap_physical_pars_fragment>')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n  vec3 vr = texture2D( uVar, vWp * 0.0104 ).rgb;\n  diffuseColor.rgb *= mix( 0.84, 1.16, vr.r ) * ( 1.0 - 0.14 * vr.b );\n  float pud = smoothstep( 0.56, 0.70, vr.g ) * uNass;\n  diffuseColor.rgb *= 1.0 - 0.42 * uNass - 0.3 * pud;')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix( roughnessFactor, roughnessFactor * 0.5, uNass );\n  roughnessFactor = mix( roughnessFactor, 0.03, pud );')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = normalize( mix( normal, nonPerturbedNormal, pud * 0.9 ) );'); };
+    m.customProgramCacheKey = () => 'platz-belag-3'; return m; };
   const mPflaster = nass(baue(backePflaster(1024), 1024, 1024, 1.4), -1), mGehbahn = nass(baue(backeGehbahn(512, 1024), 512, 1024, 1.0), -2), mKreis = nass(baue(backeKreis(768), 768, 768, 1.2), -3);
   const flaeche = (mat, p, n, u, c) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = false; group.add(m); return m; };
@@ -249,8 +272,26 @@ export function bauePlatz(K) {
       for (let i = 0; i < 16; i++) { c.globalAlpha = 0.85; c.fillStyle = ['#cdbf9d', '#b9c4b0', '#d9b9a0', '#c3c9d4', '#e2d6a8'][i % 5]; c.fillRect(zf() * w - 50, oy + zf() * 440, 140 + zf() * 160, 120 + zf() * 200); } c.globalAlpha = 1;
       (col ? [1, 2, 0] : [0, 1, 2]).forEach((typ, k) => malPlakat(c, 14 + k * 336, oy + 36, 320, 440, typ, col, zf)); } });
   plakatT.wrapT = THREE.ClampToEdgeWrapping;
+  /** Blatt- und Blütenatlas (4 x 2 Zellen à 128 px, Grautöne, Farbe kommt aus den Eckpunkten; Wurzel unten Mitte): 0 breites Blatt, 1 schmales Blatt, 2 Ranke, 3 Gras, 4 Margerite, 5 Petunie, 6 Dolde, 7 Rispe */
+  const laubT = X.canvasTex(512, 256, (c, w, h) => { const zf = K.zufall(31); c.clearRect(0, 0, w, h);
+    const zelle = (i, f) => { c.save(); c.translate((i % 4) * 128, Math.floor(i / 4) * 128); c.beginPath(); c.rect(0, 0, 128, 128); c.clip(); f(); c.restore(); };
+    const blatt = (hw, kopf) => { c.beginPath(); c.moveTo(64, 124); c.bezierCurveTo(64 - hw * 1.5, 98, 64 - hw * 1.3, 40, 64, 5 + kopf); c.bezierCurveTo(64 + hw * 1.3, 40, 64 + hw * 1.5, 98, 64, 124); c.closePath(); };
+    zelle(0, () => { blatt(30, 0); const g = c.createLinearGradient(0, 0, 128, 0); g.addColorStop(0, '#a4a4a4'); g.addColorStop(0.5, '#e2e2e2'); g.addColorStop(1, '#b4b4b4'); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(70,70,70,0.55)'; c.lineWidth = 2; c.stroke();
+      c.strokeStyle = 'rgba(80,80,80,0.85)'; c.lineWidth = 3; c.beginPath(); c.moveTo(64, 122); c.lineTo(64, 14); c.stroke(); c.lineWidth = 1.6; c.strokeStyle = 'rgba(90,90,90,0.55)';
+      for (let k = 0; k < 6; k++) { const y = 104 - k * 15, d = 32 * (1 - k * 0.12); c.beginPath(); c.moveTo(64, y); c.lineTo(64 - d, y - 20); c.moveTo(64, y); c.lineTo(64 + d, y - 20); c.stroke(); } });
+    zelle(1, () => { blatt(15, 0); const g = c.createLinearGradient(40, 0, 88, 0); g.addColorStop(0, '#a0a0a0'); g.addColorStop(0.5, '#dcdcdc'); g.addColorStop(1, '#adadad'); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(75,75,75,0.8)'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(64, 122); c.lineTo(64, 10); c.stroke(); });
+    zelle(2, () => { c.strokeStyle = '#7a7a7a'; c.lineWidth = 3; c.beginPath(); c.moveTo(64, 124); c.quadraticCurveTo(52, 70, 66, 6); c.stroke();
+      for (let k = 0; k < 8; k++) { const y = 112 - k * 13.5, xs = 64 - Math.sin(k * 0.55) * 7 + (k > 5 ? 3 : 0), sd = k & 1 ? 1 : -1; c.save(); c.translate(xs, y); c.rotate(sd * 1.0 - 0.2 * sd); c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(sd * 6, -13, sd * 24, -14, sd * 30, 0); c.bezierCurveTo(sd * 24, 12, sd * 6, 10, 0, 0); c.closePath(); c.fillStyle = k % 3 === 0 ? '#bcbcbc' : '#dadada'; c.fill(); c.strokeStyle = 'rgba(80,80,80,0.6)'; c.lineWidth = 1.4; c.stroke(); c.restore(); } });
+    zelle(3, () => { for (let k = 0; k < 11; k++) { const bx = 40 + zf() * 48, off = (bx - 64) * 1.1 + (zf() - 0.5) * 22, top = 6 + zf() * 36, g = 150 + zf() * 90 | 0; c.fillStyle = `rgb(${g},${g},${g})`; c.beginPath(); c.moveTo(bx - 3.2, 126); c.quadraticCurveTo(bx + off * 0.1, 70, bx + off, top); c.quadraticCurveTo(bx + off * 0.1 + 4, 70, bx + 3.2, 126); c.closePath(); c.fill(); } });
+    zelle(4, () => { for (let k = 0; k < 15; k++) { c.save(); c.translate(64, 64); c.rotate(k / 15 * TAU); c.beginPath(); c.ellipse(0, -36, 7.5, 25, 0, 0, TAU); c.fillStyle = k & 1 ? '#f2f2f2' : '#fbfbfb'; c.fill(); c.strokeStyle = 'rgba(120,120,120,0.35)'; c.lineWidth = 1; c.stroke(); c.restore(); } c.beginPath(); c.arc(64, 64, 15, 0, TAU); c.fillStyle = '#8e8e8e'; c.fill(); });
+    zelle(5, () => { for (let k = 0; k < 5; k++) { c.save(); c.translate(64, 64); c.rotate(k / 5 * TAU + 0.3); c.beginPath(); c.ellipse(0, -30, 23, 29, 0, 0, TAU); const g = c.createRadialGradient(0, -8, 4, 0, -30, 34); g.addColorStop(0, '#9c9c9c'); g.addColorStop(0.5, '#f4f4f4'); g.addColorStop(1, '#e6e6e6'); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(120,120,120,0.4)'; c.lineWidth = 1; c.stroke(); c.restore(); } c.beginPath(); c.arc(64, 64, 7, 0, TAU); c.fillStyle = '#e0e0e0'; c.fill(); });
+    zelle(6, () => { for (let k = 0; k < 34; k++) { const a = k * 2.39996, r = 8 + 8.6 * Math.sqrt(k), x = 64 + Math.cos(a) * r * 1.02, y = 62 + Math.sin(a) * r * 0.9; if (Math.hypot(x - 64, y - 62) > 56) continue; c.beginPath(); c.arc(x, y, 9 - k * 0.07, 0, TAU); c.fillStyle = k % 3 === 0 ? '#f6f6f6' : '#e6e6e6'; c.fill(); c.strokeStyle = 'rgba(110,110,110,0.45)'; c.lineWidth = 1.2; c.stroke(); } });
+    zelle(7, () => { c.strokeStyle = '#8a8a8a'; c.lineWidth = 3; c.beginPath(); c.moveTo(64, 124); c.lineTo(64, 14); c.stroke();
+      for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(64, 124); c.bezierCurveTo(64 + sd * 14, 96, 64 + sd * 26, 70, 64 + sd * 32, 52); c.bezierCurveTo(64 + sd * 22, 80, 64 + sd * 8, 100, 64, 124); c.fillStyle = '#b0b0b0'; c.fill(); }
+      for (let k = 0; k < 24; k++) { const y = 18 + k * 3.6, sd = k & 1 ? 1 : -1, x = 64 + sd * (5.5 - k * 0.06); c.beginPath(); c.ellipse(x, y, 6.4, 4.2, sd * 0.5, 0, TAU); c.fillStyle = k % 4 === 0 ? '#ffffff' : '#e4e4e4'; c.fill(); } c.beginPath(); c.ellipse(64, 10, 4.5, 7, 0, 0, TAU); c.fillStyle = '#efefef'; c.fill(); }); });
+  laubT.wrapS = laubT.wrapT = THREE.ClampToEdgeWrapping;
   const mat = o => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
-  const M = { eisen: mat({ roughness: 0.52, metalness: 0.4 }), holz: mat({ map: holzT, roughness: 0.78, metalness: 0 }), stein: mat({ roughness: 0.92, metalness: 0 }), laub: mat({ roughness: 0.85, metalness: 0 }), plakat: new THREE.MeshStandardMaterial({ map: plakatT, roughness: 0.82, metalness: 0 }) };
+  const M = { eisen: mat({ roughness: 0.52, metalness: 0.4 }), holz: mat({ map: holzT, roughness: 0.78, metalness: 0 }), stein: mat({ roughness: 0.92, metalness: 0 }), laub: mat({ map: laubT, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.82, metalness: 0 }), plakat: new THREE.MeshStandardMaterial({ map: plakatT, roughness: 0.82, metalness: 0 }) };
   const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (rt, rb, h, s = 10, open = false) => new THREE.CylinderGeometry(rt, rb, h, s, 1, open), ico = (r, d = 0) => new THREE.IcosahedronGeometry(r, d), torus = (R, r, rs, ts) => new THREE.TorusGeometry(R, r, rs, ts);
   /** Bezugsrahmen: Ort, Drehung um y (0 = vorn nach +z) und seitliche Neigung rx; Aufruf p(Material, Geometrie, Farbe, Ort, Drehung, Maßstab) */
   const bei = (x, y, z, ry = 0, rx = 0) => { const W = new THREE.Matrix4().makeRotationY(ry).multiply(new THREE.Matrix4().makeRotationX(rx)).setPosition(x, y, z);
@@ -258,6 +299,17 @@ export function bauePlatz(K) {
   /** Rohr zwischen zwei Punkten (im Bezugsrahmen) */
   const rohr = (a, b, r, seg = 5) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz) || 1e-6, g = cyl(r, r, l, seg); g.applyQuaternion(mQ.setFromUnitVectors(UP, mD.set(dx / l, dy / l, dz / l))); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); return g; };
   const grund = (x, z) => belagY(x, z), sperren = [];
+  // ---- Nachtlicht: weiche, warme, additive Flecken (ein Netz): Laternen, Ladenfronten, Turmring, Automaten. Atlas: 0 Fleck, 1 Ring, 2 Feld ----
+  const LI = { P: [], U: [], C: [] }, lichtY = (x, z) => { const [m, cv, yc, sf] = rInfo(x, z); return (m < 0 ? (yc === null ? sf - STEIN : yc) + 0.04 : hoehe(x, z, m, cv, sf)) + 0.02; };
+  const luv = (zl, u, v) => [(zl + 0.03 + u * 0.94) / 3, 0.03 + v * 0.94];
+  const lichtTri = (a, b, c) => { for (const v of [a, b, c]) { LI.P.push(v.x, v.y, v.z); LI.U.push(v.u, v.v); LI.C.push(v.c[0], v.c[1], v.c[2]); } };
+  /** Fleck auf dem Boden: Gitter nx x nz um (cx, cz), Halbmaße rx (entlang ry) und rz, gedrapt über den Belag; in Gebäuden schwarz (= nichts), außerhalb des Belags halb (dort liegt schon der Lichtfleck des Spiels) */
+  const fleck = (cx, cz, rx, rz, ry, zl, c, nx = 8, nz = nx, dy = 0) => { const co = Math.cos(ry), si = Math.sin(ry), G = [];
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, v = j / nz, lx = (u * 2 - 1) * rx, lz = (v * 2 - 1) * rz, x = cx + lx * co + lz * si, zz = cz - lx * si + lz * co, k = X.solidAt(x, zz) >= 0 ? 0 : innen(x, zz) ? 1 : 0.45, uv = luv(zl, u, v);
+      G.push({ x, z: zz, y: lichtY(x, zz) + dy, u: uv[0], v: uv[1], c: [c[0] * k, c[1] * k, c[2] * k] }); }
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = G[j * (nx + 1) + i], b = G[j * (nx + 1) + i + 1], d = G[(j + 1) * (nx + 1) + i], e = G[(j + 1) * (nx + 1) + i + 1]; lichtTri(a, b, e); lichtTri(a, e, d); } };
+  /** Senkrechtes Feld (beleuchtete Scheibe eines Automaten): Ecken in Weltkoordinaten */
+  const feld = (A, B, C2, D, c) => { const mk = (q, u, v) => { const uv = luv(2, u, v); return { x: q[0], y: q[1], z: q[2], u: uv[0], v: uv[1], c }; }; lichtTri(mk(A, 0, 0), mk(B, 1, 0), mk(C2, 1, 1)); lichtTri(mk(A, 0, 0), mk(C2, 1, 1), mk(D, 0, 1)); };
   const seg = (x, z, l, ry, h) => sperren.push([x - Math.cos(ry) * l, z + Math.sin(ry) * l, x + Math.cos(ry) * l, z - Math.sin(ry) * l, h]);
   const raute = (x, z, r, h) => { sperren.push([x - r, z, x, z - r, h], [x, z - r, x + r, z, h], [x + r, z, x, z + r, h], [x, z + r, x - r, z, h]); };
 
@@ -303,17 +355,25 @@ export function bauePlatz(K) {
     const gew = waehle(2, c.filter(q => imRing(q[0], q[1])), 16, q => -Math.abs(mitte(q[0], q[1]) - 17) + hash(Math.round(q[0] * 5), Math.round(q[1] * 5), 3) * 2);
     gew.forEach(([x, z, f], i) => saeule(x, z, Math.atan2(f.nx, f.nz), i)); }
 
-  // ---- Pflanzkübel mit Blumen ----
-  const BLUETEN = [[0xd98aa0, 0xf2efe4], [0xe6c35a, 0xe08a45], [0xc2453c, 0xf2efe4], [0x8d78c4, 0xd98aa0], [0xf2efe4, 0xe6c35a], [0xe08a45, 0xc2453c]], GRUEN = [0x4f7f3f, 0x5d8f45, 0x3f6e38, 0x6f9b4c, 0x7aa455];
-  const kuebel = (x, z, nr) => { const y = grund(x, z), p = bei(x, y, z, rnd() * TAU), bl = BLUETEN[nr % BLUETEN.length];
-    p(M.stein, cyl(0.52, 0.43, 0.58, 20), 0xb4ac9c, [0, 0.29, 0]); p(M.stein, torus(0.5, 0.04, 4, 20).rotateX(PI / 2), 0xc9c2b3, [0, 0.58, 0]); p(M.stein, cyl(0.54, 0.54, 0.07, 20), 0x9d9586, [0, 0.035, 0]);
-    p(M.stein, new THREE.CircleGeometry(0.47, 16).rotateX(-PI / 2), 0x3b3128, [0, 0.545, 0]);
-    for (let k = 0; k < 8; k++) { const a = rnd() * TAU, r = 0.08 + rnd() * 0.34, s = 0.15 + rnd() * 0.1; p(M.laub, ico(s, 1), GRUEN[Math.floor(rnd() * 5)], [Math.cos(a) * r, 0.62 + rnd() * 0.12, Math.sin(a) * r], [rnd() * 3, rnd() * 3, 0], [1, 0.78, 1]); }
-    for (let k = 0; k < 3; k++) p(M.laub, ico(0.15 + rnd() * 0.05, 1), GRUEN[Math.floor(rnd() * 5)], [(rnd() - 0.5) * 0.3, 0.86 + rnd() * 0.12, (rnd() - 0.5) * 0.3], [0, rnd() * 3, 0], [1, 0.8, 1]);
-    for (let k = 0; k < 4; k++) { const a = rnd() * TAU, r = rnd() * 0.26; p(M.laub, new THREE.ConeGeometry(0.03, 0.34, 5), bl[1], [Math.cos(a) * r, 1.0 + rnd() * 0.1, Math.sin(a) * r], [(rnd() - 0.5) * 0.5, 0, (rnd() - 0.5) * 0.5]); }
-    for (let k = 0; k < 36; k++) { const a = rnd() * TAU, e = rnd() * 1.15, R = 0.4 + rnd() * 0.14; p(M.laub, ico(0.05 + rnd() * 0.03, 0), bl[rnd() < 0.62 ? 0 : 1], [Math.cos(a) * Math.sin(e) * R, 0.68 + Math.cos(e) * R * 0.62, Math.sin(a) * Math.sin(e) * R]); }
-    for (let k = 0; k < 4; k++) { const a = rnd() * TAU; p(M.laub, ico(0.07, 0), GRUEN[Math.floor(rnd() * 5)], [Math.cos(a) * 0.55, 0.5 - rnd() * 0.08, Math.sin(a) * 0.55], [0, 0, 0], [1, 1.5, 1]); p(M.laub, ico(0.04, 0), bl[0], [Math.cos(a) * 0.57, 0.5, Math.sin(a) * 0.57]); }
-    raute(x, z, 0.46, 1.0); layout.kuebel.push([x, z, 0.55]); belege(x, z, 0.8); };
+  // ---- Pflanzkübel: Sandstein, leicht konisch (1,1 m oben, 0,6 m hoch), bepflanzt mit Blatt- und Blütenkarten (Atlas oben), niedrig und buschig, Ranken über dem Rand ----
+  const BLUETEN = [[0xf3eee4, 0xe8c9d0], [0xf1d36a, 0xe9a24f], [0xcf4a40, 0xf3eee4], [0x9a86cf, 0xd99ab0], [0xf6f0e2, 0xeed27a], [0xe9964f, 0xd3554a]], GRUEN = [0x5b8a45, 0x6a9a4e, 0x497a40, 0x7aa856, 0x88b260], SAND = [0xb9aa8c, 0xc2b496, 0xb1a283];
+  const tint = (hex, f) => { const k = v => Math.max(0, Math.min(255, Math.round(v * f))); return (k((hex >> 16) & 255) << 16) | (k((hex >> 8) & 255) << 8) | k(hex & 255); };
+  /** Karte (Zelle des Atlas) mit Wurzel unten Mitte (mitte: Karte um ihre Mitte), Normale nach oben-vorn für weiches Licht */
+  const karte = (zelle, w, h, mitteAnker = false) => { const u0 = (zelle % 4) / 4 + 0.006, u1 = (zelle % 4 + 1) / 4 - 0.006, v0 = 1 - (Math.floor(zelle / 4) + 1) / 2 + 0.006, v1 = 1 - Math.floor(zelle / 4) / 2 - 0.006, y0 = mitteAnker ? -h / 2 : 0, g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([-w / 2, y0, 0, w / 2, y0, 0, w / 2, y0 + h, 0, -w / 2, y0 + h, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0.8, 0.6, 0, 0.8, 0.6, 0, 0.8, 0.6, 0, 0.8, 0.6], 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute([u0, v0, u1, v0, u1, v1, u0, v1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
+  const kuebel = (x, z, nr) => { const y = grund(x, z), p = bei(x, y, z, rnd() * TAU), bl = BLUETEN[nr % BLUETEN.length], sd = SAND[nr % 3], YS = 0.56, art = nr % 3;
+    p(M.stein, cyl(0.5, 0.52, 0.07, 24), tint(sd, 0.82), [0, 0.035, 0]); p(M.stein, cyl(0.55, 0.47, 0.46, 24), sd, [0, 0.3, 0]); p(M.stein, torus(0.553, 0.014, 3, 24).rotateX(PI / 2), tint(sd, 0.74), [0, 0.53, 0]);
+    p(M.stein, cyl(0.575, 0.56, 0.07, 24), tint(sd, 1.08), [0, 0.565, 0]); p(M.stein, new THREE.CircleGeometry(0.5, 20).rotateX(-PI / 2), 0x3b3128, [0, 0.566, 0]);
+    const gr = () => tint(GRUEN[Math.floor(rnd() * 5)], 0.95 + rnd() * 0.4), out = a => PI / 2 - a + (rnd() - 0.5) * 0.5;
+    for (let k = 0; k < 32; k++) { const a = rnd() * TAU, r = 0.04 + rnd() * 0.4, h = 0.22 + (0.44 - r) * 0.34 + rnd() * 0.09; p(M.laub, karte(0, h * 0.8, h), gr(), [Math.cos(a) * r, YS, Math.sin(a) * r], [0.2 + r * 1.5 + rnd() * 0.3, out(a), 0]); }
+    for (let k = 0; k < 14; k++) { const a = rnd() * TAU, r = 0.03 + rnd() * 0.34, h = 0.3 + rnd() * 0.12; p(M.laub, karte(1, h * 0.42, h), gr(), [Math.cos(a) * r, YS, Math.sin(a) * r], [0.1 + r * 1.1 + rnd() * 0.3, out(a), 0]); }
+    for (let k = 0; k < 3; k++) { const a = rnd() * TAU, r = rnd() * 0.16, yw = rnd() * PI; for (const q of [0, PI / 2]) p(M.laub, karte(3, 0.34, 0.46 + rnd() * 0.08), tint(0x8fab5c, 0.85 + rnd() * 0.3), [Math.cos(a) * r, YS, Math.sin(a) * r], [0.1, yw + q, 0]); }
+    if (art === 2) for (let k = 0; k < 11; k++) { const a = rnd() * TAU, r = 0.05 + rnd() * 0.36, h = 0.34 + rnd() * 0.12; p(M.laub, karte(7, h * 0.46, h), bl[rnd() < 0.7 ? 0 : 1], [Math.cos(a) * r, YS, Math.sin(a) * r], [0.1 + r * 0.8 + rnd() * 0.25, out(a), 0]); }
+    else for (let k = 0; k < (art ? 30 : 24); k++) { const a = rnd() * TAU, r = Math.sqrt(rnd()) * 0.42, s0 = art ? 0.15 + rnd() * 0.06 : 0.13 + rnd() * 0.05; p(M.laub, karte(art ? 5 : 4, s0, s0, true), bl[rnd() < 0.62 ? 0 : 1], [Math.cos(a) * r, YS + 0.15 + (0.42 - r) * 0.36 + rnd() * 0.06, Math.sin(a) * r], [-(0.85 + rnd() * 0.5), out(a), rnd() * TAU]); }
+    if (art === 0) for (let k = 0; k < 4; k++) { const a = rnd() * TAU, r = 0.1 + rnd() * 0.28; p(M.laub, karte(6, 0.24, 0.24, true), bl[1], [Math.cos(a) * r, YS + 0.3 + (0.4 - r) * 0.3, Math.sin(a) * r], [-(0.9 + rnd() * 0.4), out(a), 0]); }
+    for (let k = 0; k < 8; k++) { const a = k / 8 * TAU + rnd() * 0.5, h = 0.4 + rnd() * 0.14; p(M.laub, karte(2, h * 0.5, h), gr(), [Math.cos(a) * 0.565, 0.585, Math.sin(a) * 0.565], [PI - 0.2 - rnd() * 0.1, PI / 2 - a, 0]); }
+    raute(x, z, 0.5, 1.0); layout.kuebel.push([x, z, 0.6]); belege(x, z, 0.85); };
   { const c = begehbar.filter(([x, z]) => { const d = mitte(x, z), w = wand(x, z); return d > 6.5 && d < 24 && rand(x, z) > 1.8 && dLinie(x, z) > 3.4 && dLinie(x, z) < 14 && !markt(x, z) && (w < 1.6 && w > 0.8 || w > 3.2) && frei(x, z, 0.9) && !ladenNah(x, z) && frei4(x, z, 0.7); });
     for (const [x, z] of waehle(5, c, 9, q => (wand(q[0], q[1]) < 1.6 ? 4 : 0) - Math.abs(mitte(q[0], q[1]) - 13) * 0.4 + hash(Math.round(q[0] * 4), Math.round(q[1] * 4), 5) * 2)) kuebel(x, z, layout.kuebel.length); }
 
@@ -332,11 +392,11 @@ export function bauePlatz(K) {
     for (const [x, z] of gew) { const f = [TURM[0] - x, TURM[1] - z]; bank(x, z, Math.atan2(f[0], f[1])); } }
 
   // ---- Abfallkörbe neben den Bänken und an Wegekreuzungen ----
-  const korb = (x, z) => { const p = bei(x, grund(x, z), z), GR = 0x34493c;
-    p(M.eisen, cyl(0.22, 0.2, 0.78, 14, true), GR, [0, 0.45, 0]); p(M.eisen, cyl(0.2, 0.215, 0.07, 14), 0x242a26, [0, 0.035, 0]); p(M.eisen, cyl(0.2, 0.2, 0.02, 14), 0x242a26, [0, 0.07, 0]); p(M.eisen, new THREE.CircleGeometry(0.215, 14).rotateX(-PI / 2), 0x16191a, [0, 0.78, 0]);
-    p(M.eisen, torus(0.225, 0.016, 4, 16).rotateX(PI / 2), 0x5a6a60, [0, 0.84, 0]); for (const yy of [0.32, 0.58]) p(M.eisen, torus(0.215, 0.01, 3, 16).rotateX(PI / 2), 0x5a6a60, [0, yy, 0]);
-    p(M.eisen, box(0.14, 0.12, 0.02), 0x8a8f8c, [0, 0.66, 0.215]);
-    raute(x, z, 0.22, 1.0); layout.koerbe.push([x, z, 0.25]); belege(x, z, 0.45); };
+  const korb = (x, z) => { const p = bei(x, grund(x, z), z), GR = 0x2f4538, HC = 0x3a5646; // schlank: 32 cm breit, 0,96 m hoch, Dachhaube mit Einwurfschlitz
+    p(M.eisen, cyl(0.2, 0.21, 0.04, 14), 0x1f2422, [0, 0.02, 0]); p(M.eisen, cyl(0.165, 0.145, 0.76, 14), GR, [0, 0.42, 0]); for (const yy of [0.25, 0.6]) p(M.eisen, torus(0.155, 0.008, 3, 16).rotateX(PI / 2), 0x55675c, [0, yy, 0]);
+    p(M.eisen, cyl(0.205, 0.185, 0.07, 14), HC, [0, 0.835, 0]); p(M.eisen, new THREE.SphereGeometry(0.205, 14, 4, 0, TAU, 0, PI / 2).scale(1, 0.5, 1), HC, [0, 0.87, 0]); p(M.eisen, ico(0.022, 0), 0x55675c, [0, 0.975, 0]);
+    p(M.eisen, box(0.17, 0.045, 0.03), 0x0c0e0d, [0, 0.8, 0.165]); p(M.eisen, box(0.11, 0.07, 0.012), 0x8a928c, [0, 0.52, 0.17]);
+    raute(x, z, 0.2, 1.0); layout.koerbe.push([x, z, 0.22]); belege(x, z, 0.42); };
   for (const [x, z, , ry] of layout.baenke.slice(0, 5)) { for (const sd of [1, -1]) { const qx = x + Math.cos(ry) * 1.75 * sd, qz = z - Math.sin(ry) * 1.75 * sd; if (innen(qx, qz) && rand(qx, qz) > 1 && frei(qx, qz, 0.4) && frei4(qx, qz, 0.35) && !markt(qx, qz) && dLinie(qx, qz) > 3) { korb(qx, qz); break; } } }
 
   // ---- Poller (Gusseisen) am Rand zur Fahrbahn: nur dort, wo der Platz an die Straße stößt ----
@@ -362,6 +422,23 @@ export function bauePlatz(K) {
       const dx = best ? best[2] - best[0] : 1, dz = best ? best[3] - best[1] : 0, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, ry = Math.atan2(-ux, -uz);
       [-1.2, 1.2].forEach((o, k) => { const bx2 = x + ux * o, bz2 = z + uz * o; if (X.solidAt(bx2, bz2) >= 0 || rand(bx2, bz2) < 0.4) return; fahrrad(bx2, bz2, ry + k * PI, FARBEN[Math.floor(rnd() * FARBEN.length)]); seg(bx2, bz2, 0.8, ry + k * PI, 1.0); layout.raeder.push([bx2, bz2, 0.8]); }); } }
 
+  // ---- Automaten aus game.js (OSM vending_machine: roter Kasten 0,8 x 1,8 x 0,6 m, nach der nächsten Straße gedreht, mit 30 % Wahrscheinlichkeit): neutrale graue Hülle darüber, Frontscheibe mit Fächern, nachts beleuchtetes Feld ----
+  { const autos = []; for (const [, t] of X.TILES || []) for (const f of (t.data && t.data.furniture) || []) if (f.k === 'vending_machine' && mitte(f.x, f.z) < R_BELAG) autos.push([f.x, f.z]);
+    const strassenWinkel = (x, z) => { let best = 225, res = null; for (const r of CITY.roads || []) { if (!r.p) continue; for (let i = 0; i < r.p.length - 1; i++) { const d = dSeg(x, z, r.p[i][0], r.p[i][1], r.p[i + 1][0], r.p[i + 1][1]) ** 2; if (d < best) { best = d; res = Math.atan2(r.p[i + 1][0] - r.p[i][0], r.p[i + 1][1] - r.p[i][1]); } } } return res; };
+    const PACK = [0xc9b38a, 0x8fa9bd, 0xd0a65a, 0xa7b79a, 0xb98c86, 0xd9d3c3, 0x7f93a8, 0xc6c07a];
+    for (const [x, z] of autos) { const ang = strassenWinkel(x, z) ?? 0, ax = [Math.cos(ang), -Math.sin(ang)], az = [Math.sin(ang), Math.cos(ang)], fl = innen(x, z), y0 = fl ? belagY(x, z) : surf(x, z);
+      let best = -1e9, fr = null; for (const { dx, dz, quer } of [{ dx: ax[0], dz: ax[1], quer: true }, { dx: -ax[0], dz: -ax[1], quer: true }, { dx: az[0], dz: az[1], quer: false }, { dx: -az[0], dz: -az[1], quer: false }]) { const qx = x + dx * 1.3, qz = z + dz * 1.3, sc = (X.solidAt(qx, qz) < 0 ? 2 : 0) + (rand(qx, qz) > 0 ? 1 : 0) + (innen(qx, qz) ? 1 : 0) + (mitte(x, z) - mitte(qx, qz)) * 0.1; if (sc > best) { best = sc; fr = { dx, dz, quer }; } }
+      const ry = Math.atan2(fr.dx, fr.dz), W = fr.quer ? 0.8 : 1.0, Dp = fr.quer ? 1.0 : 0.8, p = bei(x, y0, z, ry), GR = 0x8a9096, DK = 0x4a4e53, hf = Dp / 2; // W: Breite zur Front, Dp: Tiefe; beide 0,1 m größer als der rote Kasten
+      p(M.stein, box(W, 0.5, Dp), DK, [0, -0.2, 0]); p(M.stein, box(W + 0.02, 0.14, Dp + 0.02), DK, [0, 0.07, 0]); p(M.stein, box(W, 1.84, Dp), GR, [0, 1.06, 0]); p(M.stein, box(W + 0.06, 0.07, Dp + 0.06), 0x5f6469, [0, 2.005, 0]);
+      p(M.stein, box(W * 0.9, 0.1, 0.02), 0x58656d, [0, 1.84, hf + 0.008]); p(M.stein, box(W * 0.66, 1.16, 0.03), 0x1d262c, [-W * 0.12, 1.2, hf + 0.012]);
+      for (let rr = 0; rr < 3; rr++) for (let cc = 0; cc < 4; cc++) p(M.stein, box(0.1, 0.14, 0.03), PACK[(rr * 4 + cc + Math.floor(Math.abs(x) * 7)) & 7], [-W * 0.12 + (cc - 1.5) * W * 0.14, 0.86 + rr * 0.32, hf + 0.034]);
+      p(M.stein, box(W * 0.66, 0.05, 0.05), 0x2c3338, [-W * 0.12, 0.56, hf + 0.03]); p(M.stein, box(W * 0.5, 0.17, 0.05), 0x15191c, [-W * 0.12, 0.38, hf + 0.03]); p(M.stein, box(W * 0.2, 0.34, 0.05), 0x2b2f33, [W * 0.35, 1.35, hf + 0.03]);
+      for (let k = 0; k < 6; k++) p(M.stein, box(0.034, 0.034, 0.02), 0x9aa0a4, [W * 0.35 + ((k % 2) - 0.5) * 0.065, 1.26 + Math.floor(k / 2) * 0.055, hf + 0.06]); p(M.stein, box(0.09, 0.012, 0.03), 0x0b0d0e, [W * 0.35, 1.52, hf + 0.056]);
+      const wp = (lx, ly, lz) => [x + lx * Math.cos(ry) + lz * Math.sin(ry), y0 + ly, z - lx * Math.sin(ry) + lz * Math.cos(ry)], fw = W * 0.66 - 0.06;
+      feld(wp(-W * 0.12 - fw / 2, 0.66, hf + 0.056), wp(-W * 0.12 + fw / 2, 0.66, hf + 0.056), wp(-W * 0.12 + fw / 2, 1.74, hf + 0.056), wp(-W * 0.12 - fw / 2, 1.74, hf + 0.056), [0.34, 0.29, 0.2]);
+      feld(wp(W * 0.35 - 0.04, 1.545, hf + 0.062), wp(W * 0.35 + 0.04, 1.545, hf + 0.062), wp(W * 0.35 + 0.04, 1.6, hf + 0.062), wp(W * 0.35 - 0.04, 1.6, hf + 0.062), [0.2, 0.42, 0.26]);
+      const vor = wp(0, 0, 1.5); fleck(vor[0], vor[2], 1.7, 1.7, 0, 0, [0.1, 0.085, 0.055], 4); } }
+
   // ---- Tauben am Boden ----
   const taube = (x, z, ry) => { const p = bei(x, grund(x, z), z, ry), g = [0x9a9ea4, 0x8b9096, 0xa8abb0, 0x7d8288][Math.floor(rnd() * 4)];
     p(M.stein, ico(0.06, 1), g, [0, 0.105, -0.01], [0, 0, 0], [0.9, 0.85, 1.5]); p(M.stein, ico(0.043, 0), 0x8c8a94, [0, 0.125, 0.05], [0, 0, 0], [1, 1, 0.9]); p(M.stein, ico(0.032, 0), 0x6f7378, [0, 0.19, 0.095]); p(M.stein, ico(0.03, 0), 0x4b6e66, [0, 0.158, 0.075], [0, 0, 0], [1.1, 0.8, 1]);
@@ -372,17 +449,39 @@ export function bauePlatz(K) {
       for (let k = 0, n = 0; k < 20 && n < zielV[i]; k++) { const a = rnd() * TAU, r = 0.3 + rnd() * 1.3, x = q[0] + Math.cos(a) * r, z = q[1] + Math.sin(a) * r; if (!innen(x, z) || rand(x, z) < 1 || markt(x, z) || !frei(x, z, 0.2) || layout.tauben.some(t => Math.hypot(t[0] - x, t[1] - z) < 0.35)) continue; taube(x, z, rnd() * TAU); n++; } }); }
 
   sam.fertig(group); if (sperren.length) K.sperre(sperren);
+  for (const m of group.children) if (m.isMesh && m.material !== M.plakat) m.castShadow = false; // nur die Litfaßsäulen sind große Formen; Kleinteile würden jedes Dreieck mehrfach zeichnen
 
-  // ---- Nässe: Belag dunkler und spiegelnd; einmalige Würfelaufnahme des Platzes als envMap (nur mit Renderer) ----
-  const belaege = [mPflaster, mGehbahn, mKreis]; let zeit = 0, letzte = -99, schluessel = '', hatEnv = false, rt = null, cam = null, aus = false;
-  const setEnv = t => { for (const m of belaege) { m.envMap = t; m.envMapIntensity = t ? 0.9 : 1; m.needsUpdate = true; } hatEnv = !!t; };
+  // ---- Lichtflecken nachts: Laternen (Radius 7 m), Streifen vor den Ladenfronten (ab 5 m Breite), Ring um den Turm ----
+  { let lampen = (globalThis.G && globalThis.G.lampSpots || []).map(l => [l[0], l[1]]); // Laternen des Spiels (Straßenlaternen und OSM), im Test aus den Kacheldaten
+    if (!lampen.length) for (const [, t] of X.TILES || []) for (const f of (t.data && t.data.furniture) || []) if (f.k === 'street_lamp') lampen.push([f.x, f.z]);
+    lampen = lampen.filter(([x, z]) => Number.isFinite(x) && mitte(x, z) < 52 && X.solidAt(x, z) < 0 && [[0, 0], [2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]].some(([a, b]) => innen(x + a, z + b))).sort((a, b) => mitte(a[0], a[1]) - mitte(b[0], b[1]));
+    const gew = []; for (const l of lampen) if (gew.length < 22 && gew.every(g => Math.hypot(g[0] - l[0], g[1] - l[1]) > 3)) gew.push(l);
+    for (const [x, z] of gew) { const hs = hash(Math.round(x * 10), Math.round(z * 10), 41), k = 0.9 + 0.2 * hs; fleck(x, z, 7, 7, 0, 0, [0.34 * k, (0.19 + 0.035 * hs) * k, (0.08 + 0.025 * hs) * k], 8); }
+    for (const f of fronten.filter(q => q.l >= 5 && q.d <= 46).slice(0, 26)) { const teile = f.laeden.length ? f.laeden.slice(0, 4).map(l => [l.s, 7, 0.26]) : [[f.l / 2, Math.min(f.l - 0.8, 12), 0.1]];
+      for (const [s0, len0, ik] of teile) { const len = Math.max(3, Math.min(len0, f.l - 0.4)), sm0 = Math.max(len / 2, Math.min(f.l - len / 2, s0)); fleck(f.ax + f.ux * sm0 + f.nx * 1.9, f.az + f.uz * sm0 + f.nz * 1.9, len / 2, 1.7, Math.atan2(-f.uz, f.ux), 0, [ik, ik * 0.62, ik * 0.28], Math.max(2, Math.ceil(len / 2.2)), 3); } }
+    fleck(TURM[0], TURM[1], 4.4, 4.4, 0, 1, [0.26, 0.17, 0.08], 14, 14, 0.015); }
+  const lichtT = X.canvasTex(384, 128, c => { c.clearRect(0, 0, 384, 128);
+    const g0 = c.createRadialGradient(64, 64, 0, 64, 64, 62); for (const [o, a] of [[0, 1], [0.12, 0.72], [0.3, 0.36], [0.55, 0.12], [0.8, 0.03], [1, 0]]) g0.addColorStop(o, `rgba(255,255,255,${a})`); c.fillStyle = g0; c.fillRect(0, 0, 128, 128);
+    const g1 = c.createRadialGradient(192, 64, 0, 192, 64, 62); for (const [o, a] of [[0, 0], [0.4, 0], [0.62, 0.5], [0.74, 0.95], [0.86, 0.5], [0.95, 0.1], [1, 0]]) g1.addColorStop(o, `rgba(255,255,255,${a})`); c.fillStyle = g1; c.fillRect(128, 0, 128, 128);
+    c.save(); c.shadowColor = 'rgba(255,255,255,1)'; c.shadowBlur = 14; c.fillStyle = 'rgba(255,255,255,0.92)'; c.fillRect(280, 24, 80, 80); c.restore(); });
+  lichtT.wrapS = lichtT.wrapT = THREE.ClampToEdgeWrapping;
+  const mLicht = new THREE.MeshBasicMaterial({ map: lichtT, vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
+  let lichtMesh = null, lichtAn = 0;
+  if (LI.P.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(LI.P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(LI.U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(LI.C, 3));
+    lichtMesh = new THREE.Mesh(g, mLicht); lichtMesh.visible = false; lichtMesh.castShadow = false; lichtMesh.receiveShadow = false; lichtMesh.renderOrder = 3; group.add(lichtMesh); }
+
+  // ---- Nässe: Belag dunkler und spiegelnd; Würfelaufnahme des Platzes als envMap (nur mit Renderer), box-projiziert (siehe nass) ----
+  const belaege = [mPflaster, mGehbahn, mKreis]; let zeit = 0, letzte = -99, schluessel = '', hatEnv = false, rt = null, cam = null, aus = false, nachtW = 0;
+  const setEnv = t => { for (const m of belaege) { m.envMap = t; m.envMapIntensity = 1; m.needsUpdate = true; } hatEnv = !!t; };
   const aufnahme = () => { const R = X.renderer; try {
     if (!rt) { const hf = R.extensions && (R.extensions.has('EXT_color_buffer_float') || R.extensions.has('EXT_color_buffer_half_float')); rt = new THREE.WebGLCubeRenderTarget(256, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, type: hf ? THREE.HalfFloatType : THREE.UnsignedByteType });
-      cam = new THREE.CubeCamera(0.3, 400, rt); cam.position.set(-190, surf(-190, 426) + 1.8, 426); }
+      cam = new THREE.CubeCamera(0.3, 400, rt); cam.position.set(CP[0], CP[1], CP[2]); }
     group.visible = false; cam.update(R, X.scene); group.visible = true; if (!hatEnv) setEnv(rt.texture);
   } catch (e) { group.visible = true; aus = true; console.warn('Platz: Spiegelung aus', e); } };
   let freigabe = false; mPflaster.addEventListener('dispose', () => { varU.value.dispose(); if (!freigabe && rt) { freigabe = true; rt.texture.dispose(); rt.dispose(); } });
-  const update = (dt, st) => { zeit += dt; const w = Math.max(0, Math.min(1, +st.nass || 0)); nassU.value = w;
+  const update = (dt, st) => { zeit += dt; const w = Math.max(0, Math.min(1, +st.nass || 0)), n = st.nacht ? 1 : 0;
+    nassU.value = w; nachtW += (n - nachtW) * Math.min(1, dt * 0.9); envU.uEnvG.value = 1 + 0.9 * nachtW; envU.uEnvK.value = (0.3 + 0.7 * w) * (1 + 1.1 * nachtW); envU.uIrr.value = 1 - 0.65 * nachtW;
+    lichtAn += (n - lichtAn) * Math.min(1, dt * 0.9); mLicht.opacity = 0.9 * lichtAn; if (lichtMesh) lichtMesh.visible = lichtAn > 0.01;
     if (!X.renderer || !X.scene || aus) return;
     if (w > 0.15) { const k = (st.nacht ? 'n' : 't') + Math.round(w * 4); if (k !== schluessel && zeit - letzte >= 5) { schluessel = k; letzte = zeit; aufnahme(); } }
     else if (w < 0.05 && hatEnv) { setEnv(null); schluessel = ''; } };
