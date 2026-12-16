@@ -1,0 +1,1 @@
+- Kamera als eigenes Modul `kamera.js` aus game.js gelöst (#273, #118), Verhalten unverändert.

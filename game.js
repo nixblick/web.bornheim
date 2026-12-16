@@ -45,6 +45,7 @@ import { initPhone } from './phone.js'; import { initPodcast } from './podcast.j
 import { initMenuNeu } from './menu-neu.js';
 import { initDebugOverlay } from './debugoverlay.js';
 import { initHud } from './hud.js';
+import { initKamera } from './kamera.js';
 import { initBoden } from './boden.js';
 import { initTreppen, gelaender, pfeiler } from './treppen.js';
 const GradeShader = { uniforms: { tDiffuse: { value: null }, vig: { value: 0.32 }, wet: { value: 0 }, night: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
@@ -1761,7 +1762,7 @@ function playAnim(h, key, opts = {}) {
   next.play(); if (u.curAction) u.curAction.crossFadeTo(next, opts.fade ?? 0.22, false); u.curAction = next; u.curAnim = clipName;
 }
 let ANIM_DT = 1 / 60;
-const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _tv = new THREE.Vector3(), _camWant = new THREE.Vector3(), _aiTo = new THREE.Vector3(); // Scratch-Vektoren statt Allokationen pro Bild
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _tv = new THREE.Vector3(), _aiTo = new THREE.Vector3(); // Scratch-Vektoren statt Allokationen pro Bild
 function syncHand(h) { const u = h.userData; if (!u.handBone) return; u.handBone.getWorldPosition(_v1); h.worldToLocal(_v1); u.hand.position.copy(_v1); u.hand.position.z += 0.11; u.hand.position.y += 0.02; }
 const _pedMatCache = new Map();
 function makeHumanModel(name, opts = {}) {
@@ -3198,7 +3199,7 @@ $('go').onclick = () => { audioInit(); world.hour = 8; applyTime(); /* jedes neu
 };
 
 // ---------- Schleife ----------
-const _nearCars = [];
+const CAM = initKamera({ THREE, camera, player, opts, camYaw, camPitch, creative, cars, TH, solidAtH, surfAt, inPocket, get pocket() { return POCKET; } });
 function update(dt) {
   ANIM_DT = dt;
   dynRes(); if (!started || menuOpen) return; bildNr++; streamUpdate(dt); if (!hereReady()) { showBuild(true); waitMsg = true; return; } else if (waitMsg) { waitMsg = false; showBuild(false); } updateWeather(dt); if (mapOpen && Math.floor(worldT * 2) !== Math.floor((worldT - dt) * 2)) drawBigMap(); worldT += dt; zeitVor(dt * world.speed); applyTime();
@@ -3252,22 +3253,7 @@ function update(dt) {
     }
   }
   // Kamera
-  const camY0 = player.swim ? player.pos.y + 1.1 : player.pos.y;
-  const cd = opts.camdist || 1; const cdim = player.car?.userData.dims; const back = (player.car ? Math.max(9, (cdim?.l || 4.4) * 1.7) : 3.6) * cd, up = (player.car ? Math.max(3.2, (cdim?.h || 1.5) + 2.2) : 1.9) * (0.6 + 0.4 * cd), side = player.car ? 0 : 0.8;
-  const sy = Math.sin(camYaw.v), cy0 = Math.cos(camYaw.v);
-  const ax = player.pos.x + cy0 * side * -1, az = player.pos.z - sy * side * -1; // Ankerpunkt rechts neben der Figur
-  const cx = ax - sy * Math.cos(camPitch.v) * back, cz = az - cy0 * Math.cos(camPitch.v) * back, cy = camY0 + up + Math.sin(camPitch.v) * back;
-  let t = 1; if (!(creative.on && player.pos.y > TH(player.pos.x, player.pos.z) + 2)) { _nearCars.length = 0; for (let i = 0; i < cars.length; i++) { const c = cars[i]; if (c !== player.car && (c.position.x - player.pos.x) ** 2 + (c.position.z - player.pos.z) ** 2 < 225) _nearCars.push(c); }
-    for (let k = 0.1; k <= 1.001; k += 0.05) { const x = ax + (cx - ax) * k, z = az + (cz - az) * k, y = camY0 + up * k + Math.sin(camPitch.v) * back * k;
-      let blocked = solidAtH(x, z, y - 0.3) !== -1;
-      if (!blocked) for (let i = 0; i < _nearCars.length; i++) { const c = _nearCars[i], u = c.userData, fx = Math.sin(u.heading), fz = Math.cos(u.heading); const dx = x - c.position.x, dz = z - c.position.z; const along = dx * fx + dz * fz, across = dx * fz - dz * fx; if (Math.abs(along) < (u.dims ? u.dims.l / 2 : 2.2) + 0.3 && Math.abs(across) < 1.25 && y < c.position.y + (u.dims ? Math.min(u.dims.h, 1.7) : 1.6) + 0.25) { blocked = true; break; } }
-      if (blocked) { t = Math.max(0.08, k - 0.08); break; } } }
-  const want = _camWant.set(ax + (cx - ax) * t, Math.max(cy, surfAt(ax + (cx - ax) * t, az + (cz - az) * t, camY0 + 1) + 0.6), az + (cz - az) * t); /* Mindesthöhe kennt Brückendecks (nur das Deck, auf dem die Figur steht, nicht eines darüber) */
-  if (POCKET && POCKET.h && inPocket(player.pos.x, player.pos.z)) want.y = Math.min(want.y, POCKET.h - 0.3); // Innenraum: nie über die Decke (Ticket 264)
-  if (!camera.userData.init || want.distanceTo(camera.position) > 30) { camera.position.copy(want); camera.userData.init = true; } else if (t < 1 && Math.hypot(want.x - ax, want.z - az) < Math.hypot(camera.position.x - ax, camera.position.z - az)) camera.position.copy(want); else camera.position.lerp(want, player.car ? 1 - Math.pow(0.001, dt) : 1 - Math.pow(0.00001, dt));
-  const fovQ = opts.fov || 65, fov0 = camera.aspect < 1 ? Math.min(95, 2 * Math.atan(Math.tan(fovQ * 0.42 * Math.PI / 180) / camera.aspect) * 180 / Math.PI) /* hochkant: Blick zur Seite halten */ : fovQ; const fovWant = player.car ? fov0 + Math.min(Math.abs(player.car.userData.speed) / 30, 1) * 12 : fov0; if (Math.abs(camera.fov - fovWant) > 0.1) { camera.fov += (fovWant - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
-  const look = player.car ? 0 : 6; // zu Fuß: Blick auf einen Punkt vor der Figur, damit Fadenkreuz und Waffe eine Linie bilden
-  camera.lookAt(ax + sy * look, camY0 + 1.5 + (player.car ? 0 : -Math.sin(camPitch.v) * look * (camPitch.v < 0 ? 0.6 + 2.2 * Math.min(1, -camPitch.v / 1.25) : 0.6)), az + cy0 * look); /* nach oben: Zielpunkt stärker anheben, sonst endet der Blick bei ~35° */
+  CAM.update(dt);
   if (shakeT > 0 && opts.shake !== false) { shakeT = Math.max(0, shakeT - dt); const a = shakeT * 0.35; camera.position.x += rnd(-a, a); camera.position.y += rnd(-a, a); camera.position.z += rnd(-a, a); }
   { const sx = Math.round(player.pos.x / 8) * 8, sz = Math.round(player.pos.z / 8) * 8, sy = player.pos.y; const moved = sx !== shadowSnap.x || sz !== shadowSnap.z; shadowSnap.x = sx; shadowSnap.z = sz; shadowSnap.n++;
     sun.position.set(sx + world.sunDir.x, world.sunDir.y + sy, sz + world.sunDir.z); sun.target.position.set(sx, sy, sz);
