@@ -1,0 +1,1 @@
+- Dächer aus LoD2 Hessen (#313): Trauf- und Firsthöhe je Haus aus dem amtlichen 3D-Gebäudemodell; Sattel-, Walm- und Krüppelwalmdächer zeichnet das Spiel wie bisher selbst aus Grundriss und Höhen, Flachdächer bleiben flach, Häuser ohne Treffer und Wahrzeichen unverändert. Werkzeug tools/lod2_daecher.py, Probe daecher, Kachel-Cache v14.
