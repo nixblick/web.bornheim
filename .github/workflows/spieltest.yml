@@ -180,7 +180,7 @@ jobs:
           elif [ "$GRUEN" -lt "$S" ]; then Z="ROT ($GRUEN von $S Proben grün; rot oder ohne Ergebnis: $FEHLT)"
           else Z="GRUEN ($S Proben gelaufen)"; fi
           # Offen sagen, was erst im zweiten Lauf oder nach einem Neustart grün war
-          [ -z "$NACH" ] || Z="$Z; erst im zweiten Versuch grün:$NACH"
+          [ -z "$NACH" ] || Z="$Z; grün im zweiten Lauf oder nach Neustart:$NACH"
           case "$Z" in GRUEN*) ST=success; echo "### Befund: $Z" >> "$GITHUB_STEP_SUMMARY";;
             *) ST=failure; echo "::warning::$Z"; echo "### Befund: $Z" >> "$GITHUB_STEP_SUMMARY";; esac
           if [ -n "$TEIL" ]; then CTX=Spieltest-Teil; else CTX=Spieltest-Befund; fi
