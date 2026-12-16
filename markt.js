@@ -25,7 +25,7 @@ export function initMarkt(X) {
   };
   const NAME = { obst: 'Obststand', gemuese: 'Gemüsestand', kaese: 'Käsestand', brot: 'Brotstand', wurst: 'Wurststand', wein: 'Weinstand', kraeuter: 'Kräuterstand', blumen: 'Blumenstand', apfelwein: 'Apfelweinstand' };
   const KRAEUTER = ['Borretsch', 'Kerbel', 'Kresse', 'Petersilie', 'Pimpinelle', 'Sauerampfer', 'Schnittlauch'], KRAUT_PREIS = 0.6, KRAUT_LOHN = 15;
-  const W = /** @type {any} */ (window);
+  const W = /** @type {any} */ (window), LEER = [];
   const cent = v => Math.round(v * 100) / 100, eur = v => cent(v).toFixed(2).replace('.', ',') + ' €';
   const stats = { gekauft: 0, ausgegeben: 0, kunden: 0, richtig: 0, falsch: 0, schichten: 0, kraeuter: 0, sossen: 0 };
   let quelle = null, lesT = 0, seitT = 0, staende = [], offen = null, ui = null, wasLocked = false, job = null;
@@ -37,7 +37,7 @@ export function initMarkt(X) {
   const blocked = () => player.car || player.dead || (player.wanted || 0) > 0 || (A.creative && A.creative.on) || (A.shopOpen && !offen) || (W.SITZEN && W.SITZEN.sitzt);
   /** Stände aus dem Vorzeigeviertel: Kundenpunkt VOR m vor der Front, Kraut je Stand reihum */
   function lesen() {
-    const g = A.scene && A.scene.getObjectByName('viertel_markt'), L = (g && g.userData.staende) || [];
+    const g = A.marktGruppe, L = (g && g.parent && g.userData.staende) || LEER; // kein getObjectByName: die Szene hat Tausende Objekte
     if (L === quelle) return; quelle = L;
     staende = L.map((s, i) => ({ art: s.art, name: NAME[s.art] || 'Marktstand', x: s.x + s.nx * VOR, z: s.z + s.nz * VOR, sx: s.x, sz: s.z, i, kraut: [] }));
     KRAEUTER.forEach((k, i) => { if (staende.length) staende[i % staende.length].kraut.push(k); });
