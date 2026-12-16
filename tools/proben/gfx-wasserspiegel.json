@@ -1,0 +1,62 @@
+[
+ {
+  "n": "spiegel_setup",
+  "x": -1900,
+  "z": 2270,
+  "hour": 15,
+  "wait": 7000,
+  "shot": false,
+  "js": "(() => { window.__wh = window.G.TH(-1850, 2450); return window.__wh; })()",
+  "tx": -1800,
+  "tz": 2600,
+  "pitch": 0.1
+ },
+ {
+  "n": "spiegel_hoch_0_ohne",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 15; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } const T = G.THREE, R = G.renderer; if (false && !window.__spiegel) { const s = R.getSize(new T.Vector2()); const rt = new T.WebGLRenderTarget(Math.max(1, s.x >> 1), Math.max(1, s.y >> 1)); const mc = new T.PerspectiveCamera(); const ebene = new T.Plane(new T.Vector3(0, 1, 0), -window.__wh); const orig = R.render.bind(R); let drin = false; R.render = function (sc, cam) { if (!drin && sc === G.scene && cam && cam.isPerspectiveCamera) { drin = true; mc.copy(cam); mc.position.y = 2 * window.__wh - cam.position.y; mc.rotation.x = -cam.rotation.x; mc.rotation.z = -cam.rotation.z; mc.updateMatrixWorld(); const alt = R.getRenderTarget(), su = R.shadowMap.needsUpdate, cp = R.clippingPlanes; R.shadowMap.needsUpdate = false; R.clippingPlanes = [ebene]; R.setRenderTarget(rt); orig(sc, mc); R.setRenderTarget(alt); R.clippingPlanes = cp; R.shadowMap.needsUpdate = su; drin = false; } return orig(sc, cam); }; window.__spiegel = { aus: () => { R.render = orig; rt.dispose(); window.__spiegel = null; } }; } if (!false && window.__spiegel) window.__spiegel.aus(); await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 16000 }); const z = { stufe: G.opts.quality, spiegel: !!window.__spiegel, fertig: true, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -1800,
+  "tz": 2600,
+  "pitch": 0.1
+ },
+ {
+  "n": "spiegel_hoch_1_mit",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 15; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } const T = G.THREE, R = G.renderer; if (true && !window.__spiegel) { const s = R.getSize(new T.Vector2()); const rt = new T.WebGLRenderTarget(Math.max(1, s.x >> 1), Math.max(1, s.y >> 1)); const mc = new T.PerspectiveCamera(); const ebene = new T.Plane(new T.Vector3(0, 1, 0), -window.__wh); const orig = R.render.bind(R); let drin = false; R.render = function (sc, cam) { if (!drin && sc === G.scene && cam && cam.isPerspectiveCamera) { drin = true; mc.copy(cam); mc.position.y = 2 * window.__wh - cam.position.y; mc.rotation.x = -cam.rotation.x; mc.rotation.z = -cam.rotation.z; mc.updateMatrixWorld(); const alt = R.getRenderTarget(), su = R.shadowMap.needsUpdate, cp = R.clippingPlanes; R.shadowMap.needsUpdate = false; R.clippingPlanes = [ebene]; R.setRenderTarget(rt); orig(sc, mc); R.setRenderTarget(alt); R.clippingPlanes = cp; R.shadowMap.needsUpdate = su; drin = false; } return orig(sc, cam); }; window.__spiegel = { aus: () => { R.render = orig; rt.dispose(); window.__spiegel = null; } }; } if (!true && window.__spiegel) window.__spiegel.aus(); await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 16000 }); const z = { stufe: G.opts.quality, spiegel: !!window.__spiegel, fertig: true, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -1800,
+  "tz": 2600,
+  "pitch": 0.1
+ },
+ {
+  "n": "spiegel_hoch_2_ohne",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 15; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } const T = G.THREE, R = G.renderer; if (false && !window.__spiegel) { const s = R.getSize(new T.Vector2()); const rt = new T.WebGLRenderTarget(Math.max(1, s.x >> 1), Math.max(1, s.y >> 1)); const mc = new T.PerspectiveCamera(); const ebene = new T.Plane(new T.Vector3(0, 1, 0), -window.__wh); const orig = R.render.bind(R); let drin = false; R.render = function (sc, cam) { if (!drin && sc === G.scene && cam && cam.isPerspectiveCamera) { drin = true; mc.copy(cam); mc.position.y = 2 * window.__wh - cam.position.y; mc.rotation.x = -cam.rotation.x; mc.rotation.z = -cam.rotation.z; mc.updateMatrixWorld(); const alt = R.getRenderTarget(), su = R.shadowMap.needsUpdate, cp = R.clippingPlanes; R.shadowMap.needsUpdate = false; R.clippingPlanes = [ebene]; R.setRenderTarget(rt); orig(sc, mc); R.setRenderTarget(alt); R.clippingPlanes = cp; R.shadowMap.needsUpdate = su; drin = false; } return orig(sc, cam); }; window.__spiegel = { aus: () => { R.render = orig; rt.dispose(); window.__spiegel = null; } }; } if (!false && window.__spiegel) window.__spiegel.aus(); await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 16000 }); const z = { stufe: G.opts.quality, spiegel: !!window.__spiegel, fertig: true, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -1800,
+  "tz": 2600,
+  "pitch": 0.1
+ },
+ {
+  "n": "spiegel_ultra_0_ohne",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 15; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; if (G.opts.quality !== 'ultra') { G.opts.quality = 'ultra'; G.applyQuality(); } const T = G.THREE, R = G.renderer; if (false && !window.__spiegel) { const s = R.getSize(new T.Vector2()); const rt = new T.WebGLRenderTarget(Math.max(1, s.x >> 1), Math.max(1, s.y >> 1)); const mc = new T.PerspectiveCamera(); const ebene = new T.Plane(new T.Vector3(0, 1, 0), -window.__wh); const orig = R.render.bind(R); let drin = false; R.render = function (sc, cam) { if (!drin && sc === G.scene && cam && cam.isPerspectiveCamera) { drin = true; mc.copy(cam); mc.position.y = 2 * window.__wh - cam.position.y; mc.rotation.x = -cam.rotation.x; mc.rotation.z = -cam.rotation.z; mc.updateMatrixWorld(); const alt = R.getRenderTarget(), su = R.shadowMap.needsUpdate, cp = R.clippingPlanes; R.shadowMap.needsUpdate = false; R.clippingPlanes = [ebene]; R.setRenderTarget(rt); orig(sc, mc); R.setRenderTarget(alt); R.clippingPlanes = cp; R.shadowMap.needsUpdate = su; drin = false; } return orig(sc, cam); }; window.__spiegel = { aus: () => { R.render = orig; rt.dispose(); window.__spiegel = null; } }; } if (!false && window.__spiegel) window.__spiegel.aus(); await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 16000 }); const z = { stufe: G.opts.quality, spiegel: !!window.__spiegel, fertig: true, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -1800,
+  "tz": 2600,
+  "pitch": 0.1
+ },
+ {
+  "n": "spiegel_ultra_1_mit",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 15; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; if (G.opts.quality !== 'ultra') { G.opts.quality = 'ultra'; G.applyQuality(); } const T = G.THREE, R = G.renderer; if (true && !window.__spiegel) { const s = R.getSize(new T.Vector2()); const rt = new T.WebGLRenderTarget(Math.max(1, s.x >> 1), Math.max(1, s.y >> 1)); const mc = new T.PerspectiveCamera(); const ebene = new T.Plane(new T.Vector3(0, 1, 0), -window.__wh); const orig = R.render.bind(R); let drin = false; R.render = function (sc, cam) { if (!drin && sc === G.scene && cam && cam.isPerspectiveCamera) { drin = true; mc.copy(cam); mc.position.y = 2 * window.__wh - cam.position.y; mc.rotation.x = -cam.rotation.x; mc.rotation.z = -cam.rotation.z; mc.updateMatrixWorld(); const alt = R.getRenderTarget(), su = R.shadowMap.needsUpdate, cp = R.clippingPlanes; R.shadowMap.needsUpdate = false; R.clippingPlanes = [ebene]; R.setRenderTarget(rt); orig(sc, mc); R.setRenderTarget(alt); R.clippingPlanes = cp; R.shadowMap.needsUpdate = su; drin = false; } return orig(sc, cam); }; window.__spiegel = { aus: () => { R.render = orig; rt.dispose(); window.__spiegel = null; } }; } if (!true && window.__spiegel) window.__spiegel.aus(); await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 16000 }); const z = { stufe: G.opts.quality, spiegel: !!window.__spiegel, fertig: true, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -1800,
+  "tz": 2600,
+  "pitch": 0.1
+ },
+ {
+  "n": "spiegel_ultra_2_ohne",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 15; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; if (G.opts.quality !== 'ultra') { G.opts.quality = 'ultra'; G.applyQuality(); } const T = G.THREE, R = G.renderer; if (false && !window.__spiegel) { const s = R.getSize(new T.Vector2()); const rt = new T.WebGLRenderTarget(Math.max(1, s.x >> 1), Math.max(1, s.y >> 1)); const mc = new T.PerspectiveCamera(); const ebene = new T.Plane(new T.Vector3(0, 1, 0), -window.__wh); const orig = R.render.bind(R); let drin = false; R.render = function (sc, cam) { if (!drin && sc === G.scene && cam && cam.isPerspectiveCamera) { drin = true; mc.copy(cam); mc.position.y = 2 * window.__wh - cam.position.y; mc.rotation.x = -cam.rotation.x; mc.rotation.z = -cam.rotation.z; mc.updateMatrixWorld(); const alt = R.getRenderTarget(), su = R.shadowMap.needsUpdate, cp = R.clippingPlanes; R.shadowMap.needsUpdate = false; R.clippingPlanes = [ebene]; R.setRenderTarget(rt); orig(sc, mc); R.setRenderTarget(alt); R.clippingPlanes = cp; R.shadowMap.needsUpdate = su; drin = false; } return orig(sc, cam); }; window.__spiegel = { aus: () => { R.render = orig; rt.dispose(); window.__spiegel = null; } }; } if (!false && window.__spiegel) window.__spiegel.aus(); await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 16000 }); const z = { stufe: G.opts.quality, spiegel: !!window.__spiegel, fertig: true, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -1800,
+  "tz": 2600,
+  "pitch": 0.1
+ }
+]
