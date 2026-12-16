@@ -115,9 +115,9 @@ export function initSitzen(X) {
     zeigen(); showMsg(s.art === 'cafe' ? 'DU SETZT DICH INS CAFÉ' : 'DU SETZT DICH', 1200);
     return true;
   }
-  function aufstehen() {
+  function aufstehen(grund = 'knopf') {
     if (!sitz) return false;
-    const s = sitz; sitz = null; schnell = false; stats.aufgestanden++;
+    const s = sitz; sitz = null; schnell = false; stats.aufgestanden++; stats.grund = grund;
     if (A.world && A.opts) A.world.speed = A.opts.timeSpeed / 60; // aus den Optionen, nicht gespeichert (Spielstand dazwischen)
     const fx = s.x + Math.sin(s.h) * 0.7, fz = s.z + Math.cos(s.h) * 0.7; // einen Schritt vor den Sitz
     if (!solidAt || solidAt(fx, fz) < 0) player.pos.set(fx, TH(fx, fz), fz);
@@ -137,7 +137,7 @@ export function initSitzen(X) {
   const BEWEGT = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
   addEventListener('keydown', e => {
     if (!sitz || e.repeat) return;
-    if (e.code === 'Digit1') trinken('kaffee'); else if (e.code === 'Digit2') trinken('aeppler'); else if (e.code === 'Space') zeit(); else if (e.code === 'KeyF') aufstehen(); else return;
+    if (e.code === 'Digit1') trinken('kaffee'); else if (e.code === 'Digit2') trinken('aeppler'); else if (e.code === 'Space') zeit(); else if (e.code === 'KeyF') aufstehen('F'); else return;
     e.preventDefault(); e.stopImmediatePropagation();
   }, true);
 
@@ -145,8 +145,8 @@ export function initSitzen(X) {
   A.sitzen = dt => {
     scanT -= dt; if (scanT <= 0) { scanT = 1; scan(); const d2 = (player.pos.x - UHR.x) ** 2 + (player.pos.z - UHR.z) ** 2; if (!grp && d2 < NAH * NAH) grp = build(); else if (grp && d2 > WEG * WEG) drop(); if (grp) grp.position.y = 0; }
     if (!sitz) return;
-    if (player.dead || player.car || (player.wanted || 0) > 0) { aufstehen(); return; }
-    if (BEWEGT.some(k => keys[k])) { aufstehen(); return; }
+    if (player.dead || player.car || (player.wanted || 0) > 0) { aufstehen(player.dead ? 'tot' : player.car ? 'auto' : 'fahndung'); return; }
+    const k = BEWEGT.find(q => keys[q]); if (k) { aufstehen(k); return; }
     const s = sitz, gy = TH(s.x, s.z);
     player.pos.set(s.x, gy, s.z); player.vy = 0;
     const mesh = player.mesh;
