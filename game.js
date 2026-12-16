@@ -225,7 +225,7 @@ let QUALITY = 'mittel', QUALITY_AUTO = false, WEAK_VIEW = false;
 try { const o = JSON.parse(localStorage.getItem('notgta.opts') || '{}'); if (o.quality && o.qualityManuell) QUALITY = o.quality; else { const a = autoQuality(GPU); QUALITY = a === 'ultra' ? 'hoch' : a; QUALITY_AUTO = true; } /* #163: nur eine vom Nutzer gewählte Stufe bleibt; sonst jeden Start neu nach GPU (alte Stände ohne qualityManuell damit wieder automatisch) */ /* Standard nach GPU, höchstens „Hoch“: „Mittel“ mit Schatten lief auf Intel UHD so schnell wie „Niedrig“ (41,8 zu 40,7 fps, 09.11.2026), sah aber deutlich besser aus; Software-Renderer bekommen weiter „Niedrig“ */ if (WEAK_GPU && !o.weakTuned) WEAK_VIEW = true; } catch (e) {}
 // Sparmodus: „Niedrig“ oder integrierte GPU → Figuren, Autos und Straße mit MeshLambertMaterial (kein PBR, kein Umgebungslicht), Anisotropie global aus der Stufe
 const LOW_GFX = WEAK_GPU || QUALITY === 'niedrig';
-installDunst(THREE, !WEAK_GPU); // Höhendunst ab „Mittel“ (dunst.js, #152), vor dem ersten Kompilieren; auch bei „Niedrig“ eingebaut (dort aus), damit er nach dem Hochstellen ohne Neustart wirkt
+installDunst(THREE, !LOW_GFX); // Höhendunst ab „Mittel“ (dunst.js, #152), vor dem ersten Kompilieren
 let ANISO = QUALITY === 'ultra' ? renderer.capabilities.getMaxAnisotropy() : QUALITY === 'niedrig' ? 2 : 4;
 let envRT = null; // PMREM-Ziel des Umgebungslichts: nach einem Kontextverlust ist sein Inhalt weg, dann neu backen
 function bakeEnv() { if (LOW_GFX) { scene.environment = null; return; } const alt = envRT, pm = new THREE.PMREMGenerator(renderer); envRT = pm.fromScene(new RoomEnvironment(), 0.04); scene.environment = envRT.texture; pm.dispose(); if (alt) { try { alt.dispose(); } catch (e) {} } }

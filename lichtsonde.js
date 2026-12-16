@@ -16,6 +16,8 @@ export function initLichtsonde(X) {
   const kugel = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), mat), szene = new THREE.Scene(); szene.add(kugel);
   let pm = null, rt = null, an = false, zuletzt = -1e9; const alt = { top: new THREE.Color(), hor: new THREE.Color(), sonne: new THREE.Color() };
   const _t = new THREE.Color();
+  const lum = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  const gleichHell = (c, ref) => c.multiplyScalar(lum(ref) / Math.max(1e-4, lum(c)));
   const abstand = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);
   function backen() {
     if (!pm) pm = new THREE.PMREMGenerator(renderer);
@@ -31,10 +33,14 @@ export function initLichtsonde(X) {
   // sky/fog: Himmels- und Dunstfarbe aus applyTime; day 0..1; sun: Richtungslicht (Farbe, Stärke); sunDir: world.sunDir
   function update(sky, fog, day, sun, sunDir) {
     // Halbkugellicht (Punkt 4): ein Drittel Himmelsfarbe oben, unten Dunst über dunklem Asphalt
-    hemi.color.lerp(_t.copy(sky).multiplyScalar(1.6), 0.35);
-    hemi.groundColor.lerp(_t.copy(fog).multiplyScalar(0.55), 0.25);
+    // nur der Farbton wandert, die Helligkeit bleibt die alte (nachts sonst dunkler, Probe 49778093842)
+    hemi.color.lerp(gleichHell(_t.copy(sky), hemi.color), 0.35);
+    hemi.groundColor.lerp(gleichHell(_t.copy(fog), hemi.groundColor), 0.25);
     if (!an) return;
-    U.top.value.copy(sky); U.hor.value.copy(fog); U.bod.value.copy(fog).multiplyScalar(0.35);
+    // Helligkeit auf die des Innenraums normiert: wie hell die Umgebung wirkt, regelt weiter scene.environmentIntensity
+    // (nachts 0,15). Ohne das wäre der Nachthimmel fast schwarz, und Figuren und Lack säßen im Dunkeln (Probe 49778093842).
+    const k = 0.8 / Math.max(1e-3, lum(sky), lum(fog));
+    U.top.value.copy(sky).multiplyScalar(k); U.hor.value.copy(fog).multiplyScalar(k); U.bod.value.copy(U.hor.value).multiplyScalar(0.35);
     const hoch = sunDir ? sunDir.y / (Math.hypot(sunDir.x, sunDir.y, sunDir.z) || 1) : 0;
     U.sonne.value.copy(sun.color).multiplyScalar(day > 0.1 && hoch > 0 ? Math.min(1, sun.intensity / 2) : 0);
     if (sunDir) U.sdir.value.copy(sunDir).normalize();
