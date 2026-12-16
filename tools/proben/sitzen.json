@@ -1,0 +1,35 @@
+[
+ {
+  "n": "sitzen_1_bank_touch",
+  "geraet": [
+   844,
+   390
+  ],
+  "x": -196,
+  "z": 440,
+  "hour": 15,
+  "wait": 6000,
+  "js": "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); const G = window.G, S = window.SITZEN, P = G.player;const tip = (typ, x, y, ziel) => { const t = new Touch({ identifier: 7, target: ziel, clientX: x, clientY: y }); ziel.dispatchEvent(new TouchEvent(typ, { bubbles: true, cancelable: true, touches: typ === 'touchend' ? [] : [t], changedTouches: [t] })); };const hin = (q, d) => { const x = q.x + Math.sin(q.h) * d, z = q.z + Math.cos(q.h) * d; P.pos.set(x, G.TH(x, z), z); if (P.mesh) P.mesh.position.copy(P.pos); }; for (let i = 0; i < 20 && !S.plaetze.some(q => q.art === 'cafe'); i++) await w(500); if (P.car) G.toggleCar(); P.wanted = 0; const pl = S.plaetze; const b = pl.find(q => q.art === 'bank' && Math.hypot(q.x + 196, q.z - 433) < 1); const q = b && S.naechster(99); let lab = null; if (b) { const s = S.naechster(99); const z = Object.assign({}, b, { h: Math.atan2(-196 - b.x, 427 - b.z) }); hin(z, 0.9); await w(600); const t = (G.X.fHooks || []).map(f => f()).find(r => r && /setzen/.test(r.label)); lab = t ? t.label : null; tip('touchstart', 0, 0, document.querySelector('#tc .b.f')); tip('touchend', 0, 0, document.querySelector('#tc .b.f')); await w(2500); } window.__s1 = { n: pl.length, cafe: pl.filter(q => q.art === 'cafe').length, bank: !!b, lab, sitzt: S.sitzt, ui: (document.getElementById('sitzen') || {}).style ? document.getElementById('sitzen').style.display : null, st: JSON.stringify(S.stats), abst: b ? +Math.hypot(P.pos.x - b.x, P.pos.z - b.z).toFixed(2) : -1 }; return JSON.stringify(window.__s1); })()",
+  "expect": "(r => !!r && r.cafe === 4 && r.bank && /Bank setzen/.test(r.lab || '') && !!r.sitzt && r.sitzt.art === 'bank' && r.ui === 'flex' && r.abst < 0.2)(window.__s1)"
+ },
+ {
+  "n": "sitzen_2_stick_aufstehen",
+  "wait": 300,
+  "shot": false,
+  "js": "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); const G = window.G, S = window.SITZEN, P = G.player;const tip = (typ, x, y, ziel) => { const t = new Touch({ identifier: 7, target: ziel, clientX: x, clientY: y }); ziel.dispatchEvent(new TouchEvent(typ, { bubbles: true, cancelable: true, touches: typ === 'touchend' ? [] : [t], changedTouches: [t] })); }; const c = G.renderer.domElement; tip('touchstart', 150, 300, c); tip('touchmove', 150, 230, c); await w(800); const weg = S.sitzt; tip('touchend', 150, 230, c); await w(300); window.__s2 = { sitzt: weg, ui: document.getElementById('sitzen').style.display, auf: S.stats.aufgestanden }; return JSON.stringify(window.__s2); })()",
+  "expect": "(r => !!r && r.sitzt === null && r.ui === 'none' && r.auf >= 1)(window.__s2)"
+ },
+ {
+  "n": "sitzen_3_cafe_trinken",
+  "wait": 500,
+  "js": "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); const G = window.G, S = window.SITZEN, P = G.player;const hin = (q, d) => { const x = q.x + Math.sin(q.h) * d, z = q.z + Math.cos(q.h) * d; P.pos.set(x, G.TH(x, z), z); if (P.mesh) P.mesh.position.copy(P.pos); }; const c = S.plaetze.find(q => q.art === 'cafe'); window.__s3a = null; if (!c) return 'kein cafe'; const all = [...S.plaetze]; const q = S.naechster; hin({ x: c.x, z: c.z, h: 0 }, 0); await w(100); const s = S.naechster(1); P.pos.set(s.x + Math.sin(s.h) * 0.8, P.pos.y, s.z + Math.cos(s.h) * 0.8); await w(600); const t = (G.X.fHooks || []).map(f => f()).find(r => r && /setzen/.test(r.label)); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF', bubbles: true })); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyF', bubbles: true })); await w(400); P.money = 20; P.hp = 40; const k = document.querySelector('#sitzen button[data-a=kaffee]'); if (k) k.click(); const geld = P.money; const sp0 = G.world.speed; dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true })); const sp1 = G.world.speed; window.__s3a = { st: JSON.stringify(S.stats), lab: t ? t.label : null, sitzt: S.sitzt, geld, sp0, sp1, hp0: 40, t0: performance.now() }; await w(2500); return JSON.stringify(window.__s3a); })()",
+  "expect": "(r => !!r && /Café/.test(r.lab || '') && !!r.sitzt && r.sitzt.art === 'cafe' && Math.abs(r.geld - 17.2) < 0.01 && r.sp1 > r.sp0 * 10)(window.__s3a)"
+ },
+ {
+  "n": "sitzen_4_leben_aufstehen",
+  "wait": 3500,
+  "shot": false,
+  "js": "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); const G = window.G, S = window.SITZEN, P = G.player; const a = window.__s3a; const hp = P.hp; const sek = (performance.now() - a.t0) / 1000; G.keys.KeyW = true; await w(500); G.keys.KeyW = false; window.__s4 = { hp: +hp.toFixed(1), sek: +sek.toFixed(1), sitzt: S.sitzt, speed: G.world.speed, soll: G.opts.timeSpeed / 60, getrunken: S.stats.getrunken }; return JSON.stringify(window.__s4); })()",
+  "expect": "(r => !!r && r.hp > 41.5 && r.sitzt === null && Math.abs(r.speed - r.soll) < 1e-9 && r.getrunken === 1)(window.__s4)"
+ }
+]
