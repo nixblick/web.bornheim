@@ -1,1 +1,2 @@
 - Probe berger, Schritte *_abbau: prüft jetzt nur, was den Paketen gehört (ihre Gruppen und Meshes in der Szene sind nach dem Abbau weg, nichts hängt noch an der Szene), statt die Draw-Calls des ganzen Bilds zu vergleichen, die mit Verkehr und Passanten schwanken.
+- Wegwerf-Zweig: Nachweis, dass die Probe berger rot wird, wenn ein Paket nicht abgebaut wird. Kommt nie nach main.

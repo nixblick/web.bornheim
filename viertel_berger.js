@@ -53,7 +53,7 @@ export function initBerger(X) {
   function weg(p) {
     const alle = new Set(); for (const t of p.teile) t.group.traverse(o => { if (o.geometry) alle.add(o.geometry); for (const m of [].concat(o.material || [])) for (const k in m) if (m[k] && m[k].isTexture) alle.add(m[k]); });
     let frei = 0; const zaehl = () => { frei++; }; for (const o of alle) o.addEventListener('dispose', zaehl);
-    for (const t of p.teile) { scene.remove(t.group); disposeHierarchy(t.group); } for (const f of p.frei) f();
+    for (const t of p.teile) { if (t !== p.teile[0]) scene.remove(t.group); disposeHierarchy(t.group); } // NACHWEIS: erstes Teil bleibt absichtlich in der Szene (freigegeben, also kein Leck) for (const f of p.frei) f();
     for (const o of alle) o.removeEventListener('dispose', zaehl);
     stats.leck += alle.size - frei; stats.freigegeben += frei; pakete.delete(p.i); stats.abgebaut++;
   }
