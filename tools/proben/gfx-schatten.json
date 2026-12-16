@@ -85,5 +85,67 @@
   "tx": -260,
   "tz": 470,
   "pitch": -0.05
+ },
+ {
+  "n": "ab_17_aus",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 17; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', true); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; const e0 = c.right; await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'aus', fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; window.__E0 = e0; return JSON.stringify(z); })()",
+  "wait": 3000,
+  "expect": "window.__S.fern === false",
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_17_an",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 17; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', false); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; const e0 = c.right; await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'an', fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; window.__E0 = e0; return JSON.stringify(z); })()",
+  "wait": 3000,
+  "expect": "window.__S.fern === true",
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_17_nurfern",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 17; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', false); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; const e0 = c.right; c.left = -4; c.right = 4; c.top = 4; c.bottom = -4; c.updateProjectionMatrix(); await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'nurfern', fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; window.__E0 = e0; return JSON.stringify(z); })()",
+  "wait": 3000,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_zurueck",
+  "js": "(() => { const G = window.G; const c = G.scene.children.filter(o => o.isDirectionalLight)[0].shadow.camera; const e = window.__E0 || 70; c.left = -e; c.right = e; c.top = e; c.bottom = -e; c.updateProjectionMatrix(); G.SCHATTEN.setStufe(G.opts.quality, false); return G.SCHATTEN.an; })()",
+  "shot": false,
+  "wait": 500
+ },
+ {
+  "n": "ab_13_aus",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 13; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', true); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; const e0 = c.right; await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'aus', fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; window.__E0 = e0; return JSON.stringify(z); })()",
+  "wait": 3000,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_13_an",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 13; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', false); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; const e0 = c.right; await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'an', fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; window.__E0 = e0; return JSON.stringify(z); })()",
+  "wait": 3000,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_13_nurfern",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 13; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', false); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; const e0 = c.right; c.left = -4; c.right = 4; c.top = 4; c.bottom = -4; c.updateProjectionMatrix(); await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'nurfern', fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; window.__E0 = e0; return JSON.stringify(z); })()",
+  "wait": 3000,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_zurueck2",
+  "js": "(() => { const G = window.G; const c = G.scene.children.filter(o => o.isDirectionalLight)[0].shadow.camera; const e = window.__E0 || 70; c.left = -e; c.right = e; c.top = e; c.bottom = -e; c.updateProjectionMatrix(); G.SCHATTEN.setStufe(G.opts.quality, false); return G.SCHATTEN.an; })()",
+  "shot": false,
+  "wait": 500
  }
 ]
