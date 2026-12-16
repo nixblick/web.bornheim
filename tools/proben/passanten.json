@@ -1,7 +1,9 @@
 [
  {
   "n": "pass_1_sprueche",
-  "x": -190, "z": 432, "hour": 13,
+  "x": -190,
+  "z": 432,
+  "hour": 13,
   "bis": "!!window.PASSANTEN",
   "wait": 500,
   "shot": false,
@@ -22,11 +24,29 @@
   "expect": "(r => !!r && r.blasen >= 1 && r.text.length > 2 && r.passt && r.lage.includes('bornheim'))(window.__p3)"
  },
  {
-  "n": "pass_4_kosten",
-  "x": -190, "z": 432, "hour": 13,
+  "n": "pass_5_schaufenster",
   "wait": 0,
   "shot": false,
-  "js": "(async () => { const P = window.PASSANTEN; P.zuruecksetzen(); await new Promise(r => setTimeout(r, 45000)); const s = P.stats; window.__p4 = { bilder: s.bilder, mittel: Math.round(s.summe / Math.max(1, s.bilder) * 1000) / 1000, max: Math.round(s.max * 100) / 100, blasen: s.blasen, blicke: s.blicke, peds: window.G.X.peds.filter(h => h.visible).length }; return JSON.stringify(window.__p4); })()",
+  "js": "(async () => { const G = window.G, P = window.PASSANTEN, pl = G.player; const h = G.X.peds.filter(h => h.visible && h.userData.state === 'walk' && !h.userData.cop && !(h.userData.ps && h.userData.ps.halt)).sort((a, b) => a.position.distanceTo(pl.pos) - b.position.distanceTo(pl.pos))[0]; if (!h) { window.__p5 = { ped: false }; return JSON.stringify(window.__p5); } const sp = h.userData.speed; const tx = h.position.x + 5, tz = h.position.z; const ok = P.halten(h, tx, tz, 3); const x0 = h.position.x, z0 = h.position.z; await warteBilder(8); const weg = Math.hypot(h.position.x - x0, h.position.z - z0); const blick = Math.abs(Math.atan2(Math.sin(h.rotation.y - Math.PI / 2), Math.cos(h.rotation.y - Math.PI / 2))); await warteBis(() => !(h.userData.ps && h.userData.ps.halt), 20000); window.__p5 = { ped: true, ok, weg: Math.round(weg * 100) / 100, blick: Math.round(blick * 100) / 100, weiter: h.userData.speed === sp && sp > 0 }; return JSON.stringify(window.__p5); })()",
+  "expect": "(r => !!r && r.ped && r.ok && r.weg < 0.5 && r.blick < 0.6 && r.weiter)(window.__p5)"
+ },
+ {
+  "n": "pass_6_regenschirm",
+  "x": -190,
+  "z": 432,
+  "hour": 13,
+  "wait": 2500,
+  "js": "(async () => { const G = window.G, P = window.PASSANTEN, W = G.X.weather; const alt = { kind: W.kind, rain: W.rain }; W.kind = 'rain'; W.rain = 1; P.schirmeSetzen(G.X.peds); await warteBilder(3); const sicht = G.X.peds.filter(h => h.visible && h.userData.state !== 'dead' && !h.userData.cop); const mit = sicht.filter(h => !!h.userData.schirm).length; const k = [...P.lage()]; window.__p6 = { sicht: sicht.length, mit, regen: k.includes('regen') }; setTimeout(() => { W.kind = alt.kind; W.rain = alt.rain; P.schirmeSetzen(G.X.peds); }, 2500); return JSON.stringify(window.__p6); })()",
+  "expect": "(r => !!r && r.regen && (r.sicht === 0 || r.mit >= 1))(window.__p6)"
+ },
+ {
+  "n": "pass_4_kosten",
+  "x": -190,
+  "z": 432,
+  "hour": 13,
+  "wait": 0,
+  "shot": false,
+  "js": "(async () => { const P = window.PASSANTEN; P.zuruecksetzen(); await new Promise(r => setTimeout(r, 45000)); const s = P.stats; window.__p4 = { bilder: s.bilder, mittel: Math.round(s.summe / Math.max(1, s.bilder) * 1000) / 1000, max: Math.round(s.max * 100) / 100, blasen: s.blasen, blicke: s.blicke, halte: s.halte, peds: window.G.X.peds.filter(h => h.visible).length }; return JSON.stringify(window.__p4); })()",
   "expect": "(r => !!r && r.bilder > 20 && r.mittel < 0.5)(window.__p4)"
  }
 ]

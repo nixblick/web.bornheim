@@ -3,9 +3,14 @@
 // Manche nicken einmal, manche weichen beim Entgegenkommen einen halben Schritt zur Seite.
 // Stufe 2: kurze Sprechblasen mit Frankfurter Sprüchen, passend zu Stadtteil, Wetter und Uhrzeit. Kein Spruch kommt
 // innerhalb von zehn Minuten zweimal; sind alle passenden verbraucht, schweigen die Leute eben.
+// Stufe 3 (die Kosten halten: unter 0,02 ms je Bild): Ziele statt nur Zufall. Kommt ein Passant an einem Laden vorbei,
+// bleibt er manchmal vor dem Schaufenster stehen (Café, Bäckerei, Eisdiele: etwas länger). Bei Regen spannen die meisten
+// einen Schirm auf. Wege quer durch die Stadt zum Markt laufen sie nicht: die Gehlogik in game.js bleibt unverändert.
 // Alle Sprüche sind erfunden und freundlich, ohne echte Namen oder Marken.
 // Kosten: Passanten weiter als 21 m fallen nach zwei Vergleichen heraus, den Kopf dreht nur, wer näher als 4 m ist; die Messung steht in PASSANTEN.stats (ms je Bild).
 
+const LADEN = new Set(['bakery', 'books', 'butcher', 'cafe', 'chemist', 'clothes', 'convenience', 'optician', 'jewelry', 'kiosk', 'toys', 'shoes', 'florist', 'gift', 'ice_cream', 'supermarket', 'hairdresser']);
+const LANG_HALT = new Set(['cafe', 'bakery', 'ice_cream']);
 const NAH = 4, WEG = 7, KOPF_MAX = 1.15, SPERRE_MS = 10 * 60 * 1000, PAUSE_S = 5, BLASE_S = 3.6;
 
 // Sprüche je Lage. k: Kennzeichen, die passen müssen (alle); ohne k passt der Spruch immer.
@@ -41,7 +46,8 @@ export function initPassanten(X, PROG) {
   const { THREE, player } = A;
   const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _v = new THREE.Vector3(), _ax = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
   const benutzt = new Map(); // Spruch → Zeitpunkt (ms)
-  const stats = { ms: 0, max: 0, bilder: 0, summe: 0, blicke: 0, nicken: 0, ausweichen: 0, blasen: 0, schweigen: 0 };
+  const stats = { ms: 0, max: 0, bilder: 0, summe: 0, blicke: 0, nicken: 0, ausweichen: 0, blasen: 0, schweigen: 0, halte: 0, schirme: 0 };
+  let zielT = 0, schirmT = 0, regen = false;
   /** @type {{ el: HTMLElement, h: any, t: number }[]} */ const blasen = [];
   let pause = 2;
 
@@ -106,13 +112,53 @@ export function initPassanten(X, PROG) {
     b.quaternion.copy(pw.invert().multiply(wq)); b.updateMatrixWorld(true);
     ps.qMod = (ps.qMod || new THREE.Quaternion()).copy(b.quaternion); return true;
   }
+  // ---------- Stufe 3: Schaufenster und Regenschirm ----------
+  /** Passant h bleibt s Sekunden stehen und schaut zum Punkt (x, z) */
+  function halten(h, x, z, s) {
+    const u = h.userData; if (!u || u.state !== 'walk') return false;
+    const ps = u.ps || (u.ps = { w: 0, art: '', da: false, nickT: 0, sw: 0, qBase: null, qMod: null });
+    if (ps.halt) return false;
+    ps.halt = { t: s, yaw: Math.atan2(x - h.position.x, z - h.position.z), speed: u.speed }; u.speed = 0; stats.halte++; return true;
+  }
+  function loslassen(h) { const u = h.userData, ps = u.ps; if (!ps || !ps.halt) return; if (u.speed === 0) u.speed = ps.halt.speed; ps.halt = null; }
+  function zielSuchen(peds) {
+    const pois = A.WORLD && A.WORLD.pois; if (!pois || !pois.length) return;
+    const px = player.pos.x, pz = player.pos.z;
+    const kand = peds.filter(h => h.visible && h.userData.state === 'walk' && !h.userData.cop && !(h.userData.ps && h.userData.ps.halt) && Math.abs(h.position.x - px) < 45 && Math.abs(h.position.z - pz) < 45);
+    if (!kand.length) return;
+    const h = kand[Math.floor(Math.random() * kand.length)], x = h.position.x, z = h.position.z;
+    if ((h.userData.ps && h.userData.ps.haltT > performance.now())) return; // derselbe nicht gleich wieder
+    for (const p of pois) { if (!LADEN.has(p.k) || Math.abs(p.x - x) > 9 || Math.abs(p.z - z) > 9) continue;
+      if (Math.hypot(p.x - x, p.z - z) > 9) continue;
+      if (halten(h, p.x, p.z, LANG_HALT.has(p.k) ? 8 + Math.random() * 7 : 4 + Math.random() * 5)) h.userData.ps.haltT = performance.now() + 60000;
+      return; }
+  }
+  let schirmGeo = null, schirmMat = null;
+  function schirm(h, an) {
+    const u = h.userData; if (an && !u.schirm) {
+      if (!schirmGeo) { const g1 = new THREE.ConeGeometry(0.62, 0.32, 10, 1, true); g1.translate(0, 2.12, 0.12); const g2 = new THREE.CylinderGeometry(0.015, 0.015, 0.75, 4); g2.translate(0, 1.78, 0.12); schirmGeo = [g1, g2]; for (const g of schirmGeo) g.userData.shared = true; schirmMat = [0x2b3e66, 0x7a2430, 0x2f5a3a, 0x222222, 0x8a6d2a].map(c => Object.assign(new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }), { userData: { shared: true } })); }
+      const grp = new THREE.Group(); grp.add(new THREE.Mesh(schirmGeo[0], schirmMat[Math.floor(Math.random() * schirmMat.length)])); grp.add(new THREE.Mesh(schirmGeo[1], schirmMat[3])); grp.userData.shared = true;
+      h.add(grp); u.schirm = grp; stats.schirme++;
+    } else if (!an && u.schirm) { h.remove(u.schirm); u.schirm = null; }
+  }
+  function schirmeSetzen(peds) {
+    const w = A.weather || {}; regen = (w.rain || 0) > 0.2 || w.kind === 'rain' || w.kind === 'storm';
+    for (const h of peds) { const u = h.userData; if (!u) continue;
+      const hat = regen && u.state !== 'dead' && !u.cop && h.visible && (u.schirmWurf ?? (u.schirmWurf = Math.random())) < 0.7;
+      if (hat !== !!u.schirm) schirm(h, hat); }
+  }
+
   function update(dt) {
     const t0 = performance.now();
     const peds = A.peds || [], px = player.pos.x, pz = player.pos.z, zuFuss = !player.car && !player.dead && !A.shopOpen;
     pause -= dt;
+    zielT -= dt; if (zielT <= 0) { zielT = 1; if (Math.random() < 0.35) zielSuchen(peds); }
+    schirmT -= dt; if (schirmT <= 0) { schirmT = 1; schirmeSetzen(peds); }
     let leise = null, leiseD = 1e9;
     for (const h of peds) {
-      const u = h.userData; const dx = px - h.position.x, dz = pz - h.position.z; if (Math.abs(dx) > 21 || Math.abs(dz) > 21) { if (u.ps && u.ps.w > 0) u.ps.w = 0; continue; }
+      const u = h.userData;
+      if (u.ps && u.ps.halt) { const hl = u.ps.halt; hl.t -= dt; if (hl.t <= 0 || u.state !== 'walk') loslassen(h); else { hl.r = hl.r ?? h.rotation.y; hl.r += winkel(hl.yaw - hl.r) * Math.min(1, dt * 4); h.rotation.y = hl.r; } } // game.js setzt die Blickrichtung jedes Bild auf den Weg zurück
+      const dx = px - h.position.x, dz = pz - h.position.z; if (Math.abs(dx) > 21 || Math.abs(dz) > 21) { if (u.ps && u.ps.w > 0) u.ps.w = 0; continue; }
       const d = Math.hypot(dx, dz); const ok = zuFuss && h.visible && u.state === 'walk' && !u.cop && !u.lod;
       const ps = u.ps || (u.ps = { w: 0, art: Math.random() < 0.3 ? 'nick' : Math.random() < 0.45 ? 'weich' : '', da: false, nickT: 0, sw: 0, qBase: null, qMod: null });
       const rel = winkel(Math.atan2(dx, dz) - h.rotation.y);
@@ -136,7 +182,7 @@ export function initPassanten(X, PROG) {
     const ms = performance.now() - t0; stats.bilder++; stats.summe += ms; stats.ms = stats.ms * 0.98 + ms * 0.02; if (ms > stats.max) stats.max = ms;
   }
 
-  const api = { update, waehle, lage, sprechen, stats, SPRUECHE, get blasen() { return blasen.length; }, zuruecksetzen() { Object.assign(stats, { ms: 0, max: 0, bilder: 0, summe: 0, blicke: 0, nicken: 0, ausweichen: 0, blasen: 0, schweigen: 0 }); } };
+  const api = { update, waehle, lage, sprechen, halten, loslassen, schirmeSetzen, stats, SPRUECHE, get blasen() { return blasen.length; }, zuruecksetzen() { Object.assign(stats, { ms: 0, max: 0, bilder: 0, summe: 0, blicke: 0, nicken: 0, ausweichen: 0, blasen: 0, schweigen: 0, halte: 0, schirme: 0 }); } };
   /** @type {any} */ (window).PASSANTEN = api;
   return api;
 }
