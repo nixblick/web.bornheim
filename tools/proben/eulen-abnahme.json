@@ -13,5 +13,20 @@
   "wait": 500,
   "js": "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); const G = window.G, E = G.EULEN, P = G.player; if (P.car) G.toggleCar(); for (let i = 0; i < 16 && !E.posters.some(p => p.userData.motif === 'eulen'); i++) await w(500); const ps = E.posters, eu = ps.filter(p => p.userData.motif === 'eulen'); const p = eu[0]; let haken = null, link = null; if (p) { const x = p.position.x + 1.2, z = p.position.z; P.pos.set(x, G.TH(x, z), z); if (P.mesh) P.mesh.position.copy(P.pos); await w(400); const t = (G.X.fHooks || []).map(f => f()).find(r => r && /Eulen-Lauf/.test(r.label)); haken = t ? t.label : null; } if (p) { const rd = G.X.nearestRoadDir(p.position.x, p.position.z, 40); if (rd) { const dx = p.position.x - rd.x, dz = p.position.z - rd.z, l = Math.hypot(dx, dz) || 1, x = p.position.x - dx / l * 7, z = p.position.z - dz / l * 7; P.pos.set(x, G.TH(x, z), z); if (P.mesh) P.mesh.position.copy(P.pos); G.camYaw.v = Math.atan2(dx, dz); G.camPitch.v = 0.05; await w(1200); } } const a = [...document.querySelectorAll('a')].find(q => /Trainingspl/.test(q.textContent)); link = a ? a.href : null; window.__pl = { plakate: ps.length, eulen: eu.length, voka: ps.length - eu.length, haken, link }; return JSON.stringify(window.__pl); })()",
   "expect": "(r => !!r && r.eulen >= 1 && r.voka >= 1 && /F · Eulen-Lauf „.+“ starten/.test(r.haken || '') && /^https:\\/\\/frischlufteulen\\.de\\/plan/.test(r.link || ''))(window.__pl)"
+ },
+ {
+  "n": "marathon_ziel_1",
+  "x": -3595,
+  "z": 2153,
+  "wait": 500,
+  "shot": false,
+  "js": "(async () => { const G = window.G, E = G.EULEN, P = G.player; if (P.car) G.toggleCar(); localStorage.removeItem('eulenMarathon'); const r = E.routes.find(q => q.marathon); P.pos.set(r.pts[0][0], G.TH(r.pts[0][0], r.pts[0][1]), r.pts[0][1]); P.money = 0; P.hp = 40; window.__mz0 = { geld: 0, n: E.wps(r).length }; E.start(r, false, 'lauf', { test: true }); const G = window.G, E = G.EULEN, P = G.player, w = ms => new Promise(r => setTimeout(r, ms)); let kz = null; const t0 = performance.now(); while (E.run && performance.now() - t0 < 48000) { const [x, z] = E.run.W[E.run.i]; const k = Math.floor(x / G.TS) + '_' + Math.floor(z / G.TS); if (k !== kz) { kz = k; await Promise.race([G.streamInit(x, z), w(4000)]); } P.pos.set(x, G.TH(x, z), z); if (P.mesh) P.mesh.position.copy(P.pos); await w(300); } window.__mz1 = { i: E.run ? E.run.i : -1, n: window.__mz0.n }; return JSON.stringify(window.__mz1); })()",
+  "expect": "(r => !!r && (r.i > 20 || r.i === -1))(window.__mz1)"
+ },
+ {
+  "n": "marathon_ziel_2",
+  "wait": 1500,
+  "js": "(async () => { const G = window.G, E = G.EULEN, P = G.player, w = ms => new Promise(r => setTimeout(r, ms)); let kz = null; const t0 = performance.now(); while (E.run && performance.now() - t0 < 48000) { const [x, z] = E.run.W[E.run.i]; const k = Math.floor(x / G.TS) + '_' + Math.floor(z / G.TS); if (k !== kz) { kz = k; await Promise.race([G.streamInit(x, z), w(4000)]); } P.pos.set(x, G.TH(x, z), z); if (P.mesh) P.mesh.position.copy(P.pos); await w(300); } await w(800); const card = (document.getElementById('card') || {}).textContent || ''; const m = (G.PROGRESS.P.medals || []).filter(q => /^lauf-marathon-/.test(q.id)); window.__mz = { fertig: !E.run, geld: P.money, hp: P.hp, card: card.slice(0, 160), medaille: m.length ? m[m.length - 1].id : null, zeit: m.length ? m[m.length - 1].ms : null, link: /frischlufteulen\\.de\\/strecken\\/\\d+\\?von=bornheim/.test(document.getElementById('card').innerHTML) }; return JSON.stringify(window.__mz); })()",
+  "expect": "(r => !!r && r.fertig && r.geld === 10000 && r.hp === 100 && /MARATHON GESCHAFFT/.test(r.card) && !!r.medaille && r.zeit > 0 && r.link)(window.__mz)"
  }
 ]
