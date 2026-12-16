@@ -131,7 +131,7 @@ export function initBus(X) {
   const TEMPO = { bus: 11, tram: 12 }, HALT_S = 3, BREMS = 1.6;
   /** @type {any} */ let ride = null, banner = null;
   function zeile(t) {
-    if (!banner) { banner = document.createElement('div'); banner.id = 'busbanner'; banner.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#16181dcc;color:#eee;border:1px solid #333;border-radius:10px;padding:8px 14px;font:600 15px system-ui,sans-serif;z-index:44;pointer-events:none;text-align:center;max-width:92vw'; document.body.appendChild(banner); }
+    if (!banner) { banner = document.createElement('div'); banner.id = 'busbanner'; banner.style.cssText = 'position:fixed;left:50%;bottom:140px;transform:translateX(-50%);background:#16181dcc;color:#eee;border:1px solid #333;border-radius:10px;padding:8px 14px;font:600 15px system-ui,sans-serif;z-index:44;pointer-events:none;text-align:center;max-width:92vw'; document.body.appendChild(banner); }
     banner.textContent = t; banner.style.display = t ? 'block' : 'none';
   }
   /** Index des Punkts der Linienführung, der Halt (x, z) am nächsten liegt, ab Index a */
