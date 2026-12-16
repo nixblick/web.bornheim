@@ -1,0 +1,1 @@
+- Messzweig #290: Probe sparmodus misst zusätzlich ein festes Rechenstück im selben Lauf (Eichung), nur Daten.
