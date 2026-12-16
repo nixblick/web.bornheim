@@ -1,0 +1,36 @@
+[
+ {
+  "n": "hl_1_geladen",
+  "geraet": [
+   390,
+   844
+  ],
+  "wait": 3000,
+  "js": "(async () => { const G = window.G, z = window.__probeZeiten || {}; /* Grenzen für den Testrechner (SwiftShader), gemessen 16.12.2026 Lauf 49745592546: bereit 9,3 s, Heap 185 → 172 MB nach 5 min, 4,4 Bilder/s */ window.__hlGrenzen = { ladeMs: 30000, heapMB: 350, fps: 1.5 }; const mb = () => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1; window.__hl0 = { t0: performance.now(), ladeMs: z.ladeMs, spielMs: z.spielMs, heapMB: mb(), geo: G.renderer.info.memory.geometries, tex: G.renderer.info.memory.textures, touch: navigator.maxTouchPoints }; return JSON.stringify(window.__hl0); })()",
+  "expect": "(r => !!r && r.ladeMs > 0 && r.ladeMs <= window.__hlGrenzen.ladeMs && r.touch > 0)(window.__hl0)"
+ },
+ {
+  "n": "hl_2_konstablerwache",
+  "x": -1601,
+  "z": 1628,
+  "wait": 20000,
+  "shot": false
+ },
+ {
+  "n": "hl_3_messe",
+  "x": -3840,
+  "z": 1971,
+  "wait": 20000,
+  "shot": false
+ },
+ {
+  "n": "hl_4_berger_nach_5_min",
+  "x": -119,
+  "z": 342,
+  "wait": 3000,
+  "js": "(async () => { const G = window.G, r0 = window.__hl0; /* #277: bis wartet auf 5 Minuten seit dem ersten Schritt, dann Speicher und Bildrate (10 s) messen */ const mb = () => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1; let n = 0; const t = performance.now(); await new Promise(res => { const f = () => { n++; if (performance.now() - t < 10000) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); const fps = +(n / ((performance.now() - t) / 1000)).toFixed(2); window.__hl4 = { minuten: +((performance.now() - r0.t0) / 60000).toFixed(1), heapMB: mb(), heapStartMB: r0.heapMB, geo: G.renderer.info.memory.geometries, tex: G.renderer.info.memory.textures, calls: G.renderer.info.render.calls, fps, ladeMs: r0.ladeMs, spielMs: r0.spielMs, grenzen: window.__hlGrenzen }; return JSON.stringify(window.__hl4); })()",
+  "expect": "(r => !!r && r.minuten >= 5 && r.heapMB > 0 && r.heapMB <= r.grenzen.heapMB && r.fps >= r.grenzen.fps)(window.__hl4)",
+  "bis": "performance.now() - window.__hl0.t0 >= 300000",
+  "max": 320000
+ }
+]
