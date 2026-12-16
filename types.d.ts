@@ -174,6 +174,10 @@ export interface Ctx {
   waterAt?: (x: number, z: number, y?: number) => any;
   deckAt?: (x: number, z: number, y?: number, reach?: number) => any;
   rasenRoad?: (x: number, z: number) => boolean;
+  // Schiffe (schiffe.js, #319)
+  imWasser?: (x: number, z: number) => boolean;
+  wasserSpiegel?: (x: number, z: number) => number | null;
+  pfeilerNass?: Map<string, number[]>;
   // Handy und Pausenmenü (#150, phone.js/menu.js)
   openMenu?: () => void;
   menuTab?: (tab: string) => void;

@@ -4,6 +4,7 @@
 // Zu Fuß, gehen und rennen zählen; Auto oder Rad bricht ab. Belohnung: Fitness (progress.js, Ereignis 'fitness') und EP.
 // Höchstens eine Einladung je Ingame-Stunde, nicht bei Fahndung, nicht im Auto, nicht während Vokabaum-Mission.
 import { initWegweiser } from './wegweiser.js';
+import { netz as strassenNetz, wege, zurueck } from './strassennetz.js';
 /** @param {import('./types').Ctx} X */
 export function initLaufrunden(X) {
   const { THREE, scene, player, peds, world, showMsg, card, sfx, canvasTex, TH } = X;
@@ -25,26 +26,11 @@ export function initLaufrunden(X) {
   // der Strecke soll auch nur Straße sein, keine Hinterhöfe“). Das Netz sind die benannten Straßen um den Start: keine
   // Fußwege, keine namenlosen Zufahrten (das sind die Höfe), keine Autobahn. Wegpunkte sind Knoten dieses Netzes, die vom
   // Start aus erreichbar sind; zwischen ihnen führt der kürzeste Weg über die Straßen (pfad, für Karte und Richtungspfeil).
-  function netz(x0, z0, R) {
-    const N = new Map(), W = X.WORLD, roads = (W && W.roads) || [];
-    const node = p => { const k = Math.round(p[0] * 2) + '_' + Math.round(p[1] * 2); let n = N.get(k); if (!n) N.set(k, n = { x: p[0], z: p[1], w: 0, e: [] }); return n; };
-    for (const r of roads) { if (!r || !r.n || r.ped || r.mw || !r.p || r.p.length < 2) continue;
-      for (let i = 0; i < r.p.length - 1; i++) { const p = r.p[i], q = r.p[i + 1]; if (Math.hypot(p[0] - x0, p[1] - z0) > R && Math.hypot(q[0] - x0, q[1] - z0) > R) continue;
-        const u = node(p), v = node(q), l = Math.hypot(p[0] - q[0], p[1] - q[1]); if (u === v) continue; u.e.push([v, l]); v.e.push([u, l]); u.w = Math.max(u.w, r.w || 6); v.w = Math.max(v.w, r.w || 6); } }
-    return [...N.values()];
-  }
-  /** Kürzeste Wege ab Knoten s: setzt n.d (Strecke) und n.v (Vorgänger) auf allen erreichbaren Knoten. */
-  let wegeNr = 0;
-  function wege(nodes, s) {
-    const lauf = ++wegeNr; for (const n of nodes) { n.d = Infinity; n.v = null; } s.d = 0; const H = [s];
-    while (H.length) { let bi = 0; for (let i = 1; i < H.length; i++) if (H[i].d < H[bi].d) bi = i; const u = H[bi]; H[bi] = H[H.length - 1]; H.pop(); if (u.fertig === lauf) continue; u.fertig = lauf;
-      for (const [v, l] of u.e) if (u.d + l < v.d) { v.d = u.d + l; v.v = u; H.push(v); } }
-  }
-  const zurueck = n => { const p = []; for (let q = n; q; q = q.v) p.push([q.x, q.z]); return p.reverse(); };
+  // netz, wege, zurueck: strassennetz.js (gemeinsam mit eulen.js, #278)
   function plan(x0, z0) {
     const R = 120 + Math.random() * 260, n = 4 + Math.floor(Math.random() * 3), a0 = Math.random() * Math.PI * 2;
     const leer = { pts: [], len: 0, x0, z0, pfad: [], pfadI: [], rad: [] };
-    const nodes = netz(x0, z0, R + 220); if (nodes.length < 8) return leer;
+    const nodes = strassenNetz(X.WORLD && X.WORLD.roads, x0, z0, R + 220); if (nodes.length < 8) return leer;
     let s0 = null, sd = 60; for (const q of nodes) { const d = Math.hypot(q.x - x0, q.z - z0); if (d < sd) { sd = d; s0 = q; } } if (!s0) return leer; // keine Straße in 60 m: keine Runde
     wege(nodes, s0); const erreichbar = nodes.filter(q => q.d < Infinity);
     // erster Punkt 50–70 m vom Start (André 13.11.: „unter 100 m“), damit der Weg gleich sichtbar losgeht; danach der Kreis
