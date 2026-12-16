@@ -1,0 +1,1 @@
+- Fußgänger als eigenes Modul fussgaenger.js (Teil von #273): Einsetzen, Entfernen, Gehweg-Suche und die Passanten je Bild aus update(); reines Verschieben, Verhalten unverändert.
