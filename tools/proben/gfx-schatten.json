@@ -3,43 +3,43 @@
   "n": "schatten_17_niedrig",
   "x": -119,
   "z": 342,
-  "js": "(async () => { const G = window.G, P = G.PERF; if (!P) return 'kein G.PERF'; if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; G.opts.timeSpeed = 0; G.world.hour = 17; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'niedrig' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'niedrig'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; const dl = []; G.scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) dl.push(o.shadow.mapSize.x + '@' + Math.round(o.shadow.camera.right)); }); const z = { stufe: 'niedrig', uhr: 17, regen: 0, jedesBild: false, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs, shader: s.programs, schatten: dl.join(' '), n: dl.length, radius: G.scene.children.filter(o => o.isDirectionalLight)[0].shadow.radius, patch: G.SCHATTEN ? G.SCHATTEN.ok : null }; window.__S = z; return JSON.stringify(z); })()",
+  "js": "(async () => { const G = window.G, P = G.PERF; if (!P) return 'kein G.PERF'; if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; G.opts.timeSpeed = 0; G.world.hour = 17; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'niedrig' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'niedrig'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; const dl = []; G.scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) dl.push(o.shadow.mapSize.x + '@' + Math.round(o.shadow.camera.right)); }); const z = { stufe: 'niedrig', uhr: 17, regen: 0, jedesBild: false, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs, shader: s.programs, schatten: dl.join(' '), n: dl.length, radius: G.scene.children.filter(o => o.isDirectionalLight)[0].shadow.radius, patch: G.SCHATTEN ? G.SCHATTEN.ok : null }; window.__S = z; return JSON.stringify(z); })()",
   "wait": 6000,
-  "expect": "window.__S.n === 1",
+  "expect": "window.__S.n === 1 && window.__S.fertig",
   "tx": -220,
   "tz": 432,
   "pitch": 0.05
  },
  {
   "n": "schatten_17_mittel",
-  "js": "(async () => { const G = window.G, P = G.PERF; if (!P) return 'kein G.PERF'; if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; G.opts.timeSpeed = 0; G.world.hour = 17; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'mittel' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'mittel'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; const dl = []; G.scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) dl.push(o.shadow.mapSize.x + '@' + Math.round(o.shadow.camera.right)); }); const z = { stufe: 'mittel', uhr: 17, regen: 0, jedesBild: false, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs, shader: s.programs, schatten: dl.join(' '), n: dl.length, radius: G.scene.children.filter(o => o.isDirectionalLight)[0].shadow.radius, patch: G.SCHATTEN ? G.SCHATTEN.ok : null }; window.__S = z; return JSON.stringify(z); })()",
+  "js": "(async () => { const G = window.G, P = G.PERF; if (!P) return 'kein G.PERF'; if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; G.opts.timeSpeed = 0; G.world.hour = 17; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'mittel' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'mittel'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; const dl = []; G.scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) dl.push(o.shadow.mapSize.x + '@' + Math.round(o.shadow.camera.right)); }); const z = { stufe: 'mittel', uhr: 17, regen: 0, jedesBild: false, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs, shader: s.programs, schatten: dl.join(' '), n: dl.length, radius: G.scene.children.filter(o => o.isDirectionalLight)[0].shadow.radius, patch: G.SCHATTEN ? G.SCHATTEN.ok : null }; window.__S = z; return JSON.stringify(z); })()",
   "wait": 3000,
-  "expect": "window.__S.n === 1",
+  "expect": "window.__S.n === 1 && window.__S.fertig",
   "tx": -220,
   "tz": 432,
   "pitch": 0.05
  },
  {
   "n": "schatten_17_hoch",
-  "js": "(async () => { const G = window.G, P = G.PERF; if (!P) return 'kein G.PERF'; if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; G.opts.timeSpeed = 0; G.world.hour = 17; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'hoch'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; const dl = []; G.scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) dl.push(o.shadow.mapSize.x + '@' + Math.round(o.shadow.camera.right)); }); const z = { stufe: 'hoch', uhr: 17, regen: 0, jedesBild: false, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs, shader: s.programs, schatten: dl.join(' '), n: dl.length, radius: G.scene.children.filter(o => o.isDirectionalLight)[0].shadow.radius, patch: G.SCHATTEN ? G.SCHATTEN.ok : null }; window.__S = z; return JSON.stringify(z); })()",
+  "js": "(async () => { const G = window.G, P = G.PERF; if (!P) return 'kein G.PERF'; if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; G.opts.timeSpeed = 0; G.world.hour = 17; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'hoch'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; const dl = []; G.scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) dl.push(o.shadow.mapSize.x + '@' + Math.round(o.shadow.camera.right)); }); const z = { stufe: 'hoch', uhr: 17, regen: 0, jedesBild: false, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs, shader: s.programs, schatten: dl.join(' '), n: dl.length, radius: G.scene.children.filter(o => o.isDirectionalLight)[0].shadow.radius, patch: G.SCHATTEN ? G.SCHATTEN.ok : null }; window.__S = z; return JSON.stringify(z); })()",
   "wait": 3000,
-  "expect": "window.__S.n === 2",
+  "expect": "window.__S.n === 2 && window.__S.fertig",
   "tx": -220,
   "tz": 432,
   "pitch": 0.05
  },
  {
   "n": "schatten_17_ultra",
-  "js": "(async () => { const G = window.G, P = G.PERF; if (!P) return 'kein G.PERF'; if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; G.opts.timeSpeed = 0; G.world.hour = 17; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'ultra' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'ultra'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; const dl = []; G.scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) dl.push(o.shadow.mapSize.x + '@' + Math.round(o.shadow.camera.right)); }); const z = { stufe: 'ultra', uhr: 17, regen: 0, jedesBild: false, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs, shader: s.programs, schatten: dl.join(' '), n: dl.length, radius: G.scene.children.filter(o => o.isDirectionalLight)[0].shadow.radius, patch: G.SCHATTEN ? G.SCHATTEN.ok : null }; window.__S = z; return JSON.stringify(z); })()",
+  "js": "(async () => { const G = window.G, P = G.PERF; if (!P) return 'kein G.PERF'; if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; G.opts.timeSpeed = 0; G.world.hour = 17; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'ultra' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'ultra'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; const dl = []; G.scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) dl.push(o.shadow.mapSize.x + '@' + Math.round(o.shadow.camera.right)); }); const z = { stufe: 'ultra', uhr: 17, regen: 0, jedesBild: false, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs, shader: s.programs, schatten: dl.join(' '), n: dl.length, radius: G.scene.children.filter(o => o.isDirectionalLight)[0].shadow.radius, patch: G.SCHATTEN ? G.SCHATTEN.ok : null }; window.__S = z; return JSON.stringify(z); })()",
   "wait": 3000,
-  "expect": "window.__S.n === 2",
+  "expect": "window.__S.n === 2 && window.__S.fertig",
   "tx": -220,
   "tz": 432,
   "pitch": 0.05
  },
  {
   "n": "schatten_17_hoch_jedesbild",
-  "js": "(async () => { const G = window.G, P = G.PERF; if (!P) return 'kein G.PERF'; if (G.SCHATTEN) G.SCHATTEN.jedesBild = true; G.opts.timeSpeed = 0; G.world.hour = 17; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'hoch'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; const dl = []; G.scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) dl.push(o.shadow.mapSize.x + '@' + Math.round(o.shadow.camera.right)); }); const z = { stufe: 'hoch', uhr: 17, regen: 0, jedesBild: true, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs, shader: s.programs, schatten: dl.join(' '), n: dl.length, radius: G.scene.children.filter(o => o.isDirectionalLight)[0].shadow.radius, patch: G.SCHATTEN ? G.SCHATTEN.ok : null }; window.__S = z; return JSON.stringify(z); })()",
+  "js": "(async () => { const G = window.G, P = G.PERF; if (!P) return 'kein G.PERF'; if (G.SCHATTEN) G.SCHATTEN.jedesBild = true; G.opts.timeSpeed = 0; G.world.hour = 17; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'hoch'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; const dl = []; G.scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) dl.push(o.shadow.mapSize.x + '@' + Math.round(o.shadow.camera.right)); }); const z = { stufe: 'hoch', uhr: 17, regen: 0, jedesBild: true, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs, shader: s.programs, schatten: dl.join(' '), n: dl.length, radius: G.scene.children.filter(o => o.isDirectionalLight)[0].shadow.radius, patch: G.SCHATTEN ? G.SCHATTEN.ok : null }; window.__S = z; return JSON.stringify(z); })()",
   "wait": 3000,
   "shot": false,
   "tx": -220,
@@ -47,133 +47,185 @@
   "pitch": 0.05
  },
  {
-  "n": "schatten_13_hoch",
-  "js": "(async () => { const G = window.G, P = G.PERF; if (!P) return 'kein G.PERF'; if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; G.opts.timeSpeed = 0; G.world.hour = 13; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'hoch'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; const dl = []; G.scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) dl.push(o.shadow.mapSize.x + '@' + Math.round(o.shadow.camera.right)); }); const z = { stufe: 'hoch', uhr: 13, regen: 0, jedesBild: false, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs, shader: s.programs, schatten: dl.join(' '), n: dl.length, radius: G.scene.children.filter(o => o.isDirectionalLight)[0].shadow.radius, patch: G.SCHATTEN ? G.SCHATTEN.ok : null }; window.__S = z; return JSON.stringify(z); })()",
-  "wait": 3000,
+  "n": "bild_13_hoch",
+  "js": "(async () => { const G = window.G; G.opts.timeSpeed = 0; G.world.hour = 13; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } await G.PERF.settle(30000); await new Promise(r => setTimeout(r, 3000)); return G.opts.quality + ' ' + G.world.hour; })()",
+  "wait": 2000,
   "tx": -220,
   "tz": 432,
   "pitch": 0.05
  },
  {
-  "n": "schatten_18_hoch",
-  "js": "(async () => { const G = window.G, P = G.PERF; if (!P) return 'kein G.PERF'; if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; G.opts.timeSpeed = 0; G.world.hour = 18; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'hoch'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; const dl = []; G.scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) dl.push(o.shadow.mapSize.x + '@' + Math.round(o.shadow.camera.right)); }); const z = { stufe: 'hoch', uhr: 18, regen: 0, jedesBild: false, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs, shader: s.programs, schatten: dl.join(' '), n: dl.length, radius: G.scene.children.filter(o => o.isDirectionalLight)[0].shadow.radius, patch: G.SCHATTEN ? G.SCHATTEN.ok : null }; window.__S = z; return JSON.stringify(z); })()",
-  "wait": 3000,
+  "n": "bild_23_hoch",
+  "js": "(async () => { const G = window.G; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } await G.PERF.settle(30000); await new Promise(r => setTimeout(r, 3000)); return G.opts.quality + ' ' + G.world.hour; })()",
+  "wait": 2000,
   "tx": -220,
   "tz": 432,
   "pitch": 0.05
  },
  {
-  "n": "schatten_23_hoch",
-  "js": "(async () => { const G = window.G, P = G.PERF; if (!P) return 'kein G.PERF'; if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'hoch'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; const dl = []; G.scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) dl.push(o.shadow.mapSize.x + '@' + Math.round(o.shadow.camera.right)); }); const z = { stufe: 'hoch', uhr: 23, regen: 0, jedesBild: false, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs, shader: s.programs, schatten: dl.join(' '), n: dl.length, radius: G.scene.children.filter(o => o.isDirectionalLight)[0].shadow.radius, patch: G.SCHATTEN ? G.SCHATTEN.ok : null }; window.__S = z; return JSON.stringify(z); })()",
-  "wait": 3000,
+  "n": "bild_17_regen_hoch",
+  "js": "(async () => { const G = window.G; G.opts.timeSpeed = 0; G.world.hour = 17; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } await G.PERF.settle(30000); await new Promise(r => setTimeout(r, 3000)); return G.opts.quality + ' ' + G.world.hour; })()",
+  "wait": 2000,
   "tx": -220,
   "tz": 432,
   "pitch": 0.05
  },
  {
-  "n": "schatten_17_regen_hoch",
-  "js": "(async () => { const G = window.G, P = G.PERF; if (!P) return 'kein G.PERF'; if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; G.opts.timeSpeed = 0; G.world.hour = 17; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; G.weather.fog = 0; if (G.opts.quality !== 'hoch' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'hoch'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; const dl = []; G.scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) dl.push(o.shadow.mapSize.x + '@' + Math.round(o.shadow.camera.right)); }); const z = { stufe: 'hoch', uhr: 17, regen: 1, jedesBild: false, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs, shader: s.programs, schatten: dl.join(' '), n: dl.length, radius: G.scene.children.filter(o => o.isDirectionalLight)[0].shadow.radius, patch: G.SCHATTEN ? G.SCHATTEN.ok : null }; window.__S = z; return JSON.stringify(z); })()",
-  "wait": 3000,
+  "n": "bild_23_regen_hoch",
+  "js": "(async () => { const G = window.G; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'rain'; G.weather.kind = 'rain'; G.weather.rain = 1; G.weather.cloud = 0.8; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } await G.PERF.settle(30000); await new Promise(r => setTimeout(r, 3000)); return G.opts.quality + ' ' + G.world.hour; })()",
+  "wait": 2000,
   "tx": -220,
   "tz": 432,
   "pitch": 0.05
  },
  {
-  "n": "schatten_17_flach",
-  "js": "(async () => { const G = window.G, P = G.PERF; if (!P) return 'kein G.PERF'; if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; G.opts.timeSpeed = 0; G.world.hour = 17; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'hoch'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); if (G.SCHATTEN) G.SCHATTEN.jedesBild = false; const dl = []; G.scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) dl.push(o.shadow.mapSize.x + '@' + Math.round(o.shadow.camera.right)); }); const z = { stufe: 'hoch', uhr: 17, regen: 0, jedesBild: false, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs, shader: s.programs, schatten: dl.join(' '), n: dl.length, radius: G.scene.children.filter(o => o.isDirectionalLight)[0].shadow.radius, patch: G.SCHATTEN ? G.SCHATTEN.ok : null }; window.__S = z; return JSON.stringify(z); })()",
-  "wait": 3000,
-  "tx": -260,
-  "tz": 470,
-  "pitch": -0.05
- },
- {
-  "n": "ab_17_aus",
-  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 17; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', true); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; const e0 = c.right; await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'aus', fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; window.__E0 = e0; return JSON.stringify(z); })()",
-  "wait": 3000,
-  "expect": "window.__S.fern === false",
+  "n": "ab_10_se_aus",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 10; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', true); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'aus', uhr: 10, fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1500,
   "tx": -18,
   "tz": 252,
   "pitch": 0.02
  },
  {
-  "n": "ab_17_an",
-  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 17; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', false); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; const e0 = c.right; await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'an', fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; window.__E0 = e0; return JSON.stringify(z); })()",
-  "wait": 3000,
-  "expect": "window.__S.fern === true",
+  "n": "ab_10_se_an",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 10; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', false); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'an', uhr: 10, fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1500,
   "tx": -18,
   "tz": 252,
   "pitch": 0.02
  },
  {
-  "n": "ab_17_nurfern",
-  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 17; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', false); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; const e0 = c.right; c.left = -4; c.right = 4; c.top = 4; c.bottom = -4; c.updateProjectionMatrix(); await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'nurfern', fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; window.__E0 = e0; return JSON.stringify(z); })()",
-  "wait": 3000,
+  "n": "ab_10_se_ref",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 10; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', true); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; sun.shadow.mapSize.set(4096, 4096); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } c.left = -320; c.right = 320; c.top = 320; c.bottom = -320; c.near = -1500; c.far = 1500; c.updateProjectionMatrix(); await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'ref', uhr: 10, fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; sun.shadow.mapSize.set(2048, 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } c.left = -70; c.right = 70; c.top = 70; c.bottom = -70; c.near = 1; c.far = 500; c.updateProjectionMatrix(); window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1500,
   "tx": -18,
   "tz": 252,
   "pitch": 0.02
  },
  {
-  "n": "ab_zurueck",
-  "js": "(() => { const G = window.G; const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; if (window.__M0) { sun.shadow.mapSize.set(window.__M0, window.__M0); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } window.__M0 = 0; } c.near = 1; c.far = 500; const e = window.__E0 || 70; c.left = -e; c.right = e; c.top = e; c.bottom = -e; c.updateProjectionMatrix(); G.SCHATTEN.setStufe(G.opts.quality, false); return G.SCHATTEN.an; })()",
+  "n": "ab_10_nw_aus",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 10; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', true); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'aus', uhr: 10, fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_10_nw_an",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 10; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', false); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'an', uhr: 10, fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_10_nw_ref",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 10; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', true); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; sun.shadow.mapSize.set(4096, 4096); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } c.left = -320; c.right = 320; c.top = 320; c.bottom = -320; c.near = -1500; c.far = 1500; c.updateProjectionMatrix(); await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'ref', uhr: 10, fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; sun.shadow.mapSize.set(2048, 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } c.left = -70; c.right = 70; c.top = 70; c.bottom = -70; c.near = 1; c.far = 500; c.updateProjectionMatrix(); window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_15_se_aus",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 15; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', true); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'aus', uhr: 15, fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_15_se_an",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 15; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', false); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'an', uhr: 15, fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_15_se_ref",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 15; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', true); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; sun.shadow.mapSize.set(4096, 4096); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } c.left = -320; c.right = 320; c.top = 320; c.bottom = -320; c.near = -1500; c.far = 1500; c.updateProjectionMatrix(); await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'ref', uhr: 15, fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; sun.shadow.mapSize.set(2048, 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } c.left = -70; c.right = 70; c.top = 70; c.bottom = -70; c.near = 1; c.far = 500; c.updateProjectionMatrix(); window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_15_nw_aus",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 15; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', true); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'aus', uhr: 15, fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_15_nw_an",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 15; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', false); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'an', uhr: 15, fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_15_nw_ref",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 15; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', true); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; sun.shadow.mapSize.set(4096, 4096); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } c.left = -320; c.right = 320; c.top = 320; c.bottom = -320; c.near = -1500; c.far = 1500; c.updateProjectionMatrix(); await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'ref', uhr: 15, fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; sun.shadow.mapSize.set(2048, 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } c.left = -70; c.right = 70; c.top = 70; c.bottom = -70; c.near = 1; c.far = 500; c.updateProjectionMatrix(); window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_17_se_aus",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 17; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', true); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'aus', uhr: 17, fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_17_se_an",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 17; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', false); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'an', uhr: 17, fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_17_se_ref",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 17; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', true); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; sun.shadow.mapSize.set(4096, 4096); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } c.left = -320; c.right = 320; c.top = 320; c.bottom = -320; c.near = -1500; c.far = 1500; c.updateProjectionMatrix(); await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'ref', uhr: 17, fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; sun.shadow.mapSize.set(2048, 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } c.left = -70; c.right = 70; c.top = 70; c.bottom = -70; c.near = 1; c.far = 500; c.updateProjectionMatrix(); window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_17_nw_aus",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 17; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', true); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'aus', uhr: 17, fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_17_nw_an",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 17; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', false); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'an', uhr: 17, fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_17_nw_ref",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 17; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', true); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; sun.shadow.mapSize.set(4096, 4096); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } c.left = -320; c.right = 320; c.top = 320; c.bottom = -320; c.near = -1500; c.far = 1500; c.updateProjectionMatrix(); await P.settle(30000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'ref', uhr: 17, fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; sun.shadow.mapSize.set(2048, 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } c.left = -70; c.right = 70; c.top = 70; c.bottom = -70; c.near = 1; c.far = 500; c.updateProjectionMatrix(); window.__S = z; return JSON.stringify(z); })()",
+  "wait": 1500,
+  "tx": -220,
+  "tz": 432,
+  "pitch": 0.02
+ },
+ {
+  "n": "ab_ende",
+  "js": "(() => { window.G.SCHATTEN.setStufe('hoch', false); return window.G.SCHATTEN.an; })()",
   "shot": false,
-  "wait": 500
- },
- {
-  "n": "ab_17_ref",
-  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 17; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', true); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; const e0 = c.right; window.__M0 = sun.shadow.mapSize.x; sun.shadow.mapSize.set(4096, 4096); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } c.left = -320; c.right = 320; c.top = 320; c.bottom = -320; c.near = -1500; c.far = 1500; c.updateProjectionMatrix(); await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'ref', fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; window.__E0 = e0; return JSON.stringify(z); })()",
-  "wait": 3000,
-  "tx": -18,
-  "tz": 252,
-  "pitch": 0.02
- },
- {
-  "n": "ab_zurueck1",
-  "js": "(() => { const G = window.G; const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; if (window.__M0) { sun.shadow.mapSize.set(window.__M0, window.__M0); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } window.__M0 = 0; } c.near = 1; c.far = 500; const e = window.__E0 || 70; c.left = -e; c.right = e; c.top = e; c.bottom = -e; c.updateProjectionMatrix(); G.SCHATTEN.setStufe(G.opts.quality, false); return G.SCHATTEN.an; })()",
-  "shot": false,
-  "wait": 500
- },
- {
-  "n": "ab_13_aus",
-  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 13; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', true); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; const e0 = c.right; await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'aus', fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; window.__E0 = e0; return JSON.stringify(z); })()",
-  "wait": 3000,
-  "tx": -18,
-  "tz": 252,
-  "pitch": 0.02
- },
- {
-  "n": "ab_13_an",
-  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 13; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', false); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; const e0 = c.right; await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'an', fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; window.__E0 = e0; return JSON.stringify(z); })()",
-  "wait": 3000,
-  "tx": -18,
-  "tz": 252,
-  "pitch": 0.02
- },
- {
-  "n": "ab_13_nurfern",
-  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 13; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', false); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; const e0 = c.right; c.left = -4; c.right = 4; c.top = 4; c.bottom = -4; c.updateProjectionMatrix(); await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'nurfern', fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; window.__E0 = e0; return JSON.stringify(z); })()",
-  "wait": 3000,
-  "tx": -18,
-  "tz": 252,
-  "pitch": 0.02
- },
- {
-  "n": "ab_zurueck2",
-  "js": "(() => { const G = window.G; const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; if (window.__M0) { sun.shadow.mapSize.set(window.__M0, window.__M0); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } window.__M0 = 0; } c.near = 1; c.far = 500; const e = window.__E0 || 70; c.left = -e; c.right = e; c.top = e; c.bottom = -e; c.updateProjectionMatrix(); G.SCHATTEN.setStufe(G.opts.quality, false); return G.SCHATTEN.an; })()",
-  "shot": false,
-  "wait": 500
- },
- {
-  "n": "ab_13_ref",
-  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 13; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.SCHATTEN.setStufe('hoch', true); const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; const e0 = c.right; window.__M0 = sun.shadow.mapSize.x; sun.shadow.mapSize.set(4096, 4096); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } c.left = -320; c.right = 320; c.top = 320; c.bottom = -320; c.near = -1500; c.far = 1500; c.updateProjectionMatrix(); await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const z = { ab: 'ref', fern: G.SCHATTEN.an, calls: s.calls, bild: s.frameMs, gpu: s.gpuMs }; window.__S = z; window.__E0 = e0; return JSON.stringify(z); })()",
-  "wait": 3000,
-  "tx": -18,
-  "tz": 252,
-  "pitch": 0.02
- },
- {
-  "n": "ab_zurueck3",
-  "js": "(() => { const G = window.G; const sun = G.scene.children.filter(o => o.isDirectionalLight)[0], c = sun.shadow.camera; if (window.__M0) { sun.shadow.mapSize.set(window.__M0, window.__M0); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } window.__M0 = 0; } c.near = 1; c.far = 500; const e = window.__E0 || 70; c.left = -e; c.right = e; c.top = e; c.bottom = -e; c.updateProjectionMatrix(); G.SCHATTEN.setStufe(G.opts.quality, false); return G.SCHATTEN.an; })()",
-  "shot": false,
-  "wait": 500
+  "wait": 200
  }
 ]
