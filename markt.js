@@ -99,7 +99,7 @@ export function initMarkt(X) {
   }
   function waehle(i) {
     if (!offen) return false;
-    if (job) { if (i === 3) { jobEnde(); zeigen(); return true; } return antworten(i); }
+    if (job) { if (i === 3) { schliessen('feierabend'); return true; } return antworten(i); } // schliessen beendet die Schicht; die Karte „Feierabend“ bleibt frei
     const z = zeilen(offen)[i]; if (!z) return false;
     if (z[3]) { showMsg('ZU WENIG GELD', 1200); return false; }
     z[2](); if (offen) zeigen(); return true;
@@ -182,7 +182,7 @@ export function initMarkt(X) {
     if (weg || player.dead || player.car || (player.wanted || 0) > 0 || !marktZeit() && !job) { schliessen(weg ? 'weg' : player.dead ? 'tot' : player.car ? 'auto' : player.wanted > 0 ? 'fahndung' : 'zeit'); return; }
     if (job) {
       job.rest -= dt; if (job.kunde) { job.kunde.warte += dt; if (job.kunde.warte > KUNDE_GEDULD) { job.falsch++; stats.falsch++; showMsg('DIE KUNDIN GEHT WEITER', 1200); neuerKunde(); } }
-      if (job.rest <= 0) { jobEnde(); zeigen(); return; }
+      if (job.rest <= 0) { schliessen('feierabend'); return; }
       job.zeigT = (job.zeigT || 0) - dt; if (job.zeigT <= 0) { job.zeigT = 1; zeigen(); }
     }
   };
