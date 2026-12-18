@@ -14,7 +14,7 @@ on:
         default: ''
   pull_request:
     branches: [main]
-    paths-ignore: ['**/*.md', 'docs/**']   # reine Doku ändert am Spiel nichts
+    # kein paths-ignore: „Spieltest-Befund“ ist Pflichtprüfung (#271) und muss an jedem PR stehen; reine Doku entscheidet „liste“
 
 permissions:
   contents: read
@@ -51,6 +51,7 @@ jobs:
     outputs:
       proben: ${{ steps.l.outputs.proben }}
       sha: ${{ steps.s.outputs.sha }}
+      noetig: ${{ steps.n.outputs.noetig }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -59,6 +60,22 @@ jobs:
       - id: s
         name: ref einmal zum Commit auflösen (#271), typen, probe und befund nutzen genau diesen
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - id: n
+        name: Nur Doku? Dann keine Proben (#271); im Zweifel testen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          EREIGNIS: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        # Dateinamen kommen aus dem PR: nur hier auswerten, nach draußen geht nur true/false (#295). Ab 300 Dateien kürzt die API.
+        # Bei Umbenennungen zählt auch der alte Name (game.js nach docs/ verschoben ist keine Doku).
+        run: |
+          N=true
+          if [ "$EREIGNIS" = pull_request ] \
+            && D="$(gh api "repos/$R/compare/$BASE...$HEAD" --jq 'if (.files | length) >= 300 then "zu-viele" else .files[] | .filename, (.previous_filename // empty) end')" \
+            && [ -n "$D" ] && ! grep -qvE '\.md$|^docs/' <<<"$D"; then N=false; fi
+          echo "noetig=$N" >> "$GITHUB_OUTPUT"
       - name: Proben aus dem Stand des Workflows (main oder --ref), Spielcode aus ref
         run: git fetch -q --depth 1 origin "$GITHUB_SHA" && git rm -rq --ignore-unmatch tools/proben && git checkout FETCH_HEAD -- tools/proben
       - id: l
@@ -74,7 +91,7 @@ jobs:
   probe:
     needs: [liste, typen]
     # Im PR starten die teuren Chrome-Proben nur, wenn Startcheck und Typprüfung grün sind; Handstarts (alter Stand) bleiben möglich
-    if: ${{ !cancelled() && needs.liste.result == 'success' && (github.event_name != 'pull_request' || needs.typen.result == 'success') }}
+    if: ${{ !cancelled() && needs.liste.result == 'success' && needs.liste.outputs.noetig == 'true' && (github.event_name != 'pull_request' || needs.typen.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 50   # zwei volle Probenläufe (je höchstens 20 min) plus Aufbau
     strategy:
@@ -134,7 +151,7 @@ jobs:
   befund:
     # Sammelt das Ergebnis. Schlägt absichtlich nie fehl: ein roter Job schickt André eine Mail (14./15.11.2026).
     # Stattdessen (#271): Commit-Status am geprüften Commit (needs.liste.outputs.sha) und ein einziger PR-Kommentar, der bei
-    # jedem Lauf aktualisiert wird. Ein Commit-Status schickt keine Mail. Grün nur, wenn typen und probe erfolgreich waren und
+    # jedem Lauf aktualisiert wird. Ein Commit-Status schickt keine Mail. Grün bei reiner Doku (ohne Proben), sonst nur, wenn typen und probe erfolgreich waren und
     # jede gestartete Probe eine gruen.txt hat (fehlt eine, ist das rot). Kontext „Spieltest-Befund“ nur beim vollen Lauf;
     # ein Handstart mit Probenauswahl setzt „Spieltest-Teil“ und kann das Tor nicht grün machen. Gesperrt wird der Merge erst,
     # wenn „Spieltest-Befund“ in den Branch-Regeln als nötige Prüfung steht.
@@ -159,6 +176,7 @@ jobs:
           TYPEN: ${{ needs.typen.result }}
           PROBE: ${{ needs.probe.result }}
           TEIL: ${{ inputs.proben }}
+          NOETIG: ${{ needs.liste.outputs.noetig }}
         run: |
           # Nur der letzte Versuch je Probe zählt (#271): art/probe-<name>.a<versuch>, je Probe die höchste Versuchsnummer.
           # Eine Probe ohne eigenes Artefakt oder ohne gruen.txt darin ist rot. Ältere Artefakte ohne .a<n> zählen nicht.
@@ -176,6 +194,7 @@ jobs:
             else FEHLT="$FEHLT$p "; fi
           done < <(jq -r '.[]' <<<"$SOLL")
           if [ "$TYPEN" != success ]; then Z="ROT (Startcheck/Typprüfung: $TYPEN)"
+          elif [ "$NOETIG" = false ]; then Z="GRUEN (keine Proben nötig: nur Doku)"
           elif [ "$PROBE" != success ]; then Z="ROT (Probenjobs: $PROBE; ohne Grün: $FEHLT)"
           elif [ "$GRUEN" -lt "$S" ]; then Z="ROT ($GRUEN von $S Proben grün; rot oder ohne Ergebnis: $FEHLT)"
           else Z="GRUEN ($S Proben gelaufen)"; fi
