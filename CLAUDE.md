@@ -38,6 +38,10 @@ gh run view <run-id> -R nixblick/web.bornheim --log | grep BEFUND     # „BEFUN
 
 Bei „ROT“ nicht mergen: Ursache klären (Spielfehler oder Probe zu knapp getaktet), beheben, neu laufen lassen.
 
+Seit 18.12.2026 ist `Spieltest-Befund` Pflichtprüfung für `main` (Ruleset „main: Spieltest-Befund“, #271): Änderungen
+kommen nur per PR hinein, gemergt wird erst bei grünem Status (reine Doku: sofort grün, ohne Proben). Ein Teillauf
+(`-f proben=…`) zählt dafür nicht.
+
 ## Werkzeug für gezielte Proben: `tools/probe.mjs`
 
 13.11.2026: Eine Nachtrunde hat die ganze Nacht ihr eigenes Testskript gebaut und nichts getestet.
