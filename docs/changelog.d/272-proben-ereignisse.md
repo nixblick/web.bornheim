@@ -1,0 +1,1 @@
+- Proben (#272): `wettbewerb` (wb_rad_absteigen_ungueltig) wartet auf das Ende des Laufs statt 30 Bilder, `passanten` pass_5 wartet nur auf das Ende des Halts (keine Bildgrenze mehr, meldet `haltAus`), pass_2 wartet bis 60 s auf einen Passanten.
