@@ -22,7 +22,7 @@
  {
   "n": "st_4_nach_laden",
   "wait": 4000,
-  "js": "(async () => { for (let i = 0; i < 170; i++) { if (window.G && document.body.innerText.includes('Frankfurt bereit')) break; await new Promise(r => setTimeout(r, 1000)); } const pend = sessionStorage.getItem('notgta.slot.pending'); const c = document.getElementById('cont'); const sichtbar = c && c.style.display !== 'none'; if (c) c.click(); await new Promise(r => setTimeout(r, 12000)); return JSON.stringify({ pend, fortsetzen: sichtbar, geld: window.G.player.money, plaetze: JSON.parse(localStorage.getItem('notgta.slots')).length }); })()",
+  "js": "(async () => { for (let i = 0; i < 170; i++) { if (window.G && document.body.innerText.includes('Frankfurt bereit')) break; await new Promise(r => setTimeout(r, 1000)); } const pend = sessionStorage.getItem('notgta.slot.pending'); const c = document.getElementById('cont'); const sichtbar = c && c.style.display !== 'none'; if (c) c.click(); /* #272: auf den Spielstart warten statt fest 12 s */ await warteBis(() => window.__started === true, 12000); await warteBilder(3); return JSON.stringify({ pend, fortsetzen: sichtbar, geld: window.G.player.money, plaetze: JSON.parse(localStorage.getItem('notgta.slots')).length }); })()",
   "expect": "window.G.player.money === 150 && sessionStorage.getItem('notgta.slot.pending') === null && JSON.parse(localStorage.getItem('notgta.slots')).length === 2"
  },
  {

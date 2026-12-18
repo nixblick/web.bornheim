@@ -1,5 +1,73 @@
 # Changelog
 
+## 2026-12-16
+
+### Neu im Spiel
+
+- Bus, Bahn, Taxi, Schiff: Wer mitfährt, sammelt kein Geld und keine Gesundheit mehr ein. Bei der sichtbaren Bus- und Bahnfahrt wird die Figur hinter dem Fahrzeug mitgeführt und las bisher Pickups am Weg auf (Probe tram: 154,60 statt 97,60 €). Probe tram, Schritt tram_2b_nichts_einsammeln.
+- **Straßenbahn (#279):** Fahrkartenautomat an Tram-Haltestellen mit echten Linien 11 bis 21 und Haltestellen aus OpenStreetMap (`tools/build_tramroutes.py`, `data/tramroutes.json`), gleiche Preise und Kontrolle wie beim Bus; Bus und Bahn am selben Halt in einem Automaten.
+- **Bus und Bahn sichtbar mitfahren (#280):** Das Fahrzeug mit echter Linienanzeige fährt die Linie ab und hält an jedem Zwischenhalt; Leertaste spult vor, E oder F steigt am nächsten Halt aus. Ein Code für Bus und Bahn.
+- **Eulen-Läufe, Marathon und Megamarsch (#278):** Linie und Richtungspfeil folgen benannten Straßen statt der Luftlinie; gemeinsames Straßennetz `strassennetz.js` mit der Laufrunde.
+- **Schiffe auf dem Main (#319):** Frachter, Ausflugsschiff und Ruderboot mit Kielwasser und Positionslichtern weichen Brückenpfeilern aus und passen unter jede Brücke; Rundfahrt am Eisernen Steg für 14 €.
+- **Passanten (#318):** Sie schauen dich an, nicken, weichen aus und sagen Frankfurter Sprüche passend zu Ort, Wetter und Uhrzeit, ohne Wiederholung in zehn Minuten; bei Regen mit Schirm, manche bleiben vor Schaufenstern stehen.
+- Hinsetzen (#316): an jeder Bank (auch am Mainufer) und an der neuen Café-Terrasse am Uhrtürmchen mit F hinsetzen; ruhige Kamera, Leben steigt langsam, im Café Kaffee 2,80 € oder Äppler 3,20 €, Leertaste lässt die Zeit schneller laufen, aufstehen mit Bewegung, Stick oder F. Probe `sitzen` (Hinsetzen per Touch-F-Knopf und Taste, Aufstehen per Stick und Taste).
+- Wochenmarkt spielbar (#317): an den Ständen am Uhrtürmchen mit F einkaufen (Preise wie auf den Schildern, Essen gibt Leben), am Obststand drei Minuten aushelfen (Wechselgeld herausgeben, Lohn und Trinkgeld) und die Aufgabe „Sieben Kräuter“ für die Grüne Soße an verschiedenen Ständen lösen. Markt 7 bis 18 Uhr, nur mit Vorzeigeviertel (Grafikstufe Hoch oder Ultra). Probe `markt` (auch: beide Bänke am Türmchen zu Fuß erreichbar, Stufe Niedrig ohne Stände). Standliste über einen direkten Verweis statt Szenensuche; nach Feierabend schließt die Standanzeige. Probe in kurze Schritte geteilt (Testrechner unter Last).
+
+### Stadt und Grafik
+
+- **Turmhöhen (#96):** Horizon (85,8 m), Taunus (70,9 m), Central Tower (52,6 m) und Wasserturm Eschersheim (22,8 m) aus dem amtlichen LoD2 Hessen; Werkzeug `tools/lod2_messen.py`. Paulskirche mit 56,5 m belegt, Modell unverändert (#95).
+- Dächer aus LoD2 Hessen (#313): Trauf- und Firsthöhe je Haus aus dem amtlichen 3D-Gebäudemodell (92 516 von 152 138 Häusern); Sattel-, Walm- und Krüppelwalmdächer zeichnet das Spiel wie bisher selbst aus Grundriss und Höhen, Flachdächer bleiben flach, Häuser ohne Treffer und Wahrzeichen unverändert. Kacheldaten +1,1 %, Kachel-Cache v14, Quellenangabe erweitert. Werkzeug tools/lod2_daecher.py, Probe daecher.
+- Berger Straße bis zum Merianplatz (#315): Fassaden und Läden aus dem Vorzeigeviertel jetzt auch entlang der ganzen Berger Straße, in Paketen zu 60 m um die Figur (höchstens zwei zugleich, je Bild ein Bauschritt, 10 m Spiel an der Paketmitte gegen Neubau beim Hin- und Herlaufen), ab Grafikstufe Hoch. Probe `berger` misst Bauzeit, Bildzeit, Draw-Calls und Speicher vorher, nachher und nach zweimal Abbauen (Leckprüfung: jede Geometrie und Textur eines Pakets meldet beim Abbau ihr dispose).
+- Nasse Straßen spiegeln (#312): ab „Hoch“ spiegeln nasse, waagrechte Flächen Laternen, Schaufenster und Häuser aus dem Bild selbst (halbe Auflösung, nutzt Tiefe und Normalen des AO-Durchgangs, trocken aus, nassspiegel.js). „Mittel“, „Niedrig“ und „Hoch“ ohne AO unverändert. Probe gfx-nassspiegel mit A/B im selben Lauf (Strahlengang +7 bis 9 % Bildzeit auf dem Testrechner).
+- Licht aus dem Himmel (#152, Punkte 1, 2 und 4): ab „Hoch“ spiegeln Autolack und Fenster den aktuellen Himmel statt eines Innenraums (Lichtsonde, Helligkeit wie bisher, nur bei merklicher Farbänderung und höchstens alle 8 s neu gebacken, lichtsonde.js); das Halbkugellicht übernimmt den Farbton von Himmel und Dunst bei gleicher Helligkeit; weichere Schattenränder ab „Hoch“ (PCF-Radius 1,6, „Ultra“ 2,5) ohne Mehrkosten. Probe gfx-lichtsonde (Start auf „Niedrig“ und auf „Hoch“, A/B im selben Lauf: Lichtsonde ohne messbare Mehrkosten).
+- Grafikmenü (#152): Wer im laufenden Spiel von „Niedrig“ hochstellt, sieht unter der Auswahl den Hinweis, dass Höhendunst, Licht, Autolack und Wasser erst nach dem Neuladen erscheinen; auf schwacher GPU fehlt er, dort kommt der Dunst nie. Probe dunst-hinweis.
+
+### Leistung, Proben und Veröffentlichung
+
+- Probe berger, Schritte *_abbau: prüft jetzt nur, was den Paketen gehört (ihre Gruppen und Meshes in der Szene sind nach dem Abbau weg, nichts hängt noch an der Szene), statt die Draw-Calls des ganzen Bilds zu vergleichen, die mit Verkehr und Passanten schwanken.
+- Probe tram, Schritt tram_3_aussteigen: räumt vor dem Aussteigen Pickups im Umkreis von 40 m um die Zielhaltestelle weg. Lag dort eine Münze, sammelte die Figur sie beim Aussteigen ein und die Probe war rot, obwohl die Fahrt stimmte (Lauf 49893766575).
+  Geräumt wird je Bild bis direkt nach dem Aussteigen.
+- Probe `sparmodus` misst jetzt, während Kacheln wirklich gebaut werden (Sprung um eine Kachel vor der Messung), statt kachelbau p95 = 0; F3 und Probe nennen langsame Bauaufrufe (#290).
+- Kachelbau in kleineren Stücken: Boden, Dachgauben und Grünflächen samt Geländeanpassung nach Dreieckszahl (city:c8), Zäune und Mauern (det:zaun), Wegbänder (city:c12–c21) und Schilder-Atlas geben öfter ab, Schriftgrößen der Schilder werden einmal für alle Kacheln gemessen (#290).
+- Kachelbau hält das Zeitbudget je Bild ein: kein neues Stück mehr, das über das Budget liefe (#290).
+- tools/wege.test.mjs liest das Wegband jetzt aus dem Generator ribbonG (#290).
+- Wahrzeichen erscheinen auch auf langsamen Geräten nach einer Sekunde: der Umkreis-Scan läuft nach Wanduhr statt nach (gedeckelter) Spielzeit; Probe `wahrzeichen`/roemer_rundum wartet auf das Modell statt auf eine feste Zeit und nennt die Bildrate, passanten/pass_5 wartet nach Bildern statt 20 s Wanduhr und nennt die Bildrate; `hoehen` aus der Liste wackeliger Proben (5 gezielte Läufe grün) (#272).
+- Probe bugs, bug99: Messfenster in Spielzeit statt Wanduhr. Unter SwiftShader (2 bis 4 Bilder/s, dt gedeckelt bei 0,05 s) waren 1,5 s nur 0,2 bis 0,35 s Spielzeit, fahrende Autos blieben knapp unter 2 m und wurden nicht gezählt (#311).
+- Probe tram, Schritt tram_3: Warten aufs Ankommen in Spielzeit statt Wanduhr, aus demselben Grund wie bug99 (#311).
+- Proben messen das Spiel statt der Bildrate des Testrechners: eulen-abnahme (Marathon), wettbewerb, sitzen und bugs2 (bug99_rechts_a) warten auf Bilder und Ereignisse statt auf feste Wanduhrzeit; der Marathon hat zwei Zwischenschritte (marathon_ziel_1b, 1c) mit je einer Frist von 42 s, damit kein Schritt an die 60 s des Werkzeugs kommt. Ursache von marathon_ziel_2 rot auf main: derselbe Commit-Inhalt lief einmal mit 64 und einmal mit 45 Wegpunkten in 48 s durch (Läufe 49802797790 und 49809464328).
+- Spieltest-Befund (#271): ein neu gestarteter Probenjob zählt jetzt; je Probe gilt nur das Artefakt des letzten Versuchs (Name probe-<name>.a<versuch>), fehlt es, ist der Befund rot. Der Befund nennt offen, welche Probe einen zweiten Lauf oder einen Neustart brauchte.
+- Veröffentlichung: Findet GitHub das gerade hochgeladene Paket nicht, folgt nach 45 s ein zweiter Versuch. Am 16.12.2026 blieben dadurch drei Stände liegen, bis jemand von Hand neu startete.
+- Spieltest: Befund als Commit-Status „Spieltest-Befund“ und ein PR-Kommentar statt Job-Fehler, ohne Mail (#271).
+- Proben `clips` und Spielstände warten auf Ereignisse statt auf feste Zeiten (#272).
+- Probe `handyleistung`: Ladezeit, Speicher nach 5 Minuten und Bildrate mit Grenzwerten, Ladezeit in `probe.mjs` (#277).
+- Probe `eulen-abnahme`: Eulen-Plakate, Link Trainingspläne und Marathon bis ins Ziel (#61).
+
+### Aufbau des Codes
+
+- Kamera als eigenes Modul `kamera.js` aus game.js gelöst (#273, #118), Verhalten unverändert.
+- Fahrzeugbau (Modell-Autos, E-Auto, Taxi, Streife, Kommandowagen, Bus, Kastenauto, Fahrrad, Motorrad, Rettungswagen) als eigenes Modul `fahrzeuge.js` aus game.js gelöst (#273, #118), Verhalten unverändert.
+- Polizei (Hubschrauber, Sterne, Streifenbeamte, Streifenwagen) als eigenes Modul `polizei.js` aus game.js gelöst (#273, #118), Verhalten unverändert.
+- Figuren (Modelle, Animationen, Figur auf dem Rad, Pistole, Gehen) als eigenes Modul `figuren.js` aus game.js gelöst (#273, #118), Verhalten unverändert.
+- Partikel-Pool (Rauch, Spray, Funken, Explosionen) als eigenes Modul `partikel.js` aus game.js gelöst (#273, #118), Verhalten unverändert.
+- Fahren (Lenken, Gelände, Räder, Rauch, Bremsspuren, Zusammenstöße, umgefahrene Masten) als eigenes Modul `fahren.js` aus game.js gelöst (#273, #118), Verhalten unverändert.
+- Straßenbahn als eigenes Modul strassenbahn.js (Teil von #273): Modell, Verteilen auf die Gleise und Fahren der Bahnen, reines Verschieben, Verhalten unverändert.
+- Ragdoll als eigenes Modul ragdoll.js (Teil von #273): reines Verschieben, Verhalten unverändert.
+- Fahrradständer, Voi und Radler als eigenes Modul fahrradstaender.js (Teil von #273), reines Verschieben; die Abschnittsüberschriften „Fahrrad“ und „Rettungswagen (RTW)“ in game.js stehen wieder über dem passenden Code.
+- KI-Verkehr als eigenes Modul verkehr.js (Teil von #273): Fahrzeuge einsetzen, Fahrspur, Fahren entlang der Straßen und die KI-Fahrzeuge je Bild aus update(); reines Verschieben, Verhalten unverändert.
+- Fußgänger als eigenes Modul fussgaenger.js (Teil von #273): Einsetzen, Entfernen, Gehweg-Suche und die Passanten je Bild aus update(); reines Verschieben, Verhalten unverändert.
+- Ein- und Aussteigen als eigenes Modul einsteigen.js (Teil von #273): reines Verschieben, Verhalten unverändert.
+- Fahrzeugschäden als eigenes Modul schaeden.js (Teil von #273): Dellen, Ausrutschen, Freigeben; reines Verschieben, Verhalten unverändert.
+- Kamera-Rest nach kamera.js (Teil von #273): Mausdrehung, Nachführen hinter dem Fahrzeug und Wackeln; reines Verschieben, Verhalten unverändert.
+- `game.js` damit 2.818 statt 3.490 Zeilen (#118).
+
+## 2026-12-14
+
+- **Vorzeigeviertel am Uhrtürmchen (`viertel.js`, `viertel_kern.js`, ab „Hoch“, #311):** 75 m rund um den Turm haben Fassaden mit Relief, Zimmern hinter den Scheiben, Balkonen und Mansarddächern (`viertel_fassaden.js`), Läden mit Auslage, Schildern und Markisen (`viertel_laeden.js`), durchgehendes Pflaster mit Spiegelung bei Regen, Bänke, Kübel und Räder (`viertel_platz.js`), Wochenmarkt von 7 bis 18 Uhr und Straßencafés (`viertel_markt.js`).
+- **Uhrtürmchen neu (`landmarks.js`):** Uhrkopf und geschweiftes Blechdach mit goldener Kugel nach Foto, gerahmte Säule, Granitsockel; die Zifferblätter zeigen weiter die echte Uhrzeit und leuchten nachts.
+- **Daten fürs Vorzeigeviertel:** Häuser, Straßen und Läden kommen aus den geladenen Kacheln (`kartendaten`). Prüfung: `tools/viertel.test.mjs`, Proben `vorzeigeviertel` und `viertel-kurz`.
+- **Winter ohne weiße Bälle:** Die Schneeklumpen am Straßenrand steckten als halbe Kugeln im Boden. Im Winter liegen jetzt nur noch wenige braune Laubreste.
+- **Start immer in Bornheim Mitte:** Neues Spiel und „Fortsetzen“ beginnen am Uhrtürmchen mit Blick darauf (#311); Geld, Waffen und Story bleiben, ein gespeichertes Auto wird beim „Fortsetzen“ nicht mitgebracht. „Laden“ im Pausenmenü bringt weiter an die gespeicherte Stelle.
+
 ## 2026-12-13
 
 - **Credits am Handy:** Die Tabellen passen in die Breite.
@@ -42,6 +110,8 @@
 
 ## 2026-11-16
 
+- **Kachelbau in kleineren Stücken (Probe `sparmodus`, #287):** Schilder-Atlas (`det:d0`), Zäune (`det:zaun`), Straßenschilder und Wegweiser (`det:d7`, Schleifen statt forEach), Gauben/Garagentore (`det:d10`), `det2` je Haus und je Straße, Gewerbe-Suche und Inneres jedes Hauses (`city:c0`/`c0h`), Bäume (`city:c26`/`c27`) geben jetzt öfter ab. Längstes Stück sank von 25–113 ms auf 21–57 ms. Probe in 6 Läufen 4× grün, 2× rot (p95 15–18 ms, jeweils der langsamste Runner); Grenze 10 ms unverändert, #287 deshalb noch nicht gemergt.
+- **Probe `sparmodus-kachelbau`, Statistik:** `G.PERF` nahm das p95 als `floor(n·0,95)`, bei 20 Werten also das Maximum; jetzt nächster Rang (`ceil(n·0,95)−1`). Das gilt für alle p95-Werte von `G.PERF` (Bild, CPU, GPU, Overlay, Kachelbau). Die Probe misst weiter 40 Bilder, wartet aber bis 55 s statt 20 s, damit auch ein langsamer Runner (1,2 s je Bild) 40 Werte erreicht; unter 30 Werten ist sie rot statt mit 5 Werten grün. Grenze 10 ms unverändert. Befund: siehe PR.
 - **Podcast-Sender (#284):** Eigene NotebookLM-Folgen als MP3 in `audio/podcast/` ablegen, `python3 tools/podcast.py` schreibt `data/podcast.json`. Im Auto ist „Podcast“ der vierte Sender (Taste U, Klang wie Autolautsprecher); auf Rad, Lastenrad, Motorrad, Roller und zu Fuß läuft er trocken als Headset weiter (Taste J an/aus). Handy-App „Podcast“ und Pausenmenü (Ton & HUD): Pause, nächste Folge, Lautstärke. Stelle je Folge in localStorage. Gestreamt ohne Vorladen, `sw.js` cacht `audio/` nicht. Ohne Folgen bleibt der Sender verborgen. `tools/podcast.py --pruefen` (Spieltest und Ausrollen) lehnt Dateien über 30 MB und zusammen über 400 MB ab. Probe `podcast` mit stummer Test-MP3 unter `tools/proben/` (wird nicht ausgeliefert).
 - **Skyline: Türme schweben nicht mehr (Probe `skyline`, Bilder `skyline_hoch_*`):** Ursache war nicht der Turmfuß, sondern der Boden darunter. Ab 700 m ist die Welt reiner Nebel (Kacheln und farPlane in `fogCol`), die Türme hatten aber höchstens 70 % Dunst und endeten mit harter Unterkante über dieser Nebelfläche; ein tieferer Fuß verschwand nur hinter den vernebelten Kacheln davor. Jetzt läuft der Turmfuß im Shader in den Bodendunst aus (unten ganz `fogCol`, ab 110 m Höhe wie bisher). Lage, Größe und Sichtwinkel unverändert. Vorher/Nachher im PR.
 - **Probe `skyline` zeigt mehr:** Dämmerung jetzt um 20:00 (das Spiel hat seinen Dämmerungsgipfel um 19:30, `applyTime` in game.js; um 18:36 war noch Tag). Drei neue Bilder von oben (`skyline_hoch_*`, Tag/Dämmerung/Nacht): Kreativmodus schweben 55 m über der Berger Straße, Blick zum Commerzbank Tower, die Skyline steht frei im Bild. Am Spiel nichts geändert; ein tieferer Turmfuß im Dunst brachte im Bild keinen sichtbaren Gewinn und blieb draußen.

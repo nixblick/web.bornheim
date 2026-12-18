@@ -1,0 +1,175 @@
+[
+ {
+  "n": "sonde_13_niedrig",
+  "x": -119,
+  "z": 342,
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 13; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'niedrig' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'niedrig'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const env = G.scene.environment; const hemi = G.scene.children.find(o => o.isHemisphereLight); const z = { stufe: 'niedrig', uhr: 13, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, shader: s.programs, env: env ? (env.image ? env.image.width + 'x' + env.image.height : 'ja') : 'keine', sonde: G.SONDE ? G.SONDE.an : null, hemi: hemi ? hemi.color.getHexString() + '/' + hemi.groundColor.getHexString() : null }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 6000,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "sonde_13_mittel_start_niedrig",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 13; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'mittel' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'mittel'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const env = G.scene.environment; const hemi = G.scene.children.find(o => o.isHemisphereLight); const z = { stufe: 'mittel', uhr: 13, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, shader: s.programs, env: env ? (env.image ? env.image.width + 'x' + env.image.height : 'ja') : 'keine', sonde: G.SONDE ? G.SONDE.an : null, hemi: hemi ? hemi.color.getHexString() + '/' + hemi.groundColor.getHexString() : null }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 3000,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "sonde_23_mittel_start_niedrig",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'mittel' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'mittel'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const env = G.scene.environment; const hemi = G.scene.children.find(o => o.isHemisphereLight); const z = { stufe: 'mittel', uhr: 23, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, shader: s.programs, env: env ? (env.image ? env.image.width + 'x' + env.image.height : 'ja') : 'keine', sonde: G.SONDE ? G.SONDE.an : null, hemi: hemi ? hemi.color.getHexString() + '/' + hemi.groundColor.getHexString() : null }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 3000,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "sonde_23_niedrig_start_niedrig",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'niedrig' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'niedrig'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const env = G.scene.environment; const hemi = G.scene.children.find(o => o.isHemisphereLight); const z = { stufe: 'niedrig', uhr: 23, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, shader: s.programs, env: env ? (env.image ? env.image.width + 'x' + env.image.height : 'ja') : 'keine', sonde: G.SONDE ? G.SONDE.an : null, hemi: hemi ? hemi.color.getHexString() + '/' + hemi.groundColor.getHexString() : null }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 3000,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "sonde_hoch_setzen",
+  "shot": false,
+  "wait": 1000,
+  "js": "(async () => { try { const o = JSON.parse(localStorage.getItem('notgta.opts') || '{}'); if (o.quality === 'hoch') return 'schon hoch, LOW_GFX=' + window.G.LOW_GFX; o.quality = 'hoch'; o.qualityManuell = true; localStorage.setItem('notgta.opts', JSON.stringify(o)); setTimeout(() => location.reload(), 200); return 'neu laden'; } catch (e) { return 'EXC ' + e; } })()"
+ },
+ {
+  "n": "sonde_neu_geladen",
+  "shot": false,
+  "wait": 3000,
+  "js": "(async () => { for (let i = 0; i < 170; i++) { if (window.G && document.body.innerText.includes('Frankfurt bereit')) break; await new Promise(r => setTimeout(r, 1000)); } for (let i = 0; i < 2; i++) { const b = [...document.querySelectorAll('button')].find(b => /Rein da/.test(b.textContent)); if (b) b.click(); await new Promise(r => setTimeout(r, i ? 5000 : 12000)); } return JSON.stringify({ q: window.G.opts.quality, low: window.G.LOW_GFX, dunst: /hazeP/.test(window.G.THREE.ShaderChunk.fog_fragment) }); })()",
+  "expect": "window.G.opts.quality === 'hoch'"
+ },
+ {
+  "n": "sonde_13_hoch",
+  "x": -119,
+  "z": 342,
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 13; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'hoch'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const env = G.scene.environment; const hemi = G.scene.children.find(o => o.isHemisphereLight); const z = { stufe: 'hoch', uhr: 13, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, shader: s.programs, env: env ? (env.image ? env.image.width + 'x' + env.image.height : 'ja') : 'keine', sonde: G.SONDE ? G.SONDE.an : null, hemi: hemi ? hemi.color.getHexString() + '/' + hemi.groundColor.getHexString() : null }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 6000,
+  "expect": "window.__S.sonde === true && window.__S.env !== 'keine'",
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "sonde_13_ultra",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 13; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'ultra' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'ultra'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const env = G.scene.environment; const hemi = G.scene.children.find(o => o.isHemisphereLight); const z = { stufe: 'ultra', uhr: 13, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, shader: s.programs, env: env ? (env.image ? env.image.width + 'x' + env.image.height : 'ja') : 'keine', sonde: G.SONDE ? G.SONDE.an : null, hemi: hemi ? hemi.color.getHexString() + '/' + hemi.groundColor.getHexString() : null }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 3000,
+  "expect": "window.__S.sonde === true",
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "sonde_19_hoch",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 19; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'hoch'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const env = G.scene.environment; const hemi = G.scene.children.find(o => o.isHemisphereLight); const z = { stufe: 'hoch', uhr: 19, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, shader: s.programs, env: env ? (env.image ? env.image.width + 'x' + env.image.height : 'ja') : 'keine', sonde: G.SONDE ? G.SONDE.an : null, hemi: hemi ? hemi.color.getHexString() + '/' + hemi.groundColor.getHexString() : null }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 3000,
+  "expect": "window.__S.sonde === true",
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "sonde_23_hoch",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'hoch'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const env = G.scene.environment; const hemi = G.scene.children.find(o => o.isHemisphereLight); const z = { stufe: 'hoch', uhr: 23, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, shader: s.programs, env: env ? (env.image ? env.image.width + 'x' + env.image.height : 'ja') : 'keine', sonde: G.SONDE ? G.SONDE.an : null, hemi: hemi ? hemi.color.getHexString() + '/' + hemi.groundColor.getHexString() : null }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 3000,
+  "expect": "window.__S.sonde === true",
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "sonde_13_mittel",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 13; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'mittel' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'mittel'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const env = G.scene.environment; const hemi = G.scene.children.find(o => o.isHemisphereLight); const z = { stufe: 'mittel', uhr: 13, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, shader: s.programs, env: env ? (env.image ? env.image.width + 'x' + env.image.height : 'ja') : 'keine', sonde: G.SONDE ? G.SONDE.an : null, hemi: hemi ? hemi.color.getHexString() + '/' + hemi.groundColor.getHexString() : null }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 3000,
+  "expect": "window.__S.sonde === false",
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "sonde_23_mittel",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'mittel' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'mittel'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const env = G.scene.environment; const hemi = G.scene.children.find(o => o.isHemisphereLight); const z = { stufe: 'mittel', uhr: 23, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, shader: s.programs, env: env ? (env.image ? env.image.width + 'x' + env.image.height : 'ja') : 'keine', sonde: G.SONDE ? G.SONDE.an : null, hemi: hemi ? hemi.color.getHexString() + '/' + hemi.groundColor.getHexString() : null }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 3000,
+  "expect": "window.__S.sonde === false",
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "sonde_13_hoch_auto",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 13; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'hoch' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'hoch'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const env = G.scene.environment; const hemi = G.scene.children.find(o => o.isHemisphereLight); const z = { stufe: 'hoch', uhr: 13, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, shader: s.programs, env: env ? (env.image ? env.image.width + 'x' + env.image.height : 'ja') : 'keine', sonde: G.SONDE ? G.SONDE.an : null, hemi: hemi ? hemi.color.getHexString() + '/' + hemi.groundColor.getHexString() : null }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 3000,
+  "tx": -110,
+  "tz": 330,
+  "pitch": -0.25
+ },
+ {
+  "n": "sonde_13_mittel_auto",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.opts.timeSpeed = 0; G.world.hour = 13; G.opts.weather = 'clear'; G.weather.kind = 'clear'; G.weather.rain = 0; G.weather.cloud = 0; G.weather.fog = 0; if (G.opts.quality !== 'mittel' || (G.opts.scale || 1) !== 1) { G.opts.quality = 'mittel'; G.opts.scale = 1; G.applyQuality(); } const fertig = await P.settle(12000); await new Promise(r => setTimeout(r, 2500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); const env = G.scene.environment; const hemi = G.scene.children.find(o => o.isHemisphereLight); const z = { stufe: 'mittel', uhr: 13, fertig, calls: s.calls, dreiecke: s.triangles, bild: s.frameMs, cpu: s.cpuMs, shader: s.programs, env: env ? (env.image ? env.image.width + 'x' + env.image.height : 'ja') : 'keine', sonde: G.SONDE ? G.SONDE.an : null, hemi: hemi ? hemi.color.getHexString() + '/' + hemi.groundColor.getHexString() : null }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 3000,
+  "tx": -110,
+  "tz": 330,
+  "pitch": -0.25
+ },
+ {
+  "n": "sonde_ab_steht_aus",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.world.hour = 16; G.opts.timeSpeed = 0; G.SONDE.setStufe('mittel', false); await P.settle(12000); await new Promise(r => setTimeout(r, 6000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { ab: 'aus', zeit: false, sonde: G.SONDE.an, calls: s.calls, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 500,
+  "shot": false,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "sonde_ab_steht_an",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.world.hour = 16; G.opts.timeSpeed = 0; G.SONDE.setStufe('hoch', false); await P.settle(12000); await new Promise(r => setTimeout(r, 6000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { ab: 'an', zeit: false, sonde: G.SONDE.an, calls: s.calls, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 500,
+  "shot": false,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "sonde_ab_steht_aus",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.world.hour = 16; G.opts.timeSpeed = 0; G.SONDE.setStufe('mittel', false); await P.settle(12000); await new Promise(r => setTimeout(r, 6000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { ab: 'aus', zeit: false, sonde: G.SONDE.an, calls: s.calls, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 500,
+  "shot": false,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "sonde_ab_lauf_aus",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.world.hour = 16; G.opts.timeSpeed = 0.25; G.SONDE.setStufe('mittel', false); await P.settle(12000); await new Promise(r => setTimeout(r, 6000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { ab: 'aus', zeit: true, sonde: G.SONDE.an, calls: s.calls, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 500,
+  "shot": false,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "sonde_ab_lauf_an",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.world.hour = 16; G.opts.timeSpeed = 0.25; G.SONDE.setStufe('hoch', false); await P.settle(12000); await new Promise(r => setTimeout(r, 6000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { ab: 'an', zeit: true, sonde: G.SONDE.an, calls: s.calls, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 500,
+  "shot": false,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ },
+ {
+  "n": "sonde_ab_lauf_aus",
+  "js": "(async () => { const G = window.G, P = G.PERF; G.world.hour = 16; G.opts.timeSpeed = 0.25; G.SONDE.setStufe('mittel', false); await P.settle(12000); await new Promise(r => setTimeout(r, 6000)); const s = await P.measure({ frames: 12, maxMs: 30000 }); const z = { ab: 'aus', zeit: true, sonde: G.SONDE.an, calls: s.calls, bild: s.frameMs, cpu: s.cpuMs, gpu: s.gpuMs }; window.__S = z; return JSON.stringify(z); })()",
+  "wait": 500,
+  "shot": false,
+  "tx": -18,
+  "tz": 252,
+  "pitch": 0.02
+ }
+]

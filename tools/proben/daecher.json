@@ -1,0 +1,45 @@
+[
+ {
+  "n": "dach_fliegen",
+  "shot": false,
+  "wait": 2000,
+  "js": "(() => { const G = window.G; if (!G.creative.on) G.toggleCreative(); G.player.health = 999; return String(G.creative.on); })()",
+  "expect": "window.G.creative.on === true"
+ },
+ {
+  "n": "dach_uhrtuermchen",
+  "x": -120,
+  "z": 300,
+  "y": 70,
+  "hour": 13,
+  "tx": -207,
+  "tz": 419,
+  "pitch": 0.55,
+  "wait": 12000
+ },
+ {
+  "n": "dach_berger_ost",
+  "x": 250,
+  "z": 120,
+  "y": 70,
+  "hour": 13,
+  "tx": 250,
+  "tz": 300,
+  "pitch": 0.55,
+  "wait": 12000
+ },
+ {
+  "n": "dach_messung",
+  "x": -120,
+  "z": 300,
+  "y": 70,
+  "hour": 13,
+  "tx": -207,
+  "tz": 419,
+  "pitch": 0.55,
+  "wait": 4000,
+  "shot": false,
+  "js": "(async () => { const G = window.G, P = G.PERF; if (!P) return 'kein G.PERF'; await P.settle(12000); await new Promise(r => setTimeout(r, 1500)); const s = await P.measure({ frames: 12, maxMs: 14000 }); let geneigt = 0; for (const k of ['-1_0', '0_0']) { const t = G.TILES.get(k); for (const b of (t && t.data && t.data.buildings) || []) if (b.r && b.rh > 0) geneigt++; } window.__dach = { calls: s.calls, dreiecke: s.triangles, bau_ms: Math.round(G.BUILD_STAT.ms), bau_max_ms: Math.round(G.BUILD_STAT.max), schritt: G.BUILD_STAT.step, geneigt }; return JSON.stringify(window.__dach); })()",
+  "expect": "!!window.__dach && window.__dach.calls > 0"
+ }
+]

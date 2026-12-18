@@ -23,13 +23,13 @@ export function initBoden(X) {
       for (let g = 0; g <= 4 && !f; g++) for (let e = 0; e <= 4; e++) { const u = e / 4, v = g / 4, dy = tri(a, b, c, d, u, v) - TH(x + u * s, z + v * s); if (dy > HOCH || dy < -TIEF) { f = true; break; } }
       if (f) fein[j * n + q] = 1; } if ((j & 3) === 3) yield; }
     if (k > 1) { // Nachbarfelder mit Weg mitteilen (sonst sticht die grobe Feldkante durchs Pflaster) und die Uferlinie: Wasser an einer Ecke, Land an der anderen
-      const nass = new Uint8Array(w * w); for (let j = 0, i = 0; j < w; j++) for (let q = 0; q < w; q++, i++) nass[i] = H[i] + drop < TH(x0 + q * s, z0 + j * s) - 2 ? 1 : 0;
+      const nass = new Uint8Array(w * w); for (let j = 0, i = 0; j < w; j++) { for (let q = 0; q < w; q++, i++) nass[i] = H[i] + drop < TH(x0 + q * s, z0 + j * s) - 2 ? 1 : 0; if ((j & 15) === 15) yield; } // #290: in Stücken
       const kern = fein.slice(), nb = (q, j) => q >= 0 && j >= 0 && q < n && j < n && kern[j * n + q] === 1; yield;
-      for (let j = 0; j < n; j++) for (let q = 0; q < n; q++) { const o = j * n + q; if (!fein[o]) { const i = j * w + q, u = nass[i] + nass[i + 1] + nass[i + w] + nass[i + w + 1];
-        if ((u > 0 && u < 4) || ((nb(q - 1, j) || nb(q + 1, j) || nb(q, j - 1) || nb(q, j + 1)) && wegNah(x0 + (q + 0.5) * s, z0 + (j + 0.5) * s, s))) fein[o] = 1; } if (fein[o]) teile++; }
+      for (let j = 0; j < n; j++) { if ((j & 15) === 15) yield; for (let q = 0; q < n; q++) { const o = j * n + q; if (!fein[o]) { const i = j * w + q, u = nass[i] + nass[i + 1] + nass[i + w] + nass[i + w + 1];
+        if ((u > 0 && u < 4) || ((nb(q - 1, j) || nb(q + 1, j) || nb(q, j - 1) || nb(q, j + 1)) && wegNah(x0 + (q + 0.5) * s, z0 + (j + 0.5) * s, s))) fein[o] = 1; } if (fein[o]) teile++; } }
       yield; }
     /** @type {Netz} */ const N = { n, k, s, x0, z0, H, fein, F: null };
-    const pos = [], idx = []; for (let j = 0, i = 0; j < w; j++) for (let q = 0; q < w; q++, i++) pos.push(x0 + q * s, H[i], z0 + j * s);
+    const pos = [], idx = []; for (let j = 0, i = 0; j < w; j++) for (let q = 0; q < w; q++, i++) pos.push(x0 + q * s, H[i], z0 + j * s); yield;
     if (teile) { const W = n * k + 1, F = N.F = new Float32Array(W * W).fill(NaN), id = new Map(); const ist = (q, j) => q >= 0 && j >= 0 && q < n && j < n && fein[j * n + q] === 1; // Kachelrand zählt als grob: passt so zur Nachbarkachel
       const ecke = (q, j) => { const o = j * k * W + q * k; if (Number.isNaN(F[o])) { const i = j * w + q; if (ist(q - 1, j - 1) && ist(q, j - 1) && ist(q - 1, j) && ist(q, j)) pos[i * 3 + 1] = H[i] = groundH(x0 + q * s, z0 + j * s, 1) - drop; F[o] = H[i]; } return F[o]; };
       const hoch = (a, b) => { const o = b * W + a; if (!Number.isNaN(F[o])) return F[o]; const ra = a % k, rb = b % k, q = (a - ra) / k, j = (b - rb) / k; if (!ra && !rb) return ecke(q, j);
