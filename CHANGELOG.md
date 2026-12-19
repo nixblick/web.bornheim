@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-19
+
+- `tools/verify.sh` findet jede `*.test.mjs` selbst; `viertel.test.mjs` lief bisher nicht mit.
+
 ## 2026-12-16
 
 ### Neu im Spiel
