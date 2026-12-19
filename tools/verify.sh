@@ -26,13 +26,9 @@ done
 echo "node --check: $n Dateien"
 
 python3 tools/podcast.py --pruefen || rot=1
-node tools/streaming.test.mjs || rot=1
-node tools/gleisbruecke.test.mjs || rot=1
-node tools/strassenhoehe.test.mjs || rot=1
-node tools/boden.test.mjs || rot=1
-node tools/wege.test.mjs || rot=1
-node tools/treppen.test.mjs || rot=1
-node --test tools/strassennetz.test.mjs >/dev/null || { echo 'strassennetz.test ROT'; rot=1; }
+for t in tools/*.test.mjs; do   # jede Testdatei, keine Liste von Hand
+  if out=$(node "$t" 2>&1); then echo "ok   $t"; else echo "ROT  $t"; echo "$out" | tail -n 15; rot=1; fi
+done
 
 if [ "$rot" = 0 ]; then echo "VERIFY GRUEN"; else echo "VERIFY ROT"; fi
 exit $rot
