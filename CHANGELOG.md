@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21
+
+- Neue Probe `nachtdetail` (#164): Asphalt bei Nacht und Tag, Gebäudesockel bei Tag.
+- Die Schattenkante am Fuß der Gebäude ist jetzt sichtbar (#164): Ihr dunkelster Teil lag unter dem Gehweg. Werte in `sockel.js`, Test `tools/sockel.test.mjs`.
+
 ## 2026-12-19
 
 - `tools/verify.sh` findet jede `*.test.mjs` selbst; `viertel.test.mjs` lief bisher nicht mit.
