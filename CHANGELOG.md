@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21
+
+- Neue Probe `nachtdetail` (#164): Asphalt bei Nacht und Tag, Gebäudesockel bei Tag.
+
 ## 2026-12-19
 
 - `tools/verify.sh` findet jede `*.test.mjs` selbst; `viertel.test.mjs` lief bisher nicht mit.

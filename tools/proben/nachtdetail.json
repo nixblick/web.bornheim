@@ -1,0 +1,5 @@
+[
+ {"n": "asphalt_nacht", "x": -888, "z": -830, "hour": 23, "tx": -870, "tz": -873, "pitch": 0.35, "wait": 12000, "js": "(async () => { const G = window.G; G.opts.timeSpeed = 0; G.world.hour = 23; G.opts.weather = 'clear'; Object.assign(G.weather, { kind: 'clear', rain: 0, wet: 0 }); if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } if (G.PERF) await G.PERF.settle(12000); await new Promise(r => setTimeout(r, 2000)); return G.opts.quality; })()"},
+ {"n": "asphalt_tag", "x": -888, "z": -830, "hour": 13, "tx": -870, "tz": -873, "pitch": 0.35, "wait": 6000, "js": "(async () => { const G = window.G; G.opts.timeSpeed = 0; G.world.hour = 13; await new Promise(r => setTimeout(r, 2000)); return G.opts.quality; })()"},
+ {"n": "sockel_tag", "x": -119, "z": 342, "hour": 13, "tx": -101, "tz": 342, "pitch": 0.1, "wait": 8000, "js": "(async () => { const G = window.G; G.opts.timeSpeed = 0; G.world.hour = 13; await new Promise(r => setTimeout(r, 2000)); return G.opts.quality; })()"}
+]
