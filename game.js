@@ -10,6 +10,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js'; import { Pas
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { initSpielstaende } from './spielstaende.js'; // zuerst: schreibt einen vorgemerkten Spielstand zurück, bevor Fortschritt und Story lesen
 import { SPIELSTAND_FORMAT, umrechnen } from './spielformat.js'; // Formatnummer des Spielstands, alte Formate umrechnen statt verwerfen (#274)
+import { SOCKEL } from './sockel.js';
 import { initWeapons } from './weapons.js';
 import { initDemo } from './demo.js';
 import { initStory } from './story.js';
@@ -1429,10 +1430,10 @@ function* buildCity() { CITY_PART = 'c0';
         const A = [pa[0] + ox, ka, pa[1] + oz], B = [pb[0] + ox, kb, pb[1] + oz], C = [pb[0] + ox, yt, pb[1] + oz], D = [pa[0] + ox, yt, pa[1] + oz];
         const tri = (P, Q, R, uP, uQ, uR, cP, cQ, cR) => { v.push(...P, ...Q, ...R); uvs.push(...uP, ...uQ, ...uR); nn.push(nx, 0, nz, nx, 0, nz, nx, 0, nz); cc.push(cP, cP, cP, cQ, cQ, cQ, cR, cR, cR); };
         /* Sockel (#164): dunkle Kante bis 45 cm über dem Gehweg (Band beginnt 40 cm darunter), darüber fast hell; gleiche Draw-Calls, 2 Dreiecke mehr je Kante */
-        const ma = ka + 0.85, mb = kb + 0.85;
-        if (yt - Math.max(ma, mb) > 0.3) { const va = H * 0.85 / (yt - ka), vb = H * 0.85 / (yt - kb), MA = [pa[0] + ox, ma, pa[1] + oz], MB = [pb[0] + ox, mb, pb[1] + oz];
-          tri(A, B, MB, [along, 0], [along + l, 0], [along + l, vb], 0.5, 0.5, 0.88); tri(A, MB, MA, [along, 0], [along + l, vb], [along, va], 0.5, 0.88, 0.88);
-          tri(MA, MB, C, [along, va], [along + l, vb], [along + l, H], 0.88, 0.88, 0.96); tri(MA, C, D, [along, va], [along + l, H], [along, H], 0.88, 0.96, 0.96); }
+        const bh = SOCKEL.tief + SOCKEL.hoehe, ma = ka + bh, mb = kb + bh;
+        if (yt - Math.max(ma, mb) > 0.3) { const va = H * bh / (yt - ka), vb = H * bh / (yt - kb), MA = [pa[0] + ox, ma, pa[1] + oz], MB = [pb[0] + ox, mb, pb[1] + oz];
+          const { unten: su, oben: so } = SOCKEL; tri(A, B, MB, [along, 0], [along + l, 0], [along + l, vb], su, su, so); tri(A, MB, MA, [along, 0], [along + l, vb], [along, va], su, so, so);
+          tri(MA, MB, C, [along, va], [along + l, vb], [along + l, H], so, so, 0.96); tri(MA, C, D, [along, va], [along + l, H], [along, H], so, 0.96, 0.96); }
         else { tri(A, B, C, [along, 0], [along + l, 0], [along + l, H], 0.78, 0.78, 0.96); tri(A, C, D, [along, 0], [along + l, H], [along, H], 0.78, 0.96, 0.96); }
         along += l;
       }
