@@ -11,6 +11,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { initSpielstaende } from './spielstaende.js'; // zuerst: schreibt einen vorgemerkten Spielstand zurück, bevor Fortschritt und Story lesen
 import { SPIELSTAND_FORMAT, umrechnen } from './spielformat.js'; // Formatnummer des Spielstands, alte Formate umrechnen statt verwerfen (#274)
 import { SOCKEL } from './sockel.js';
+import { ASPHALT } from './asphalt.js';
 import { initWeapons } from './weapons.js';
 import { initDemo } from './demo.js';
 import { initStory } from './story.js';
@@ -706,7 +707,8 @@ const kiesTex = canvasTex(512, 512, (ctx, w, h) => {
 const fahrbahnTex = canvasTex(1024, 1024, (ctx, w, h) => {
   let seed = 0x9e3779b9; const r = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let q = Math.imul(seed ^ seed >>> 15, 1 | seed); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; }; /* mulberry32: ohne Streifenmuster */
   ctx.fillStyle = '#5b5b56'; ctx.fillRect(0, 0, w, h);
-  for (let i = 0; i < 26; i++) { ctx.fillStyle = r() < 0.5 ? 'rgba(255,255,250,0.035)' : 'rgba(0,0,0,0.05)'; ctx.beginPath(); ctx.ellipse(r() * w, r() * h, 60 + r() * 160, 40 + r() * 120, r() * 3, 0, Math.PI * 2); ctx.fill(); }
+  for (let i = 0; i < ASPHALT.flecken; i++) { ctx.fillStyle = r() < 0.5 ? `rgba(255,255,250,${ASPHALT.hell})` : `rgba(0,0,0,${ASPHALT.dunkel})`; ctx.beginPath(); ctx.ellipse(r() * w, r() * h, 60 + r() * 160, 40 + r() * 120, r() * 3, 0, Math.PI * 2); ctx.fill(); }
+  for (let i = 0; i < ASPHALT.spuren; i++) { ctx.fillStyle = `rgba(0,0,0,${ASPHALT.spurDunkel})`; ctx.fillRect(0, r() * h, w, 24 + r() * 30); } // abgefahrene Spurbänder (#164)
   // Flickstellen: leicht dunklere, kantige Rechtecke mit Fugenrand
   for (const [x, y, ww, hh] of [[120, 610, 230, 140], [690, 180, 150, 260]]) { ctx.fillStyle = 'rgba(20,20,22,0.12)'; ctx.fillRect(x, y, ww, hh); ctx.strokeStyle = 'rgba(15,15,15,0.3)'; ctx.lineWidth = 2; ctx.strokeRect(x, y, ww, hh); }
   // Splitt

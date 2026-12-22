@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22
+
+- Asphalt (#164): Flecken und Spurbänder in der Farb-Textur der Fahrbahn deutlich kräftiger (vorher 3–5 % Deckkraft, nicht sichtbar). Werte in `asphalt.js`, Test `tools/asphalt.test.mjs`.
+
 ## 2026-12-21
 
 - Neue Probe `nachtdetail` (#164): Asphalt bei Nacht und Tag, Gebäudesockel bei Tag.
