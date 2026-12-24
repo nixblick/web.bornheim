@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24
+
+- Der Datenschutztext nennt jetzt vollständig, was der eigene Besucherzähler speichert, samt Löschfrist und Sicherungskopie. Neben „Do Not Track“ gilt auch „Global Privacy Control“; der Zähler selbst beachtet beides seit heute.
+
 ## 2026-12-22
 
 - Asphalt (#164): Flecken und Spurbänder in der Farb-Textur der Fahrbahn deutlich kräftiger (vorher 3–5 % Deckkraft, nicht sichtbar). Werte in `asphalt.js`, Test `tools/asphalt.test.mjs`.
