@@ -24,17 +24,51 @@
   "expect": "window.__gel && !window.__gel.fehlt && window.__gel.quer_rest_m > 1.5 && window.__gel.rueckwand_rest_m > 1.5 && window.__gel['autos_im_geländer'] === 0"
  },
  {
+  "n": "wt_ankunft_374",
+  "wait": 300,
+  "shot": false,
+  "js": "(async () => { const G = window.G, P = G.player, find = () => G.scene.children.filter(o => o.userData && o.userData.st === 'bornheim mitte' && o.userData.frei).sort((a, b) => Math.hypot(a.position.x + 233, a.position.z - 454) - Math.hypot(b.position.x + 233, b.position.z - 454))[0]; const da = () => { const e = find(); return e && Math.hypot(e.position.x + 233, e.position.z - 454) < 6 ? e : null; }; const e = da(), c = Math.cos(e.rotation.y), s = Math.sin(e.rotation.y), ox = e.position.x, oz = e.position.z, x = ox - 1.25 * c + 1.9 * s, z = oz + 1.25 * s + 1.9 * c; P.pos.set(ox, G.TH(ox, oz + 330), oz + 330); const weg = await warteBis(() => !da(), 20000); P.pos.set(x, G.TH(x, z), z); const zurueck = await warteBis(() => !!da(), 20000); await new Promise(r => setTimeout(r, 1500)); window.__aus = { abgebaut: weg, wieder_da: zurueck, im_gelaender: G.barrierHit(P.pos.x, P.pos.z, 0.3), versetzt_m: +Math.hypot(P.pos.x - x, P.pos.z - z).toFixed(2) }; return JSON.stringify(window.__aus); })()",
+  "expect": "window.__aus && window.__aus.abgebaut && window.__aus.wieder_da && !window.__aus.im_gelaender"
+ },
+ {
+  "n": "wt_zurueck",
+  "x": -215,
+  "z": 440,
+  "wait": 3000,
+  "shot": false,
+  "js": "warteBis(() => window.G.VIERTEL.fertig, 50000)",
+  "expect": "window.G.VIERTEL.fertig"
+ },
+ {
+  "n": "wt_kacheln_1",
+  "wait": 200,
+  "shot": false,
+  "js": "window.G.PERF.settle(35000, 750).then(v => JSON.stringify({ fertig: v, gebaut: [...window.G.TILES.values()].filter(t => t.built).length, autos: window.G.staticParked.length }))"
+ },
+ {
+  "n": "wt_kacheln_2",
+  "wait": 200,
+  "shot": false,
+  "js": "window.G.PERF.settle(35000, 750).then(v => JSON.stringify({ fertig: v, gebaut: [...window.G.TILES.values()].filter(t => t.built).length, autos: window.G.staticParked.length }))"
+ },
+ {
+  "n": "wt_kacheln_3",
+  "wait": 200,
+  "shot": false,
+  "js": "window.G.PERF.settle(35000, 750).then(v => JSON.stringify({ fertig: v, gebaut: [...window.G.TILES.values()].filter(t => t.built).length, autos: window.G.staticParked.length }))"
+ },
+ {
   "n": "wt_parken_375",
   "wait": 300,
   "shot": false,
-  "js": "(() => { const G = window.G, A = G.staticParked.filter(s => s.active), im = (s, x, z, l, q) => { const dx = x - s.x, dz = z - s.z, fx = Math.sin(s.h), fz = Math.cos(s.h); return Math.abs(dx * fx + dz * fz) < l && Math.abs(dx * fz - dz * fx) < q; }; const zu = (L, l, q) => { const t = []; for (const s of A) for (const p of L) if (im(s, p[0], p[1], l, q)) { t.push([+p[0].toFixed(1), +p[1].toFixed(1)]); break; } return t; }; const F = k => G.WORLD.furniture.filter(f => f.k === k && !f.skip).map(f => [f.x, f.z]); const r = { autos: A.length, laternen: zu(G.lampSpots, 2.2, 0.95), baeume: zu(G.treeSpots, 2.2, 0.95), ampeln: zu(G.signalPoles.map(p => [p[0] ?? p.x, p[1] ?? p.z]), 2.2, 0.95), baenke: zu(F('bench'), 2.2, 0.95), koerbe: zu(F('waste_basket'), 2.2, 0.95), raeder: zu(G.KRAD.liste.filter(q => q.active).map(q => [q.x, q.z]), 2.2, 0.95), hindernis: A.filter(s => G.barrierHit(s.x, s.z, 0.9)).length }; window.__park = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Array.isArray(v) ? v.length : v])); return JSON.stringify({ ...window.__park, stellen: [...r.laternen, ...r.baeume, ...r.raeder].slice(0, 6) }); })()",
-  "expect": "window.__park && window.__park.autos > 200 && ['laternen','baeume','ampeln','baenke','koerbe','raeder','hindernis'].every(k => window.__park[k] === 0)"
+  "js": "(async () => { const G = window.G; const kacheln = [...G.TILES.values()].filter(t => t.built).length, A = G.staticParked.filter(s => s.active), im = (s, x, z, l, q) => { const dx = x - s.x, dz = z - s.z, fx = Math.sin(s.h), fz = Math.cos(s.h); return Math.abs(dx * fx + dz * fz) < l && Math.abs(dx * fz - dz * fx) < q; }; const zu = (L, l, q) => { const t = []; for (const s of A) for (const p of L) if (im(s, p[0], p[1], l, q)) { t.push([+p[0].toFixed(1), +p[1].toFixed(1)]); break; } return t; }; const F = k => G.WORLD.furniture.filter(f => f.k === k && !f.skip).map(f => [f.x, f.z]); const r = { kacheln, autos: A.length, laternen: zu(G.lampSpots, 2.2, 0.95), baeume: zu(G.treeSpots, 2.2, 0.95), ampeln: zu(G.signalPoles.map(p => [p[0] ?? p.x, p[1] ?? p.z]), 2.2, 0.95), baenke: zu(F('bench'), 2.2, 0.95), koerbe: zu(F('waste_basket'), 2.2, 0.95), raeder: zu(G.KRAD.liste.filter(q => q.active).map(q => [q.x, q.z]), 2.2, 0.95), hindernis: A.filter(s => G.barrierHit(s.x, s.z, 0.9)).length }; window.__park = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Array.isArray(v) ? v.length : v])); return JSON.stringify({ ...window.__park, stellen: [...r.laternen, ...r.baeume, ...r.raeder].slice(0, 6) }); })()",
+  "expect": "window.__park && window.__park.autos > 250 && ['laternen','baeume','ampeln','baenke','koerbe','raeder','hindernis'].every(k => window.__park[k] === 0)"
  },
  {
   "n": "wt_f3_377",
   "wait": 300,
   "shot": false,
-  "js": "(async () => { const G = window.G, a = await G.PERF.measure({ frames: 40, maxMs: 20000, groups: false }), b = await G.PERF.measure({ frames: 40, maxMs: 20000, groups: true }); window.__f3 = { ohne: a.cpuMs.mean, mit: b.cpuMs.mean, calls: b.calls, parkautos: G.staticParked.length }; return JSON.stringify(window.__f3); })()",
+  "js": "(async () => { const G = window.G, m = g => G.PERF.measure({ frames: 8, maxMs: 12000, groups: g }); await m(true); /* aufwärmen: Shader */ const a = await m(false), b = await m(true); window.__f3 = { ohne: a.cpuMs.mean, mit: b.cpuMs.mean, calls: b.calls, parkautos: G.staticParked.length }; return JSON.stringify(window.__f3); })()",
   "expect": "window.__f3 && window.__f3.mit < window.__f3.ohne * 1.5 + 8"
  },
  {
