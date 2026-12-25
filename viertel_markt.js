@@ -442,13 +442,16 @@ export function baueMarkt(K) {
     M.stoff.map = X.canvasTex(1024, 1024, zeichneAtlas, 1, 1); M.stoff.map.wrapT = T.ClampToEdgeWrapping;
     M.karten.map = X.canvasTex(KB, KH, zeichneKarten, 1, 1); M.karten.map.wrapS = M.karten.map.wrapT = T.ClampToEdgeWrapping; M.karten.emissiveMap = M.karten.map; M.stoff.emissiveMap = M.stoff.map;
     M.glow.map = X.canvasTex(64, 64, (c, w, h) => { const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.32)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
-    K.sperre(sperrStand); K.sperre(sperrSegs); S.fertig(group);
+    S.fertig(group);
     teile = group.children.map(m => ({ m, nc: nCafe.get(m.material) || 0, n: m.geometry.attributes.position.count }));
     for (const t of teile) if (t.m.material === M.licht || t.m.material === M.karten || t.m.material === M.glanz) t.m.castShadow = false; // nur große Formen werfen Schatten
     kleinMesh = instMesh(kug, INS); INS.forEach(([m]) => orig.push(m)); zust = '';
     group.userData.staende = orte.concat(neuePlaetze).map(({ art, x, z, nx, nz }) => ({ art, x, z, nx, nz })); X.marktGruppe = group; // für markt.js (#317): erst jetzt, mit Sperren; abgebaut hat die Gruppe keinen parent mehr
   };
+  // Hindernisse nur, solange Stände und Tische zu sehen sind: nachts stand man sonst vor unsichtbaren Wänden
+  const los = { markt: null, cafe: null }, sperren = (k, an, segs) => { if (an && !los[k]) los[k] = K.sperre(segs); else if (!an && los[k]) { los[k](); los[k] = null; } };
   const anwenden = (markt, cafe, nacht) => {
+    sperren('markt', markt, sperrStand); sperren('cafe', cafe, sperrSegs);
     for (const t of teile) { if (t.m.material === M.licht || t.m.material === M.glow) { t.m.visible = cafe && (t.m.material === M.licht || nacht); continue; }
       const von = cafe ? 0 : t.nc, bis = markt ? t.n : t.nc; t.m.geometry.setDrawRange(von, Math.max(0, bis - von)); t.m.visible = bis > von; }
     if (kleinMesh) { for (let i = 0; i < INS.length; i++) kleinMesh.setMatrixAt(i, (i < nKleinCafe ? cafe : markt) ? orig[i] : nullM); kleinMesh.instanceMatrix.needsUpdate = true; kleinMesh.visible = markt || cafe; }

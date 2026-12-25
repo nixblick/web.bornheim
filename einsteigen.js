@@ -1,8 +1,19 @@
 // Ein- und Aussteigen (#273, aus game.js ausgelagert, Verhalten unverändert): E/F am Fahrzeug, Rad wieder aufstellen,
 // Voi bezahlen, Fahrer aus dem Wagen holen, Fahrzeugname einblenden und Aussteigen an eine freie Stelle neben dem Fahrzeug.
+import { radZuerst } from './kulissenrad.js';
 /** @param {any} CTX Objekte aus game.js; started als Getter, weil game.js sie neu zuweist oder erst später anlegt */
 export function initEinsteigen(CTX) {
-  const { THREE, activateParked, addHelmet, barrierHit, cars, dropRider, floorAt, hurtPlayer, playAnim, player, raiseWanted, remountable, sfx, showMsg, solidAt, spawnPedAt, staticParked, surfAt, tipBike } = CTX;
+  const { KRAD, THREE, activateParked, addHelmet, barrierHit, cars, dropRider, floorAt, hurtPlayer, playAnim, player, raiseWanted, remountable, sfx, showMsg, solidAt, spawnPedAt, staticParked, surfAt, tipBike } = CTX;
+  /** Was E gerade nehmen würde: { c } echtes Fahrzeug, { sp } Auto der Parkreihe, { rad } abgestelltes Rad, sonst null */
+  function ziel() {
+    let best = null, bd = 4, sb = null, sd = 3.6;
+    for (const c of cars) { if (c.userData.mode === 'wreck' && !remountable(c.userData)) continue; const d = c.position.distanceTo(player.pos) - (c.userData.cannon ? 3 : c.userData.heli ? 4.5 : 0); if (d < bd) { bd = d; best = c; } }
+    for (const sp of staticParked) { if (!sp.active) continue; const dx = sp.x - player.pos.x; if (dx > sd || dx < -sd) continue; const d = Math.hypot(dx, sp.z - player.pos.z); if (d < sd) { sd = d; sb = sp; } }
+    if (sb && best && sd < bd && !best.userData.bike) best = null; // das Auto direkt vor der Nase, nicht das fahrbare vier Meter weiter
+    const r = KRAD.naechstes(player.pos.x, player.pos.z, player.pos.y), bu = best && best.userData;
+    if (r && (best ? (bu.bike || bu.cannon || bu.heli ? r.d < bd : radZuerst(r.d, bd)) : !sb || radZuerst(r.d, sd))) return { rad: r.rad };
+    return best ? { c: best } : sb ? { sp: sb } : null;
+  }
   function toggleCar(key) {
     if (!CTX.started || player.dead) return;
     if (player.car) { const c = player.car, u = c.userData; if (u.heli) { if (!u.landed) { showMsg('ERST LANDEN', 900); return; } exitCar(); return; }
@@ -13,9 +24,7 @@ export function initEinsteigen(CTX) {
       u.shove = av > 3 && !u.sunk ? new THREE.Vector2(Math.sin(u.heading) * v, Math.cos(u.heading) * v) : null; u.shoveSpin = 0;
       if (key && !u.bike && av > 8 && !u.sunk) { hurtPlayer('boom', Math.min(30, (av - 8) * 1.5)); showMsg('ABSPRUNG BEI FAHRT', 900); }
       return; }
-    let best = null, bd = 4;
-    for (const c of cars) { if (c.userData.mode === 'wreck' && !remountable(c.userData)) continue; const d = c.position.distanceTo(player.pos) - (c.userData.cannon ? 3 : c.userData.heli ? 4.5 : 0); if (d < bd) { bd = d; best = c; } }
-    if (!best) { let sb = null, sd = 3.6; for (const sp of staticParked) { if (!sp.active) continue; const d = Math.hypot(sp.x - player.pos.x, sp.z - player.pos.z); if (d < sd) { sd = d; sb = sp; } } if (!sb) return; best = activateParked(sb); }
+    const zl = ziel(); if (!zl) return; const best = zl.c || (zl.rad ? KRAD.nimm(zl.rad) : activateParked(zl.sp));
     const u = best.userData;
     if (remountable(u)) { best.rotation.z = 0; u.hp = u.moto ? 90 : 40; u.wreckT = 0; u.speed = 0; showMsg(u.moto ? 'MOTORRAD AUFGESTELLT' : 'RAD AUFGESTELLT', 900); }
     if (u.voi) { if (player.money < 1) { showMsg('VOI: ZU WENIG GELD', 1200); return; } player.money -= 1; u.voiT = 0; showMsg('VOI ENTSPERRT · 1 € + 2 € JE MINUTE', 1600); }
@@ -42,5 +51,5 @@ export function initEinsteigen(CTX) {
     if (player.mesh.userData.hand) player.mesh.userData.hand.rotation.set(0, Math.PI, 0);
     player.mesh.userData.curAnim = null; playAnim(player.mesh, 'idle', { fade: 0 });
   }
-  return { toggleCar, exitCar };
+  return { ziel, toggleCar, exitCar };
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-25
+
+- Autos und Räder kommen los (André, Gaming-PC): Wer neben einer Bank, einem Poller oder einem Zaun stand, konnte sich keinen Zentimeter bewegen. Aus einem Hindernis heraus geht es jetzt immer, durch einen Zaun hindurch weiterhin nicht (`hindernis.js`). Aus engen Parklücken kommt man mit eingeschlagenem Lenkrad.
+- Abgestellte Räder an den Fahrradständern sind nutzbar: E nimmt das Rad, vor dem man steht (`kulissenrad.js`). Bisher waren sie nur Kulisse. Der Hinweistext nennt genau das Fahrzeug, das E nimmt.
+- Autos parken nicht mehr auf Bänken, Pollern und Automaten.
+- Marktstände und Cafétische am Uhrtürmchen sind nachts keine unsichtbaren Hindernisse mehr.
+- Neue Proben `losfahren-mittel`, `losfahren-hoch`, `losfahren-berger` und Test `tools/losfahren.test.mjs`. Gefunden und geprüft im Tandem mit Antigravity (`docs/AUSTAUSCH-fahrzeuge.md`).
+
 ## 2026-12-24
 
 - Der Datenschutztext nennt jetzt vollständig, was der eigene Besucherzähler speichert, samt Löschfrist und Sicherungskopie. Neben „Do Not Track“ gilt auch „Global Privacy Control“; der Zähler selbst beachtet beides seit heute.

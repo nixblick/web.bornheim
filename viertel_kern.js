@@ -62,8 +62,10 @@ export function kontext(X, mitte, fronten, frei) {
     quader(f, w, h, d, s, y, o) { return K.setze(new THREE.BoxGeometry(w, h, d), f, s, y, o); },
     /** Geometrie aus dem Frontrahmen (x nach rechts, y hoch, z nach außen) in die Welt setzen. */
     setze(g, f, s, y, o) { const m = new THREE.Matrix4().set(f.ux, 0, f.nx, f.ax + f.ux * s + f.nx * o, 0, 1, 0, y, f.uz, 0, f.nz, f.az + f.uz * s + f.nz * o, 0, 0, 0, 1); g.applyMatrix4(m); return g; },
-    /** Hindernisse für Figuren und Autos: Strecken [ax, az, bx, bz, höhe] */
-    sperre(segs) { if (X.sperre) frei.push(X.sperre(segs)); } };
+    /** Hindernisse für Figuren und Autos: Strecken [ax, az, bx, bz, höhe]; gibt die Funktion zum vorzeitigen Entfernen zurück */
+    sperre(segs) { if (!X.sperre) return () => {}; const f = X.sperre(segs); frei.push(f); return () => { const i = frei.indexOf(f); if (i >= 0) { frei.splice(i, 1); f(); } }; },
+    /** Abgestelltes Rad, das man nehmen kann (kulissenrad.js): { x, y, z, h, weg() } */
+    rad(r) { if (X.radDazu) frei.push(X.radDazu(r)); } };
   return K;
 }
 
