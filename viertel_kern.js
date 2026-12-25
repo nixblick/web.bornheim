@@ -63,7 +63,9 @@ export function kontext(X, mitte, fronten, frei) {
     /** Geometrie aus dem Frontrahmen (x nach rechts, y hoch, z nach außen) in die Welt setzen. */
     setze(g, f, s, y, o) { const m = new THREE.Matrix4().set(f.ux, 0, f.nx, f.ax + f.ux * s + f.nx * o, 0, 1, 0, y, f.uz, 0, f.nz, f.az + f.uz * s + f.nz * o, 0, 0, 0, 1); g.applyMatrix4(m); return g; },
     /** Hindernisse für Figuren und Autos: Strecken [ax, az, bx, bz, höhe] */
-    sperre(segs) { if (X.sperre) frei.push(X.sperre(segs)); } };
+    sperre(segs) { if (!X.sperre) return () => {}; const f = X.sperre(segs); frei.push(f); return f; },
+    /** Abgestelltes Rad, das man nehmen kann (kulissenrad.js): { x, z, h, weg() } */
+    rad(r) { if (X.radDazu) frei.push(X.radDazu(r)); } };
   return K;
 }
 

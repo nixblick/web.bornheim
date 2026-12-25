@@ -1,6 +1,7 @@
 // KI-Verkehr (#273, aus game.js ausgelagert, Verhalten unverändert): Fahrzeuge einsetzen (Autos, Räder, Motorräder,
 // Busse, Rettungswagen, Streife), Höhe auf Brücken, Fahrspur und Fahren entlang der Straßen samt Abbiegen, die KI-Fahrzeuge
 // je Bild (Fahren, Ampeln, Wracks wegräumen, ferne Autos recyceln, Nachschub).
+import { parkplatzFrei } from './hindernis.js';
 /** @param {any} CTX Objekte aus game.js; player, bildNr, worldT, POCKET, opts als Getter, weil game.js sie neu zuweist oder erst später anlegt */
 export function initVerkehr(CTX) {
   const { BUSLINES, BUS_DISP, CAR_TPL, CAR_VIS, CITY, TH, THREE, addHelmet, addRider, aheadOf, barrierHit, camera, canvasTex, carFx, carInstBegin, carInstTake, carTerrain, cars, clamp, disposeCar, lerpAngle, makeAmbulance, makeBike, makeCar, makeMoto, moveWithCollision, nearPoint, nodesNear, onOtherRoad, peds, pick, policeAI, poseBikeRider, randomRoadPoint, rnd, roadsDrivable, roadsNear, scene, sfx, shootables, shoveCar, showMsg, sideGuard, signalRed, signalsNear, solidAt, staticParked, unshoot } = CTX;
@@ -19,7 +20,8 @@ export function initVerkehr(CTX) {
         if (p.road.ped || p.road.w < 5 || p.road.w > 9.5) return null;
         for (const sp of staticParked) if (sp.active && (sp.x - sx) ** 2 + (sp.z - sz) ** 2 < 30) return null;
         const ex = Math.sin(sh) * 2.2, ez = Math.cos(sh) * 2.2;
-        if (onOtherRoad(sx + ex, sz + ez, p.road, 1.5) || onOtherRoad(sx - ex, sz - ez, p.road, 1.5) || nearPoint(sx, sz, signalsNear(sx, sz), 10) || nearPoint(sx, sz, CITY.stops, 12) || nearPoint(sx, sz, CITY.crossings, 7)) return null; } }
+        if (onOtherRoad(sx + ex, sz + ez, p.road, 1.5) || onOtherRoad(sx - ex, sz - ez, p.road, 1.5) || nearPoint(sx, sz, signalsNear(sx, sz), 10) || nearPoint(sx, sz, CITY.stops, 12) || nearPoint(sx, sz, CITY.crossings, 7)) return null; }
+      if (bike ? barrierHit(sx, sz, 0.4) : !parkplatzFrei(barrierHit, sx, sz, sh)) return null; } // nicht in Bänke, Poller, Zäune stellen
     const fr = bike ? 0.8 : 1.8;
     if (solidAt(sx, sz) >= 0 || solidAt(sx + fr, sz) >= 0 || solidAt(sx - fr, sz) >= 0 || solidAt(sx, sz + fr) >= 0 || solidAt(sx, sz - fr) >= 0) return null;
     const c = moto ? makeMoto() : bike ? makeBike() : amb ? makeAmbulance() : makeCar(police, wantBus ? 'bus' : null); c.position.set(sx, roadY(p.road, p.x, p.z), sz);

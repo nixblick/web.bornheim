@@ -294,8 +294,8 @@ export function bauePlatz(K) {
   const M = { eisen: mat({ roughness: 0.52, metalness: 0.4 }), holz: mat({ map: holzT, roughness: 0.78, metalness: 0 }), stein: mat({ roughness: 0.92, metalness: 0 }), laub: mat({ map: laubT, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.82, metalness: 0 }), plakat: new THREE.MeshStandardMaterial({ map: plakatT, roughness: 0.82, metalness: 0 }) };
   const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (rt, rb, h, s = 10, open = false) => new THREE.CylinderGeometry(rt, rb, h, s, 1, open), ico = (r, d = 0) => new THREE.IcosahedronGeometry(r, d), torus = (R, r, rs, ts) => new THREE.TorusGeometry(R, r, rs, ts);
   /** Bezugsrahmen: Ort, Drehung um y (0 = vorn nach +z) und seitliche Neigung rx; Aufruf p(Material, Geometrie, Farbe, Ort, Drehung, Maßstab) */
-  const bei = (x, y, z, ry = 0, rx = 0) => { const W = new THREE.Matrix4().makeRotationY(ry).multiply(new THREE.Matrix4().makeRotationX(rx)).setPosition(x, y, z);
-    return (m, g, farbe, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) => { mM.compose(mV.set(p[0], p[1], p[2]), mQ.setFromEuler(mE.set(r[0], r[1], r[2], 'YXZ')), mS.set(s[0], s[1], s[2])); g.applyMatrix4(mM.premultiply(W)); sam.add(m, g, farbe); }; };
+  const bei = (x, y, z, ry = 0, rx = 0, ziel = sam) => { const W = new THREE.Matrix4().makeRotationY(ry).multiply(new THREE.Matrix4().makeRotationX(rx)).setPosition(x, y, z);
+    return (m, g, farbe, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) => { mM.compose(mV.set(p[0], p[1], p[2]), mQ.setFromEuler(mE.set(r[0], r[1], r[2], 'YXZ')), mS.set(s[0], s[1], s[2])); g.applyMatrix4(mM.premultiply(W)); ziel.add(m, g, farbe); }; };
   /** Rohr zwischen zwei Punkten (im Bezugsrahmen) */
   const rohr = (a, b, r, seg = 5) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz) || 1e-6, g = cyl(r, r, l, seg); g.applyQuaternion(mQ.setFromUnitVectors(UP, mD.set(dx / l, dy / l, dz / l))); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); return g; };
   const grund = (x, z) => belagY(x, z), sperren = [];
@@ -407,7 +407,8 @@ export function bauePlatz(K) {
         last = [x, z]; const p = bei(x, grund(x, z), z); p(M.eisen, new THREE.LatheGeometry(prof, 10), 0x353a3d);  seg(x, z, 0.1, 0, 0.9); layout.poller.push([x, z, 0.12]); } } } }
 
   // ---- Fahrräder an den Ständern ----
-  const fahrrad = (x, z, ry, farbe) => { const p = bei(x, grund(x, z), z, ry, 0.2), RC = 0xb0b4b6, SW = 0x18191b;
+  const fahrrad = (x, z, ry, farbe) => { const eigen = K.sammler(), p = bei(x, grund(x, z), z, ry, 0.2, eigen), // eigenes Netz je Rad: man kann es nehmen
+     RC = 0xb0b4b6, SW = 0x18191b;
     for (const wx of [-0.5, 0.5]) { p(M.eisen, torus(0.31, 0.024, 4, 20), SW, [wx, 0.335, 0]); p(M.eisen, torus(0.285, 0.006, 3, 20), RC, [wx, 0.335, 0]); p(M.eisen, cyl(0.022, 0.022, 0.09, 6).rotateX(PI / 2), RC, [wx, 0.335, 0]);
       for (let k = 0; k < 4; k++) p(M.eisen, box(0.56, 0.004, 0.004), 0x9a9ea0, [wx, 0.335, 0.0], [0, 0, k * PI / 4]); }
     const BB = [0, 0.3, 0], H1 = [0.33, 0.88, 0], H2 = [0.37, 0.7, 0], S0 = [-0.15, 0.84, 0];
@@ -415,12 +416,14 @@ export function bauePlatz(K) {
     for (const sd of [-1, 1]) { p(M.eisen, rohr(BB, [-0.5, 0.335, sd * 0.05], 0.011), farbe); p(M.eisen, rohr(S0, [-0.5, 0.335, sd * 0.05], 0.01), farbe); p(M.eisen, rohr(H2, [0.5, 0.335, sd * 0.04], 0.012), 0x4a4d50); p(M.eisen, box(0.17, 0.018, 0.02), 0x3a3c3e, [0, 0.3, sd * 0.1], [0, 0, sd * 0.3]); }
     p(M.eisen, rohr(S0, [-0.16, 0.95, 0], 0.012), 0x6a6e70); p(M.eisen, box(0.2, 0.04, 0.11), SW, [-0.18, 0.96, 0], [0, 0, 0.06]); p(M.eisen, rohr(H1, [0.31, 0.98, 0], 0.011), 0x6a6e70);
     p(M.eisen, cyl(0.011, 0.011, 0.56, 6).rotateX(PI / 2), 0x2a2c2e, [0.3, 0.99, 0]); for (const sd of [-1, 1]) p(M.eisen, cyl(0.016, 0.016, 0.1, 6).rotateX(PI / 2), SW, [0.3, 0.99, sd * 0.27]);
-    p(M.eisen, box(0.3, 0.012, 0.11), 0x2a2c2e, [-0.4, 0.5, 0]); p(M.eisen, rohr([-0.4, 0.5, 0], [-0.5, 0.335, 0], 0.008), 0x6a6e70); p(M.eisen, rohr([-0.12, 0.28, 0.02], [-0.12, 0.034, 0.1666], 0.008), 0x4a4d50); };
+    p(M.eisen, box(0.3, 0.012, 0.11), 0x2a2c2e, [-0.4, 0.5, 0]); p(M.eisen, rohr([-0.4, 0.5, 0], [-0.5, 0.335, 0], 0.008), 0x6a6e70); p(M.eisen, rohr([-0.12, 0.28, 0.02], [-0.12, 0.034, 0.1666], 0.008), 0x4a4d50);
+    const rg = new THREE.Group(); eigen.fertig(rg, { schatten: false }); group.add(rg); const los = K.sperre([[x - Math.cos(ry) * 0.8, z + Math.sin(ry) * 0.8, x + Math.cos(ry) * 0.8, z - Math.sin(ry) * 0.8, 1.0]]);
+    if (K.rad) K.rad({ x, z, h: ry + PI / 2, weg: () => { rg.visible = false; los(); } }); };
   { const FARBEN = [0x2f5f7a, 0x7a2f2f, 0x2c2e31, 0x6e6a55, 0xb8b8b0, 0x3a5e3a, 0x8a6a2a];
     for (const [x, z] of [[-187.58, 445.29], [-220.77, 441.03], [-163.39, 432.61], [-231.03, 422.93]]) { // quer zur nächsten Straße, nebeneinander entlang der Straße
       let best = null, bd = 1e9; for (const sg of segs) { const d = dSeg(x, z, sg[0], sg[1], sg[2], sg[3]); if (d < bd) { bd = d; best = sg; } }
       const dx = best ? best[2] - best[0] : 1, dz = best ? best[3] - best[1] : 0, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, ry = Math.atan2(-ux, -uz);
-      [-1.2, 1.2].forEach((o, k) => { const bx2 = x + ux * o, bz2 = z + uz * o; if (X.solidAt(bx2, bz2) >= 0 || rand(bx2, bz2) < 0.4) return; fahrrad(bx2, bz2, ry + k * PI, FARBEN[Math.floor(rnd() * FARBEN.length)]); seg(bx2, bz2, 0.8, ry + k * PI, 1.0); layout.raeder.push([bx2, bz2, 0.8]); }); } }
+      [-1.2, 1.2].forEach((o, k) => { const bx2 = x + ux * o, bz2 = z + uz * o; if (X.solidAt(bx2, bz2) >= 0 || rand(bx2, bz2) < 0.4) return; fahrrad(bx2, bz2, ry + k * PI, FARBEN[Math.floor(rnd() * FARBEN.length)]); layout.raeder.push([bx2, bz2, 0.8]); }); } }
 
   // ---- Automaten aus game.js (OSM vending_machine: roter Kasten 0,8 x 1,8 x 0,6 m, nach der nächsten Straße gedreht, mit 30 % Wahrscheinlichkeit): neutrale graue Hülle darüber, Frontscheibe mit Fächern, nachts beleuchtetes Feld ----
   { const autos = []; for (const [, t] of X.TILES || []) for (const f of (t.data && t.data.furniture) || []) if (f.k === 'vending_machine' && mitte(f.x, f.z) < R_BELAG) autos.push([f.x, f.z]);
