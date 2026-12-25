@@ -24,22 +24,6 @@
   "expect": "window.__gel && !window.__gel.fehlt && window.__gel.quer_rest_m > 1.5 && window.__gel.rueckwand_rest_m > 1.5 && window.__gel['autos_im_geländer'] === 0"
  },
  {
-  "n": "wt_ankunft_374",
-  "wait": 300,
-  "shot": false,
-  "js": "(async () => { const G = window.G, P = G.player, find = () => G.scene.children.filter(o => o.userData && o.userData.st === 'bornheim mitte' && o.userData.frei).sort((a, b) => Math.hypot(a.position.x + 233, a.position.z - 454) - Math.hypot(b.position.x + 233, b.position.z - 454))[0]; const da = () => { const e = find(); return e && Math.hypot(e.position.x + 233, e.position.z - 454) < 6 ? e : null; }; const e = da(), c = Math.cos(e.rotation.y), s = Math.sin(e.rotation.y), ox = e.position.x, oz = e.position.z, x = ox - 1.25 * c + 1.9 * s, z = oz + 1.25 * s + 1.9 * c; P.pos.set(ox, G.TH(ox, oz + 330), oz + 330); const weg = await warteBis(() => !da(), 20000); P.pos.set(x, G.TH(x, z), z); const zurueck = await warteBis(() => !!da(), 20000); await new Promise(r => setTimeout(r, 1500)); window.__aus = { abgebaut: weg, wieder_da: zurueck, im_gelaender: G.barrierHit(P.pos.x, P.pos.z, 0.3), versetzt_m: +Math.hypot(P.pos.x - x, P.pos.z - z).toFixed(2) }; return JSON.stringify(window.__aus); })()",
-  "expect": "window.__aus && window.__aus.abgebaut && window.__aus.wieder_da && !window.__aus.im_gelaender"
- },
- {
-  "n": "wt_zurueck",
-  "x": -215,
-  "z": 440,
-  "wait": 3000,
-  "shot": false,
-  "js": "warteBis(() => window.G.VIERTEL.fertig, 50000)",
-  "expect": "window.G.VIERTEL.fertig"
- },
- {
   "n": "wt_kacheln_1",
   "wait": 200,
   "shot": false,
@@ -47,12 +31,6 @@
  },
  {
   "n": "wt_kacheln_2",
-  "wait": 200,
-  "shot": false,
-  "js": "window.G.PERF.settle(35000, 750).then(v => JSON.stringify({ fertig: v, gebaut: [...window.G.TILES.values()].filter(t => t.built).length, autos: window.G.staticParked.length }))"
- },
- {
-  "n": "wt_kacheln_3",
   "wait": 200,
   "shot": false,
   "js": "window.G.PERF.settle(35000, 750).then(v => JSON.stringify({ fertig: v, gebaut: [...window.G.TILES.values()].filter(t => t.built).length, autos: window.G.staticParked.length }))"
@@ -77,5 +55,12 @@
   "x": -229,
   "z": 444,
   "shot": true
+ },
+ {
+  "n": "wt_ankunft_374",
+  "wait": 300,
+  "shot": false,
+  "js": "(async () => { const G = window.G, P = G.player, find = () => G.scene.children.filter(o => o.userData && o.userData.st === 'bornheim mitte' && o.userData.frei).sort((a, b) => Math.hypot(a.position.x + 233, a.position.z - 454) - Math.hypot(b.position.x + 233, b.position.z - 454))[0]; const da = () => { const e = find(); return e && Math.hypot(e.position.x + 233, e.position.z - 454) < 6 ? e : null; }; const e = da(), c = Math.cos(e.rotation.y), s = Math.sin(e.rotation.y), ox = e.position.x, oz = e.position.z, x = ox - 1.25 * c + 1.9 * s, z = oz + 1.25 * s + 1.9 * c; P.pos.set(ox, G.TH(ox, oz + 330), oz + 330); P.mesh.position.copy(P.pos); const weg = await warteBis(() => !da(), 20000), dort = [Math.round(P.pos.x), Math.round(P.pos.z), !!(G.TILES.get(Math.floor(P.pos.x / G.TS) + '_' + Math.floor(P.pos.z / G.TS)) || {}).built]; P.pos.set(x, G.TH(x, z), z); const zurueck = await warteBis(() => !!da(), 20000); await new Promise(r => setTimeout(r, 1500)); window.__aus = { fern: dort, abgebaut: weg, wieder_da: zurueck, im_gelaender: G.barrierHit(P.pos.x, P.pos.z, 0.3), versetzt_m: +Math.hypot(P.pos.x - x, P.pos.z - z).toFixed(2) }; return JSON.stringify(window.__aus); })()",
+  "expect": "window.__aus && window.__aus.abgebaut && window.__aus.wieder_da && !window.__aus.im_gelaender"
  }
 ]
