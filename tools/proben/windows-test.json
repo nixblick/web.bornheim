@@ -61,6 +61,6 @@
   "wait": 300,
   "shot": false,
   "js": "(async () => { const G = window.G, P = G.player, find = () => G.scene.children.filter(o => o.userData && o.userData.st === 'bornheim mitte' && o.userData.frei).sort((a, b) => Math.hypot(a.position.x + 233, a.position.z - 454) - Math.hypot(b.position.x + 233, b.position.z - 454))[0]; const da = () => { const e = find(); return e && Math.hypot(e.position.x + 233, e.position.z - 454) < 6 ? e : null; }; const e = da(), c = Math.cos(e.rotation.y), s = Math.sin(e.rotation.y), ox = e.position.x, oz = e.position.z, x = ox - 1.25 * c + 1.9 * s, z = oz + 1.25 * s + 1.9 * c; P.pos.set(ox, G.TH(ox, oz + 330), oz + 330); P.mesh.position.copy(P.pos); const weg = await warteBis(() => !da(), 20000), dort = [Math.round(P.pos.x), Math.round(P.pos.z), !!(G.TILES.get(Math.floor(P.pos.x / G.TS) + '_' + Math.floor(P.pos.z / G.TS)) || {}).built]; P.pos.set(x, G.TH(x, z), z); const zurueck = await warteBis(() => !!da(), 20000); await new Promise(r => setTimeout(r, 1500)); window.__aus = { fern: dort, abgebaut: weg, wieder_da: zurueck, im_gelaender: G.barrierHit(P.pos.x, P.pos.z, 0.3), versetzt_m: +Math.hypot(P.pos.x - x, P.pos.z - z).toFixed(2) }; return JSON.stringify(window.__aus); })()",
-  "expect": "window.__aus && window.__aus.abgebaut && window.__aus.wieder_da && !window.__aus.im_gelaender"
+  "expect": "window.__aus && window.__aus.abgebaut && window.__aus.wieder_da && window.__aus.stelle_im_gelaender && !window.__aus.im_gelaender && window.__aus.versetzt_m > 0.3 && window.__aus.versetzt_m < 5"
  }
 ]
