@@ -37,22 +37,22 @@ export function initDebugOverlay(G) {
   const push = (a, v) => { a.push(v); if (a.length > MAXN) a.shift(); };
 
   // Gruppe eines Draw-Calls aus vorhandenen Kennungen; was nicht erkennbar ist, landet in „sonstige“
-  const inList = (o, list) => { for (let p = o; p; p = p.parent) if (list.includes(p)) return true; return false; };
+  const inSet = (o, set) => { for (let p = o; p; p = p.parent) if (set.has(p)) return true; return false; };
   const lampMeshes = () => { const s = new Set(); for (const l of G.lampSpots || []) { if (l.lm) s.add(l.lm); if (l.hm) s.add(l.hm); if (l.spotM) s.add(l.spotM); if (l.pts) s.add(l.pts); } return s; };
-  let LAMPS = new Set(), lampT = 0;
-  let TGRP = new Set(); const inTile = o => { for (let p = o.parent; p; p = p.parent) if (TGRP.has(p)) return true; return false; };
+  let LAMPS = new Set(), PARK = new Set(), CARS = new Set(), PEDS = new Set(), lampT = -1e9; // Mengen statt Listen: classify läuft je Draw-Call, die Suche über alle Parkautos kostete auf „Ultra“ 35 ms je Bild (#377)
+  let TRAMS = new Set(), TGRP = new Set(); const inTile = o => { for (let p = o.parent; p; p = p.parent) if (TGRP.has(p)) return true; return false; };
   function classify(o, camera, material) {
     const sc = G.sun && G.sun.shadow && G.sun.shadow.camera;
     const pass = camera === sc ? 'Schatten' : camera === G.camera ? (material === G.scene.overrideMaterial ? 'Normalen (AO)' : 'Szene') : 'Nachbearbeitung';
     if (pass === 'Nachbearbeitung') return [pass, 'Vollbild'];
     let g = 'sonstige';
     const geo = o.geometry, gp = geo && geo.parameters, mat = Array.isArray(o.material) ? o.material[0] : o.material;
-    if (inList(o, G.cars)) g = 'Autos'; else if (inList(o, G.peds) || inList(o, [G.player && G.player.mesh])) g = 'Figuren'; else if (inList(o, G.trams || [])) g = 'Bahnen';
+    if (inSet(o, CARS)) g = 'Autos'; else if (inSet(o, PEDS)) g = 'Figuren'; else if (inSet(o, TRAMS)) g = 'Bahnen';
     else if (LAMPS.has(o)) g = 'Laternen';
     else if (o.isInstancedMesh && gp && gp.radiusTop === 0.15 && gp.height === 2.2) g = 'Bäume';
     else if (o.isInstancedMesh && mat && (mat.alphaTest === 0.45 || (o.instanceColor && geo.type !== 'BufferGeometry' && /Icosahedron/.test(geo.type)) || (o.instanceColor && mat.color && mat.color.getHex() === 0xffffff && !mat.map))) g = 'Bäume';
     else if (o.userData && o.userData.carInst) g = 'Autos (instanziert)';
-    else if ((G.staticParked || []).some(sp => sp.refs && sp.refs.some(r => r.mesh === o))) g = 'Autos (geparkt)';
+    else if (PARK.has(o)) g = 'Autos (geparkt)';
     else if (!inTile(o) && o.parent && o.parent !== G.scene) g = 'Einzelmodelle (Gräber, Haltestellen, Wahrzeichen)';
     else if (mat && mat.vertexColors && mat.emissiveMap) g = 'Gebäude';
     else if (o.isPoints) g = 'Lichtpunkte';
@@ -71,7 +71,7 @@ export function initDebugOverlay(G) {
 
   function beginFrame() {
     renderer.info.reset();
-    if (groups) { byGroup = new Map(); byKey = new Map(); if (performance.now() - lampT > 2000) { LAMPS = lampMeshes(); lampT = performance.now(); TGRP = new Set([...G.TILES.values()].map(q => q.grp).filter(Boolean)); } }
+    if (groups) { byGroup = new Map(); byKey = new Map(); CARS = new Set(G.cars); PEDS = new Set(G.peds); if (G.player && G.player.mesh) PEDS.add(G.player.mesh); TRAMS = new Set(G.trams || []); if (performance.now() - lampT > 2000) { LAMPS = lampMeshes(); PARK = new Set(); for (const sp of G.staticParked || []) if (sp.refs) for (const r of sp.refs) PARK.add(r.mesh); lampT = performance.now(); TGRP = new Set([...G.TILES.values()].map(q => q.grp).filter(Boolean)); } }
     if (ext) { for (let i = pending.length - 1; i >= 0; i--) { const q = pending[i];
       if (gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) { if (!gl.getParameter(ext.GPU_DISJOINT_EXT)) push(gpu, gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(q); pending.splice(i, 1); } }
       if (pending.length < 8) { const q = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, q); return q; } }
