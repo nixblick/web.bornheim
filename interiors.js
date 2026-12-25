@@ -329,6 +329,10 @@ export function initInteriors(X, W, D, SH) {
       const [qx, qz] = X.pushOffRoads(p[0], p[1], 3.2); if (!Number.isNaN(qx) && Math.hypot(qx - p[0], qz - p[1]) < (st.sOnly ? 60 : 8)) { p[0] = qx; p[1] = qz; } p.off = true; } }
   // Austrittspunkt neben dem Abgang: frei und nicht auf der Fahrbahn
   function exitNear(x, z) { let [fx, fz] = outside(x, z); if (X.pushOffRoads) { const [qx, qz] = X.pushOffRoads(fx, fz, 1.2); if (!Number.isNaN(qx) && Math.hypot(qx - fx, qz - fz) < 15 && solidAt(qx, qz) < 0) { fx = qx; fz = qz; } }
+    scanT = 0; // Eingänge sofort nachsehen: in der Station waren sie abgebaut, das Geländer entsteht erst nach der Ankunft
+    return ausGelaender(fx, fz); }
+  /** Nächster freier Fleck, falls (fx, fz) in einem Geländer liegt */
+  function ausGelaender(fx, fz) {
     const aufGehweg = (qx, qz) => { if (!X.pushOffRoads) return true; const [ax, az] = X.pushOffRoads(qx, qz, 0.5); return Math.hypot(ax - qx, az - qz) < 0.1; };
     if (X.barrierNear && X.barrierNear(fx, fz, 0.45)) such: for (let r = 1; r < 6; r += 0.5) for (let k = 0; k < 12; k++) { const a = k / 6 * Math.PI, qx = fx + Math.cos(a) * r, qz = fz + Math.sin(a) * r; if (solidAt(qx, qz) < 0 && !X.barrierNear(qx, qz, 0.45) && aufGehweg(qx, qz)) { fx = qx; fz = qz; break such; } } /* nicht im Geländer herauskommen */
     return [fx, fz]; }
@@ -356,7 +360,8 @@ export function initInteriors(X, W, D, SH) {
   }
   function updateEntrances(dt) {
     scanT -= dt; if (scanT > 0) return; scanT = 1;
-    const want = new Set(); for (const s of metro.stations) for (let i = 0; i < s.entr.length; i++) { const p = s.entr[i]; if ((p[0] - player.pos.x) ** 2 + (p[1] - player.pos.z) ** 2 < 300 * 300) { const k = s.id + '#' + i; want.add(k); if (!entrGroups.has(k)) entrGroups.set(k, entranceMesh(p, s)); } }
+    let neu = false; const want = new Set(); for (const s of metro.stations) for (let i = 0; i < s.entr.length; i++) { const p = s.entr[i]; if ((p[0] - player.pos.x) ** 2 + (p[1] - player.pos.z) ** 2 < 300 * 300) { const k = s.id + '#' + i; want.add(k); if (!entrGroups.has(k)) { const g = entranceMesh(p, s); entrGroups.set(k, g); if (Math.hypot(g.position.x - player.pos.x, g.position.z - player.pos.z) < 4) neu = true; } } }
+    if (neu && !player.car) { const q = player.pos, [x, z] = ausGelaender(q.x, q.z); if (x !== q.x || z !== q.z) q.set(x, Math.max(q.y, TH(x, z)), z); } // Geländer entstand auf der Figur (Ankunft mit der U-Bahn): daneben stellen
     for (const s of metro.stations) { if (s.entr.length || (s.p[0] - player.pos.x) ** 2 + (s.p[1] - player.pos.z) ** 2 > 300 * 300) continue; const k = s.id + '#h'; want.add(k); if (!entrGroups.has(k)) entrGroups.set(k, surfaceStopMesh(s)); }
     for (const [k, g] of entrGroups) if (!want.has(k)) { scene.remove(g); if (g.userData.frei) g.userData.frei(); dropName(g.userData.st); entrGroups.delete(k); } /* Geometrie ist geteilt, nicht freigeben */
   }
