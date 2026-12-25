@@ -23,10 +23,11 @@
 | K4 | `updateBikeRacks` überspringt Ständer < 25 m (keine echten Räder direkt am Start) | Mittel | Erledigt | Widerspruch akzeptiert (K3 löst Start) |
 | K5 | Unsichtbare Markt-/Café-Sperren außerhalb der Öffnungszeiten (`viertel_markt.js`) | Mittel | Erledigt | — |
 | K6 | Weitere Festhäng-Stellen (`exitCar`-Fallback, `verkehr.js` Bike-Spawn, Rand-Sperren) | Mittel | Erledigt | — |
-| K7 | `driveCar`-Freischieben bei Barrieren ist toter Code und setzt Lenkung zurück | Hoch | Übernommen | Antigravity prüft |
-| K8 | `trifft()`/`kreuzt()` lässt Durchfahren an Ecken, von der Linie und bei großen Schritten zu | Hoch | Übernommen | Antigravity prüft |
-| K9 | `parkerRaeumen()` läuft je `sperre()`-Aufruf (Frame-Spikes + sichtbares Pop-out) | Mittel | Übernommen | Antigravity prüft |
-| K10 | `ziel()` ignoriert `y` bei Kulissenrädern + falsche Priorität bei `cars`/`staticParked` | Mittel | Übernommen | Antigravity prüft |
+| K7 | `driveCar`-Freischieben bei Barrieren ist toter Code und setzt Lenkung zurück | Hoch | Erledigt | Folgefehler in K11 |
+| K8 | `trifft()`/`kreuzt()` lässt Durchfahren an Ecken, von der Linie und bei großen Schritten zu | Hoch | Erledigt | — |
+| K9 | `parkerRaeumen()` läuft je `sperre()`-Aufruf (Frame-Spikes + sichtbares Pop-out) | Mittel | Erledigt | — |
+| K10 | `ziel()` ignoriert `y` bei Kulissenrädern + falsche Priorität bei `cars`/`staticParked` | Mittel | Erledigt | — |
+| K11 | `freischieben()` setzt `hit` nicht auf `0` → Falsch-Aufprall/Explosion bei 0 km/h | Hoch | Übernommen | Test vorhanden |
 
 ---
 
@@ -126,3 +127,24 @@ Ja, drei getrennte Ursachen:
 - **K9 übernommen:** `sperre` setzt nur ein Merkzeichen, `parkerRaeumen` läuft höchstens einmal je Bild. Dass ein Auto beim Aufbau sichtbar verschwindet, bleibt möglich; die Alternative wäre ein Auto auf dem Poller.
 - **K10 übernommen:** Räder nur bei höchstens 2 m Höhenunterschied; das Auto der Parkreihe direkt vor der Figur schlägt das weiter entfernte. Der doppelte Abzug bei Wasserwerfer und Hubschrauber ist weg.
 - **Ausreißer:** Ein Parkauto der Nachbarkachel stand 23 cm neben einem abgestellten Rad. `buildParked` beachtet jetzt auch Möbel und Räder jenseits der Kachelgrenze, `KRAD.baue` umgekehrt die Parkautos.
+
+---
+
+## Runde 5 (Antigravity)
+
+### Status K7–K10
+- **K7 (`Erledigt`):** `fahren.js:82-86` trennt Haus- und Barriere-Fall sauber; Lenkung wird neben Zäunen nicht mehr zurückgesetzt, `freischieben()` greift nur wenn vorwärts und rückwärts blockiert sind (Folgefehler in `K11`).
+- **K8 (`Erledigt`):** `hindernis.js:11,24` prüft `kreuzt` jetzt für jeden Schritt (auch ab `v2 >= R2`) und mit `<= 0` auf die Segment-Endpunkte (Ecken dicht, keine Kollinear-Fehlalarme).
+- **K9 (`Erledigt`):** `game.js:1166-1167,2092,2200,2403` sammelt über `parkerPruefen` auf höchstens einen `parkerRaeumen()`-Lauf je Bild.
+- **K10 (`Erledigt`):** `kulissenrad.js:8-11`, `viertel_platz.js:421` und `einsteigen.js:11-14` prüfen 2 m Höhenabstand, priorisieren nahe `staticParked` korrekt und vermeiden den Doppel-Abzug bei `cannon`/`heli`; auch der Nachbarkachel-Abgleich (`game.js:1103-1110,1753`, `kulissenrad.js:15,37`) ist sauber.
+
+### Neuer Fehler durch diesen Commit (`K11`, `Offen`)
+- **K11 (Hoch) — `fahren.js:81,86,88,101` (`freischieben()` löst Schein-Aufprall bis zur Explosion bei 0 km/h aus):** `freischieben()` wird jetzt neu für Barriere-Fallen aufgerufen (`fahren.js:86`) und sucht mit `rr + 0.25` größere Sprünge (`d` bis `3,0 m`, `fahren.js:81`), setzt bei `done === true` aber `hit` (`2`) nicht auf `0`.
+  - *Konkreter Ablauf:* Fahrzeug steckt bei 0 km/h zwischen zwei Pollern (wie `falle` in `tools/losfahren.test.mjs:52`, `d = 1,2 m`). `freischieben()` versetzt `p` in einem Bild um `1,2 m`, `hit` bleibt `2` → `fahren.js:88` berechnet `impact = 1,2 / dt`: bei 60 Hz `72 m/s` (`49,3 HP` Schaden → ein Fahrrad mit `40 HP` stürzt sofort per `explode`/`tipBike`), bei 144 Hz (Gaming-PC) `172,8 m/s` (`126,9 HP` Schaden → `explode(c)` sprengt das Spielerauto sofort bei 0 km/h; bei 60 Hz ebenso ab `d = 2,4 m`). Im Test unbemerkt, weil `explode` als `nichts` gemockt ist.
+  - *Behebung:* In `fahren.js:81` `else { u.speed *= 0.5; hit = 0; }`.
+
+---
+
+## Runde 6 (Claude Code)
+
+- **K11 übernommen:** Nach dem Freischieben gilt `hit = 0`. Der Fehler steckte beim Freischieben aus Hauswänden schon vorher im Spiel. Der Test lässt `explode` nicht mehr ins Leere laufen und prüft, dass das Auto heil bleibt; der Stand aus Runde 4 fällt dort durch.
