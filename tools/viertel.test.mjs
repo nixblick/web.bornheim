@@ -24,6 +24,7 @@ for (const q of ['hoch', 'ultra']) { let alle = 0, dreiecke = 0;
   assert.deepEqual(fehler, []); assert.ok(V.fertig);
   for (const g of scene.children) { let calls = 0, tri = 0; g.traverse(o => { if (!o.isMesh) return; calls++; const p = o.geometry.attributes.position; for (let i = 0; i < p.array.length; i++) assert.ok(Number.isFinite(p.array[i]), g.name + ': NaN'); tri += (o.geometry.index ? o.geometry.index.count : p.count) / 3 * (o.isInstancedMesh ? o.count : 1); }); console.log(q, g.name, 'Draw-Calls', calls, 'Dreiecke', Math.round(tri)); alle += calls; dreiecke += tri; assert.ok(calls <= 14, g.name + ': zu viele Draw-Calls'); assert.ok(tri <= 90000, g.name + ': zu viele Dreiecke'); }
   console.log(q, 'zusammen', alle, 'Draw-Calls', Math.round(dreiecke), 'Dreiecke'); assert.ok(alle <= 45 && dreiecke <= 260000, 'Gesamtbudget');
+  { const tag = sperren - frei; world.hour = 2; V.update(0.6); const nachts = sperren - frei; world.hour = 11; V.update(0.6); assert.ok(nachts < tag, 'nachts keine Sperren unsichtbarer Marktstände'); assert.equal(sperren - frei, tag, 'morgens wieder da'); }
   opts.quality = 'niedrig'; V.update(1); assert.equal(scene.children.length, 0, 'Abbau'); assert.equal(sperren, frei, 'Sperren frei');
 }
 console.log('viertel: ok');

@@ -15,6 +15,8 @@ const poller = [[0.25, 0, 0.45, 0, 0.9]], zaun = [[-20, 2, 20, 2, 1.3]];
 { const q = fahre(zaun, { x: 0, z: 1.4 }, 0, 0.1); assert.ok(q.z < 1.41, 'auch nicht, wer schon dicht am Zaun steht, war ' + q.z); }
 { const q = fahre(zaun, { x: 0, z: 1.4 }, 0, -0.1); assert.ok(q.z < -3, 'aber weg vom Zaun'); }
 { const q = fahre(zaun, { x: 0, z: 1.4 }, 0.1, 0); assert.ok(q.x > 5, 'und am Zaun entlang'); }
+{ const q = fahre(zaun, { x: 0, z: 1.4 }, 0, 1.3, 1); assert.ok(q.z < 1.41, 'auch nicht mit einem großen Schritt auf die andere Seite, war ' + q.z); }
+{ const q = fahre(zaun, { x: 0, z: 1.4 }, 0, 3, 1); assert.ok(q.z < 1.41, 'auch nicht beim Freischieben über 3 m, war ' + q.z); }
 { const q = fahre(poller, { x: 0.35, z: -4 }, 0, 0.1); assert.ok(q.z < -1.1, 'ein Poller hält Autos von außen weiter auf'); }
 
 const hit = segs => (x, z, r) => trifft(segs, x, z, r, () => true);
