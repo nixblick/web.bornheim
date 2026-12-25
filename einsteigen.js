@@ -8,9 +8,10 @@ export function initEinsteigen(CTX) {
   function ziel() {
     let best = null, bd = 4, sb = null, sd = 3.6;
     for (const c of cars) { if (c.userData.mode === 'wreck' && !remountable(c.userData)) continue; const d = c.position.distanceTo(player.pos) - (c.userData.cannon ? 3 : c.userData.heli ? 4.5 : 0); if (d < bd) { bd = d; best = c; } }
-    if (!best) for (const sp of staticParked) { if (!sp.active) continue; const dx = sp.x - player.pos.x; if (dx > sd || dx < -sd) continue; const d = Math.hypot(dx, sp.z - player.pos.z); if (d < sd) { sd = d; sb = sp; } }
-    const r = KRAD.naechstes(player.pos.x, player.pos.z);
-    if (r && (best ? (best.userData.bike ? r.d < bd : radZuerst(r.d, bd)) : !sb || radZuerst(r.d, sd))) return { rad: r.rad };
+    for (const sp of staticParked) { if (!sp.active) continue; const dx = sp.x - player.pos.x; if (dx > sd || dx < -sd) continue; const d = Math.hypot(dx, sp.z - player.pos.z); if (d < sd) { sd = d; sb = sp; } }
+    if (sb && best && sd < bd && !best.userData.bike) best = null; // das Auto direkt vor der Nase, nicht das fahrbare vier Meter weiter
+    const r = KRAD.naechstes(player.pos.x, player.pos.z, player.pos.y), bu = best && best.userData;
+    if (r && (best ? (bu.bike || bu.cannon || bu.heli ? r.d < bd : radZuerst(r.d, bd)) : !sb || radZuerst(r.d, sd))) return { rad: r.rad };
     return best ? { c: best } : sb ? { sp: sb } : null;
   }
   function toggleCar(key) {

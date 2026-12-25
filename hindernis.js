@@ -8,7 +8,7 @@ export function abstandSq(px, pz, ax, az, bx, bz) {
 /** Kreuzt der Weg (vx, vz)–(x, z) die Strecke a–b? */
 function kreuzt(vx, vz, x, z, ax, az, bx, bz) {
   const seite = (px, pz, qx, qz, rx, rz) => (qx - px) * (rz - pz) - (qz - pz) * (rx - px);
-  return seite(ax, az, bx, bz, vx, vz) * seite(ax, az, bx, bz, x, z) < 0 && seite(vx, vz, x, z, ax, az) * seite(vx, vz, x, z, bx, bz) < 0;
+  return seite(ax, az, bx, bz, vx, vz) * seite(ax, az, bx, bz, x, z) < 0 && seite(vx, vz, x, z, ax, az) * seite(vx, vz, x, z, bx, bz) <= 0; // <= 0: auch genau durch einen Eckpunkt
 }
 
 /**
@@ -21,7 +21,7 @@ export function trifft(segs, x, z, r, hoch, vx, vz) {
   const R2 = (r + 0.15) * (r + 0.15);
   for (const [ax, az, bx, bz, h] of segs) {
     const d2 = abstandSq(x, z, ax, az, bx, bz);
-    if (vx !== undefined) { const v2 = abstandSq(vx, vz, ax, az, bx, bz); if (v2 < R2) { if (kreuzt(vx, vz, x, z, ax, az, bx, bz)) { if (hoch(h)) return true; continue; } if (d2 >= v2 - 1e-9) continue; } }
+    if (vx !== undefined) { const v2 = abstandSq(vx, vz, ax, az, bx, bz); if (kreuzt(vx, vz, x, z, ax, az, bx, bz)) { if (hoch(h)) return true; continue; } if (v2 < R2 && d2 >= v2 - 1e-9) continue; }
     if (d2 >= R2) continue;
     if (hoch(h)) return true;
   }

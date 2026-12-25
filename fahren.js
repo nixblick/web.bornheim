@@ -78,9 +78,12 @@ export function initFahren(CTX) {
         } return solidAt(x + fx * L2, z + fz * L2) >= 0 || solidAt(x - fx * L2, z - fz * L2) >= 0; };
     let bfx = Math.sin(u.heading), bfz = Math.cos(u.heading); const inBox = (x, z) => inBoxH(x, z, bfx, bfz);
     let hit = moveWithCollision(p, dx, dz, rr, undefined, inBox);
-    if (hit === 2 && (inBox(px0, pz0) || barrierHit(px0, pz0, rr))) { const fx0 = Math.sin(h0), fz0 = Math.cos(h0);
+    const freischieben = () => { /* steckt fest: entlang der kürzesten freien Richtung herausschieben */ let done = false; for (let d = 0.4; d <= 3.01 && !done; d += 0.4) for (let a = 0; a < 8 && !done; a++) { const ox = Math.sin(a * Math.PI / 4) * d, oz = Math.cos(a * Math.PI / 4) * d; if (!inBox(px0 + ox, pz0 + oz) && !barrierHit(px0 + ox, pz0 + oz, rr + 0.25)) { /* mit etwas Luft, sonst hängt es gleich wieder */ p.x = px0; p.z = pz0; if (moveWithCollision(p, ox, oz, rr, undefined, inBox) !== 2) done = true; } } if (!done) { /* keine freie Richtung: wie früher nur mit dem Kreis weiterfahren, statt stehen zu bleiben */ p.x = px0; p.z = pz0; hit = moveWithCollision(p, dx, dz, rr); } else u.speed *= 0.5; };
+    if (hit === 2 && inBox(px0, pz0)) { const fx0 = Math.sin(h0), fz0 = Math.cos(h0);
       if (!inBoxH(px0, pz0, fx0, fz0)) { /* die Lenkung hat eine Ecke in die Wand gedreht: altes Heading zurück und erneut versuchen */ u.heading = h0; u.steerS = 0; bfx = fx0; bfz = fz0; hit = moveWithCollision(p, dx, dz, rr, undefined, inBox); }
-      else { /* steckt in der Wand: entlang der kürzesten freien Richtung herausschieben */ let done = false; for (let d = 0.4; d <= 3.01 && !done; d += 0.4) for (let a = 0; a < 8 && !done; a++) { const ox = Math.sin(a * Math.PI / 4) * d, oz = Math.cos(a * Math.PI / 4) * d; if (!inBox(px0 + ox, pz0 + oz)) { p.x = px0; p.z = pz0; if (moveWithCollision(p, ox, oz, rr, undefined, inBox) !== 2) done = true; } } if (!done) { /* keine freie Richtung: wie früher nur mit dem Kreis weiterfahren, statt stehen zu bleiben */ p.x = px0; p.z = pz0; hit = moveWithCollision(p, dx, dz, rr); } else u.speed *= 0.5; } }
+      else freischieben(); }
+    else if (hit === 2 && barrierHit(px0, pz0, rr)) { // steht in Bank, Poller, Zaun: meist geht es rückwärts oder vorwärts hinaus (hindernis.js); nur wenn beides zu ist, freischieben
+      const zu = s => barrierHit(px0 + bfx * s, pz0 + bfz * s, rr, undefined, px0, pz0); if (zu(0.05) && zu(-0.05)) freischieben(); }
     // Aufprallwucht = Tempo, das die Wand geschluckt hat (Streifen kostet wenig, frontal viel)
     const impact = hit ? Math.hypot(dx - (p.x - px0), dz - (p.z - pz0)) / Math.max(dt, 1e-3) : 0;
     { const pre = (D.l / 2 + 2.6) ** 2, PA = D.l / 2 + 2.15, PC = D.w / 2 + 0.93; /* geparkte Reihe: Kasten aus Fahrzeuglänge + Parkerhälfte (4,3 × 1,85 m) */

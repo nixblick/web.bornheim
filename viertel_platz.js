@@ -418,7 +418,7 @@ export function bauePlatz(K) {
     p(M.eisen, cyl(0.011, 0.011, 0.56, 6).rotateX(PI / 2), 0x2a2c2e, [0.3, 0.99, 0]); for (const sd of [-1, 1]) p(M.eisen, cyl(0.016, 0.016, 0.1, 6).rotateX(PI / 2), SW, [0.3, 0.99, sd * 0.27]);
     p(M.eisen, box(0.3, 0.012, 0.11), 0x2a2c2e, [-0.4, 0.5, 0]); p(M.eisen, rohr([-0.4, 0.5, 0], [-0.5, 0.335, 0], 0.008), 0x6a6e70); p(M.eisen, rohr([-0.12, 0.28, 0.02], [-0.12, 0.034, 0.1666], 0.008), 0x4a4d50);
     const rg = new THREE.Group(); eigen.fertig(rg, { schatten: false }); group.add(rg); const los = K.sperre([[x - Math.cos(ry) * 0.8, z + Math.sin(ry) * 0.8, x + Math.cos(ry) * 0.8, z - Math.sin(ry) * 0.8, 1.0]]);
-    if (K.rad) K.rad({ x, z, h: ry + PI / 2, weg: () => { rg.visible = false; los(); } }); };
+    if (K.rad) K.rad({ x, y: grund(x, z), z, h: ry + PI / 2, weg: () => { rg.visible = false; los(); } }); };
   { const FARBEN = [0x2f5f7a, 0x7a2f2f, 0x2c2e31, 0x6e6a55, 0xb8b8b0, 0x3a5e3a, 0x8a6a2a];
     for (const [x, z] of [[-187.58, 445.29], [-220.77, 441.03], [-163.39, 432.61], [-231.03, 422.93]]) { // quer zur nächsten Straße, nebeneinander entlang der Straße
       let best = null, bd = 1e9; for (const sg of segs) { const d = dSeg(x, z, sg[0], sg[1], sg[2], sg[3]); if (d < bd) { bd = d; best = sg; } }

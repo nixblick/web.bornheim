@@ -61,8 +61,8 @@ import { initRagdoll } from './ragdoll.js';
 import { initStrassenbahn } from './strassenbahn.js';
 import { initFussgaenger } from './fussgaenger.js';
 import { initEinsteigen } from './einsteigen.js';
-import { initKulissenrad } from './kulissenrad.js';
-import { aufMoebel, parkplatzFrei, trifft } from './hindernis.js';
+import { imAuto, initKulissenrad } from './kulissenrad.js';
+import { MOEBEL_R, aufMoebel, parkplatzFrei, trifft } from './hindernis.js';
 import { initSchaeden } from './schaeden.js';
 const GradeShader = { uniforms: { tDiffuse: { value: null }, vig: { value: 0.32 }, wet: { value: 0 }, night: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
   fragmentShader: 'uniform sampler2D tDiffuse; uniform float vig, wet, night; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv); vec3 col=c.rgb; float l=dot(col,vec3(0.299,0.587,0.114)); col=mix(vec3(l),col,1.12-wet*0.25); col=(col-0.5)*1.06+0.5; col*=mix(vec3(1.0),vec3(0.92,0.97,1.06),wet*0.7+night*0.5); col=mix(col,col*vec3(1.04,1.0,0.94),0.6*(1.0-night)); vec2 d=vUv-0.5; col*=1.0-vig*dot(d,d)*2.2; gl_FragColor=vec4(clamp(col,0.0,1.0),c.a); }' };
@@ -1100,13 +1100,14 @@ const SCHILDER = [ // Nasenschilder nach Fotos (OSM-Punkte): [x, z, Text, Grund,
 const WACHE_OHNE_NAMEN = [[-4153, 2492], [-4136, 2487]];
 const WACHEN = []; // Mittelpunkte der Feuerwachen (aus dem Gebäudebau), dort parkt der Kommandowagen
 function* buildParked() { // Generator wie die übrigen Bauschritte (#173)
-  const local = [];
+  const local = [], ecke = [1e9, 1e9, -1e9, -1e9]; for (const r of CITY.roads) for (const [x, z] of r.p) { ecke[0] = Math.min(ecke[0], x); ecke[1] = Math.min(ecke[1], z); ecke[2] = Math.max(ecke[2], x); ecke[3] = Math.max(ecke[3], z); }
+  const moebel = WORLD.furniture.filter(f => MOEBEL_R[f.k] && f.x > ecke[0] - 5 && f.x < ecke[2] + 5 && f.z > ecke[1] - 5 && f.z < ecke[3] + 5); yield; // auch die der Nachbarkacheln: Straßen reichen über den Rand
   for (const r of CITY.roads) { if (++YC % 3 === 0) yield; if (r.ped || r.mw || r.ry || r.w < 5 || r.w > 9.5) continue;
     for (let i = 0; i < r.p.length - 1; i++) { const [ax, az] = r.p[i], [bx2, bz] = r.p[i + 1]; const l = Math.hypot(bx2 - ax, bz - az); if (l < 8) continue; const nx = -(bz - az) / l, nz = (bx2 - ax) / l; const hd = Math.atan2(bx2 - ax, bz - az);
       for (const sd of [-1, 1]) { if (Math.random() < 0.06) continue; for (let d = 4; d < l - 4; d += 5.4) { if (Math.random() < 0.14) continue; const off = r.w / 2 + 0.55; const x = ax + (bx2 - ax) * d / l + nx * off * sd, z = az + (bz - az) * d / l + nz * off * sd;
         const fx = Math.sin(hd) * 2.2, fz = Math.cos(hd) * 2.2; if (solidAt(x, z) >= 0 || solidAt(x + fx, z + fz) >= 0 || solidAt(x - fx, z - fz) >= 0 || solidAt(x + nx * sd, z + nz * sd) >= 0) continue;
         if (onOtherRoad(x + fx, z + fz, r, 1.5) || onOtherRoad(x - fx, z - fz, r, 1.5) || nearPoint(x, z, CITY.signals, 10) || nearPoint(x, z, CITY.stops, 12) || nearPoint(x, z, CITY.crossings, 7)) continue;
-        if (!parkplatzFrei(barrierHit, x, z, hd) || aufMoebel(CITY.furniture, x, z, hd)) continue; /* nicht auf Bänken, Pollern, Automaten */
+        if (!parkplatzFrei(barrierHit, x, z, hd) || aufMoebel(moebel, x, z, hd) || KRAD.liste.some(q => q.active && imAuto({ x, z, h: hd }, q.x, q.z))) continue; /* nicht auf Bänken, Pollern, Automaten */
         const type = CAR_TPL.evkdow && WACHEN.some(w => Math.hypot(w[0] - x, w[1] - z) < 45) && Math.random() < 0.5 ? 'evkdow' : CAR_PICK.length ? pick(CAR_PICK) : null; local.push({ x, z, h: hd + ((r.o ? r.o < 0 : sd < 0) ? Math.PI : 0) /* #102: Normale zeigt rechts (sd>0), Rechtsverkehr: rechts in Segmentrichtung, links entgegen; Einbahn: beide Seiten in OSM-Richtung */, type, col: carBodyColor(type), active: true, refs: [] }); } } } }
   local.sort(() => Math.random() - 0.5); local.length = Math.min(local.length, 180); staticParked.push(...local);
   // Geometrie je Typ vorbereiten: Lack (Instanzfarbe) + Rest (Vertexfarben oder Atlas-Textur)
@@ -1162,7 +1163,8 @@ function wakeParked(pos, r) { const out = []; for (const sp of staticParked) { i
 function wakeParkedRay(o, d, range) { const hits = []; for (const sp of staticParked) { if (!sp.active) continue; const rx = sp.x - o.x, rz = sp.z - o.z; const dl = Math.hypot(d.x, d.z) || 1; const along = (rx * d.x + rz * d.z) / dl; if (along < 0 || along > range) continue; const ry = TH(sp.x, sp.z) + 0.8 - (o.y + d.y / dl * along); const lat = Math.abs(rx * d.z - rz * d.x) / dl; if (lat < 2.4 && Math.abs(ry) < 2.5) hits.push([along, sp]); } hits.sort((a, b) => a[0] - b[0]); return hits.slice(0, 3).map(h => activateParked(h[1])); }
 function parkerWeg(sp) { sp.active = false; const o = new THREE.Object3D(); o.scale.setScalar(0); o.updateMatrix(); for (const r of sp.refs || []) { r.mesh.setMatrixAt(r.i, o.matrix); r.mesh.instanceMatrix.needsUpdate = true; } }
 // Hindernisse, die erst nach den Parkreihen kommen (Vorzeigeviertel, Nachbarkachel): Autos, die darauf stünden, verschwinden
-function parkerRaeumen() { for (const sp of staticParked) if (sp.active && !parkplatzFrei(barrierHit, sp.x, sp.z, sp.h)) parkerWeg(sp); }
+let parkerPruefen = false; // gesammelt einmal je Bild, nicht je Sperre
+function parkerRaeumen() { parkerPruefen = false; for (const sp of staticParked) if (sp.active && !parkplatzFrei(barrierHit, sp.x, sp.z, sp.h)) parkerWeg(sp); }
 function activateParked(sp) {
   parkerWeg(sp);
   const c = makeCar(false, sp.type); setCarColor(c, sp.col); c.position.set(sp.x, TH(sp.x, sp.z), sp.z); c.userData.heading = sp.h; c.rotation.y = sp.h; c.userData.mode = 'parked'; scene.add(c); cars.push(c); shootables.push(c); return c;
@@ -1748,7 +1750,7 @@ function randomRoadPoint(r) {
 }
 // ---------- Fahrrad, Fahrradständer und Voi (fahrradstaender.js) ----------
 // Ein Rad ist ein „Auto“ im Fahrzeugsystem (cars, driveCar, carFx), nur klein, langsam, ohne Motor und Lichter; es kippt um statt zu explodieren.
-const KRAD = initKulissenrad({ THREE, TH, cars, makeBike, mergeGeometries, scene, shLambert, shootables, solidAt, surfAt }); // abgestellte Räder an den Ständern
+const KRAD = initKulissenrad({ THREE, TH, cars, makeBike, mergeGeometries, scene, shLambert, shootables, solidAt, staticParked, surfAt }); // abgestellte Räder an den Ständern
 const RAD = initFahrradstaender({ TH, THREE, WORLD, barrierHit, camShake, cars, exitCar, freeSkel, makeBike, makeHuman, makeMoto, nearestRoadDir, onOtherRoad, pick, poseBikeRider, pushOffRoads, randomRoadPoint, roadsNear, scene, sfx, shootables, showMsg, solidAt, spawnPedAt, surfAt, get POCKET() { return POCKET; }, get player() { return player; }, get WPN() { return WPN; } });
 const { remountable } = RAD;
 function updateBikeRacks(dt) { return RAD.updateBikeRacks(dt); }
@@ -2087,7 +2089,7 @@ let BUILD_TILE = null; // Kachel, an der runJob gerade baut
 function barrierDrop(t, f = 'bar') { for (const seg of t[f] || []) { const [ax, az, bx, bz] = seg; for (let cx = Math.floor((Math.min(ax, bx) - 2) / CELL); cx <= Math.floor((Math.max(ax, bx) + 2) / CELL); cx++) for (let cz = Math.floor((Math.min(az, bz) - 2) / CELL); cz <= Math.floor((Math.max(az, bz) + 2) / CELL); cz++) gridDrop(barrierGrid, key(cx, cz), v => v === seg); } t[f] = []; }
 // Hindernis = genau die gezeichneten Stücke (t.bar, damit unregisterTile sie wieder aus dem Raster nehmen kann)
 /** Hindernisse außerhalb des Kachelbaus (viertel.js): [ax, az, bx, bz, höhe]; gibt die Funktion zum Entfernen zurück */
-function sperre(segs) { const weg = []; for (const seg of segs) { const [ax, az, bx, bz] = seg; if (barrierOnRoad(ax, az, bx, bz)) continue; /* wie beim Kachelbau: nichts auf der Fahrbahn, sonst halten Autos davor für immer (Probe bugs, bug99, #311) */ for (let cx = Math.floor((Math.min(ax, bx) - 2) / CELL); cx <= Math.floor((Math.max(ax, bx) + 2) / CELL); cx++) for (let cz = Math.floor((Math.min(az, bz) - 2) / CELL); cz <= Math.floor((Math.max(az, bz) + 2) / CELL); cz++) { const k = key(cx, cz); let c = barrierGrid.get(k); if (!c) barrierGrid.set(k, c = []); c.push(seg); weg.push([k, seg]); } } parkerRaeumen(); return () => { for (const [k, seg] of weg) gridDrop(barrierGrid, k, v => v === seg); }; }
+function sperre(segs) { const weg = []; for (const seg of segs) { const [ax, az, bx, bz] = seg; if (barrierOnRoad(ax, az, bx, bz)) continue; /* wie beim Kachelbau: nichts auf der Fahrbahn, sonst halten Autos davor für immer (Probe bugs, bug99, #311) */ for (let cx = Math.floor((Math.min(ax, bx) - 2) / CELL); cx <= Math.floor((Math.max(ax, bx) + 2) / CELL); cx++) for (let cz = Math.floor((Math.min(az, bz) - 2) / CELL); cz <= Math.floor((Math.max(az, bz) + 2) / CELL); cz++) { const k = key(cx, cz); let c = barrierGrid.get(k); if (!c) barrierGrid.set(k, c = []); c.push(seg); weg.push([k, seg]); } } parkerPruefen = true; return () => { for (const [k, seg] of weg) gridDrop(barrierGrid, k, v => v === seg); }; }
 function barrierRegister(t, segs) { for (const [ax, az, bx, bz, k] of segs) barrierAdd(ax, az, bx, bz, barrierH(k)); } // t.bar füllt barrierAdd selbst (BUILD_TILE); kein Drop hier, sonst gingen die Hindernisse aus dem Schritt city verloren
 // Kachelbild für Minikarte und große Karte
 function tileMap(t) {
@@ -2195,7 +2197,7 @@ function runJob(j, budget) {
   while (j.steps.length) { const st = j.steps[0]; if (!j.gen) j.gen = (st === 'ground' || any) ? STEP_FN[st](j.t) : null; let done = !j.gen; const a = performance.now();
     while (!done) { BUILD_TILE = j.t; const s0 = performance.now(); const res = withBuildSet(d, () => { try { done = j.gen.next().done; } finally { BUILD_TILE = null; } }, j.grp); res.owned.forEach((o, i) => { if (o.length) j.owned[i].push(...o); }); const sl = performance.now() - s0; BUILD_STAT.nS++; if (budget === Infinity) { /* Kachel am Stück (buildTileNow): zählt unter kachelSofort, nicht als Stück */ } else if (sl > BUILD_STAT.cMax) { BUILD_STAT.cMax = sl; BUILD_STAT.cStep = st === 'city' ? 'city:' + CITY_PART : st === 'det' ? 'det:' + DET_PART : st; } if (budget !== Infinity && sl > BUILD_STAT.max) { BUILD_STAT.max = sl; BUILD_STAT.step = st === 'city' ? 'city:' + CITY_PART : st === 'det' ? 'det:' + DET_PART : st; } if (performance.now() - t0 + sl > budget) { voll = true; break; } } /* #290: kein Stück mehr anfangen, das (so lang wie das letzte) über das Budget liefe; vorher Budget 4 + Stück 6 = 10 ms */
     j.t.prof[st] = (j.t.prof[st] || 0) + Math.round(performance.now() - a); if (done) { j.steps.shift(); j.gen = null; } if (voll || performance.now() - t0 > budget) break; }
-  if (j.steps.length) return false; parkerRaeumen(); if (j.upgrade) { if (!j.t.built) return true; j.t.lod = 'near'; j.t.ms = Object.values(j.t.prof).reduce((a, b) => a + b, 0); return true; } finishTile(j.t, j.grp, j.owned); return true;
+  if (j.steps.length) return false; parkerPruefen = true; if (j.upgrade) { if (!j.t.built) return true; j.t.lod = 'near'; j.t.ms = Object.values(j.t.prof).reduce((a, b) => a + b, 0); return true; } finishTile(j.t, j.grp, j.owned); return true;
 }
 function buildTileNow(t) { runJob(makeJob(t), Infinity); }
 let job = null; // Kachel, die gerade schrittweise gebaut wird
@@ -2398,7 +2400,7 @@ $('go').onclick = () => { audioInit(); world.hour = 8; applyTime(); /* jedes neu
 const CAM = initKamera({ rnd, clamp, vibrate, lerpAngle, get locked() { return locked; }, get WPN() { return WPN; }, THREE, camera, player, opts, camYaw, camPitch, creative, cars, TH, solidAtH, surfAt, inPocket, get pocket() { return POCKET; } });
 function update(dt) {
   ANIM_DT = dt;
-  dynRes(); if (!started || menuOpen) return; bildNr++; streamUpdate(dt); if (!hereReady()) { showBuild(true); waitMsg = true; return; } else if (waitMsg) { waitMsg = false; showBuild(false); } updateWeather(dt); if (mapOpen && Math.floor(worldT * 2) !== Math.floor((worldT - dt) * 2)) drawBigMap(); worldT += dt; zeitVor(dt * world.speed); applyTime();
+  dynRes(); if (!started || menuOpen) return; bildNr++; streamUpdate(dt); if (parkerPruefen) parkerRaeumen(); if (!hereReady()) { showBuild(true); waitMsg = true; return; } else if (waitMsg) { waitMsg = false; showBuild(false); } updateWeather(dt); if (mapOpen && Math.floor(worldT * 2) !== Math.floor((worldT - dt) * 2)) drawBigMap(); worldT += dt; zeitVor(dt * world.speed); applyTime();
   const emI = world.night ? 1.0 : 0.25 * (1 - world.day); { const emN = nightOnly.length + emissiveMats.length * 7 + sharedEmissiveMats.length * 131; /* nur schreiben, wenn sich Wert, Tag/Nacht oder die Listen geändert haben; alle 30 Bilder zur Sicherheit (Kachel raus, gleich große rein) */ if (Math.abs(emI - _emAlt) > 0.004 || world.night !== _emNacht || emN !== _emN || bildNr % 30 === 0) { _emAlt = emI; _emNacht = world.night; _emN = emN; for (const o of nightOnly) o.visible = world.night; for (const m of emissiveMats) m.emissiveIntensity = emI; for (const m of sharedEmissiveMats) m.emissiveIntensity = emI; const lh = _basCache.get(0xffe3a0); if (lh) lh.color.setHex(0xffe3a0).multiplyScalar(world.night ? 2.2 : 1); } } /* Laternenkopf über 1: Bloom greift, auf Mittel heller im Tonemapping (#164) */
   if (Math.floor(worldT * 4) !== sigTick) { sigTick = Math.floor(worldT * 4); /* Ampelfarben mit 4 Hz statt jedes Bild hochladen */ for (const lm of signalMeshes) { const L = lm.userData.lights; const ph = worldT % 8; for (let i = 0; i < L.length; i++) { const l = L[i]; const red = signalRed(l.hd, worldT); const amber = !red && ph > 6.6, redAmber = red && ph > 7.2; const on = l.k === 0 ? red : l.k === 1 ? (amber || redAmber) : (!red && !amber); lm.setColorAt(i, SIG_C[l.k][on ? 1 : 0]); } lm.instanceColor.needsUpdate = true; } }
   const ctrl = { fwd: keys.KeyW || keys.ArrowUp, back: keys.KeyS || keys.ArrowDown, left: keys.KeyA || keys.ArrowLeft, right: keys.KeyD || keys.ArrowRight, brake: keys.Space, run: keys.ShiftLeft || keys.ShiftRight };

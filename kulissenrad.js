@@ -5,19 +5,22 @@
 export const GREIF = 2.6;
 
 /** Nächstes noch stehendes Rad in Greifweite: { rad, d } oder null. */
-export function naechstesRad(liste, x, z, weite = GREIF) {
+export function naechstesRad(liste, x, z, y, weite = GREIF) {
   let best = null, bd = weite * weite;
-  for (const r of liste) { if (!r.active) continue; const dx = r.x - x; if (dx > weite || dx < -weite) continue; const dz = r.z - z, d2 = dx * dx + dz * dz; if (d2 < bd) { bd = d2; best = r; } }
+  for (const r of liste) { if (!r.active) continue; const dx = r.x - x; if (dx > weite || dx < -weite) continue; const dz = r.z - z, d2 = dx * dx + dz * dz; if (d2 < bd && !(Math.abs(r.y - y) > 2)) { bd = d2; best = r; } } // Höhe: kein Rad unter der Brücke greifen
   return best && { rad: best, d: Math.sqrt(bd) };
 }
+
+/** Steht ein Rad bei (x, z) im Kasten eines geparkten Autos? */
+export function imAuto(s, x, z) { const dx = x - s.x, dz = z - s.z, fx = Math.sin(s.h), fz = Math.cos(s.h); return Math.abs(dx * fx + dz * fz) < 3 && Math.abs(dx * fz - dz * fx) < 1.7; }
 
 /** Rad oder Auto? Beim Auto zählt der Abstand zur Mitte, die Tür liegt rund 1 m näher. */
 export function radZuerst(dRad, dAuto) { return dRad < dAuto - 1; }
 
 /** @param {any} CTX Objekte aus game.js */
 export function initKulissenrad(CTX) {
-  const { THREE, TH, cars, makeBike, mergeGeometries, scene, shLambert, shootables, solidAt, surfAt } = CTX;
-  /** @type {any[]} Einträge { x, z, h, active, weg() }; Einträge einer Kachel räumt unbuildTile ab (OWN_LISTS) */
+  const { THREE, TH, cars, makeBike, mergeGeometries, scene, shLambert, shootables, solidAt, staticParked, surfAt } = CTX;
+  /** @type {any[]} Einträge { x, y, z, h, active, weg() }; Einträge einer Kachel räumt unbuildTile ab (OWN_LISTS) */
   const liste = [];
   const NULL4 = new THREE.Matrix4().makeScale(0, 0, 0);
   let geo = null;
@@ -29,11 +32,13 @@ export function initKulissenrad(CTX) {
     geo = mergeGeometries(teile); geo.userData.shared = true; for (const g of teile) g.dispose(); return geo;
   }
   /** Räder einer Kachel zeichnen; plaetze: [x, y, z, ang] (vorn = (cos ang, -sin ang)) */
-  function baue(plaetze) {
+  function baue(alle) {
+    // Parkautos der Nachbarkachel können schon dort stehen (sie kennen die Möbel dieser Kachel nicht)
+    const plaetze = alle.filter(([x, , z]) => !staticParked.some(s => s.active && imAuto(s, x, z)));
     if (!plaetze.length) return;
     const im = new THREE.InstancedMesh(geometrie(), shLambert(0x777777), plaetze.length), o = new THREE.Object3D();
     plaetze.forEach(([x, y, z, ang], i) => { o.position.set(x, y, z); o.rotation.set(0, ang, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
-      dazu({ x, z, h: ang + Math.PI / 2, weg: () => { im.setMatrixAt(i, NULL4); im.instanceMatrix.needsUpdate = true; } }); });
+      dazu({ x, y, z, h: ang + Math.PI / 2, weg: () => { im.setMatrixAt(i, NULL4); im.instanceMatrix.needsUpdate = true; } }); });
     im.castShadow = false; im.receiveShadow = true; im.userData.noChunk = true; im.computeBoundingSphere(); scene.add(im);
   }
   /** Ein einzelnes Rad anmelden (Vorzeigeviertel); gibt die Funktion zum Abmelden zurück */
@@ -45,5 +50,5 @@ export function initKulissenrad(CTX) {
     const c = makeBike(); c.position.set(r.x, surfAt(r.x, r.z, TH(r.x, r.z) + 2), r.z); c.userData.heading = h; c.rotation.y = h; c.userData.mode = 'parked';
     scene.add(c); cars.push(c); shootables.push(c); return c;
   }
-  return { liste, baue, dazu, nimm, naechstes: (x, z) => naechstesRad(liste, x, z) };
+  return { liste, baue, dazu, nimm, naechstes: (x, z, y) => naechstesRad(liste, x, z, y) };
 }
