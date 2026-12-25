@@ -7,6 +7,7 @@ Funde aus dem Windows-Test auf „Ultra“ (#378):
 - U-Bahn-Eingänge: Figuren und Möbel versinken nicht mehr im Pflaster (#373). Im Geländemodell steckte der echte Treppenschacht; an 86 Stellen in der Stadt ist er bis zur Umgebung gefüllt (`tools/gelaende_stellen.py`, neue Kachelfassung im Cache). Große Bauwerke und echte Unterführungen bleiben, wie sie sind.
 - Das Geländer der U-Bahn-Eingänge hält Figuren und Autos auf, die Treppenseite bleibt offen (#374). Aus der Station kommt man nicht mehr im Geländer heraus.
 - Autos parken nicht mehr auf Laternen und Bäumen, auch nicht an Kachelgrenzen (#375).
+- Das eigene Auto hält mit der Stoßstange am Zaun, nicht erst mit der Wagenmitte (#376); vorher ragte die Haube gut einen Meter hindurch. Test in `tools/losfahren.test.mjs`.
 - Die Leistungsanzeige F3 bremst das Spiel nicht mehr (#377): Sie durchsuchte je Zeichenaufruf alle Parkautos. Messwerte aus `G.PERF.measure` sind dadurch niedriger als früher und nicht mit alten vergleichbar.
 - Neue Probe `windows-test`, neue Tests `ubahn-eingang`, `parkpfosten`, `debugoverlay`.
 

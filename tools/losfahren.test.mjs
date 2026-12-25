@@ -51,4 +51,7 @@ const lenke = (segs, start, kopf, ctrl, n, parker = []) => {
 { const c = lenke(zaun, { x: 0, z: 1.2 }, 0.5, { fwd: true, right: true }, 30); assert.equal(c.zurueck, 0, 'Lenkrad wird am Zaun nicht zurückgesetzt (K7)'); }
 { const falle = [[0.25, 0.8, 0.45, 0.8, 0.9], [0.25, -0.8, 0.45, -0.8, 0.9]]; for (const g of ['fwd', 'back']) { const c = lenke(falle, { x: 0, z: 0 }, 0, { [g]: true }, 240); assert.ok(!c.userData.knall && c.userData.hp === 100, 'Freischieben ist kein Aufprall (K11), Zustand ' + c.userData.hp); assert.ok(c.weit > 5, 'zwischen zwei Pollern kommt man frei (' + g + '), war ' + c.weit); } }
 { const enge = [{ x: 0, z: 5.4, h: 0, active: true }, { x: 0, z: -5.4, h: 0, active: true }], c = lenke([], { x: 0, z: 0 }, 0, { fwd: true, left: true }, 360, enge); assert.ok(c.weit > 5, 'aus der engen Parklücke, war ' + c.position.x + ' ' + c.position.z); }
+// Der Bug hält am Zaun, nicht erst die Wagenmitte (#376): 4,4 m langes Auto, Zaun bei z = 2 bzw. schräg
+for (const [w, name] of [[0, 'gerade'], [0.6, 'schräg']]) { const c = lenke([[-200, 2, 200, 2, 1.3]], { x: 0, z: -12 }, w, { fwd: true }, 400), bug = c.position.z + Math.cos(c.userData.heading) * 2.2; assert.ok(c.position.z > -4 && bug < 2.1, 'Motorhaube im Zaun (' + name + '), Bug bei z ' + bug.toFixed(2)); }
+{ const c = lenke(zaun, { x: 0, z: -12 }, Math.PI, { back: true }, 600), heck = c.position.z + 2.2; assert.ok(c.position.z > -4 && heck < 2.1, 'Kofferraum im Zaun, Heck bei z ' + heck.toFixed(2)); }
 console.log('ok losfahren');

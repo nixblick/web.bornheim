@@ -28,6 +28,7 @@ export function initFahren(CTX) {
       skids.mesh.frustumCulled = false; scene.add(skids.mesh); }
     const o = new THREE.Object3D(); o.position.set(x, TH(x, z) + 0.06, z); o.rotation.y = h; o.updateMatrix(); skids.mesh.setMatrixAt(skids.i, o.matrix);
     skids.i = (skids.i + 1) % 600; skids.mesh.instanceMatrix.needsUpdate = true; }
+  const BUG_R = 0.6; // Halbkreis an Bug und Heck in m, dazu 15 cm Luft aus trifft()
   const _want = new THREE.Vector2(); // Scratch für driveCar (Soll-Geschwindigkeit)
   function driveCar(c, dt, ctrl) {
     if (c.userData.heli) { if (CTX.X.heliDrive) CTX.X.heliDrive(c, dt, ctrl); return; } /* Hubschrauber: eigene Flugphysik in heli.js */
@@ -77,7 +78,12 @@ export function initFahren(CTX) {
         if (solidAt(x + fx * a + fz * W2, z + fz * a - fx * W2) >= 0 || solidAt(x + fx * a - fz * W2, z + fz * a + fx * W2) >= 0) return true;
         } return solidAt(x + fx * L2, z + fz * L2) >= 0 || solidAt(x - fx * L2, z - fz * L2) >= 0; };
     let bfx = Math.sin(u.heading), bfz = Math.cos(u.heading); const inBox = (x, z) => inBoxH(x, z, bfx, bfz);
-    let hit = moveWithCollision(p, dx, dz, rr, undefined, inBox);
+    // Eigenes Auto: auch Bug und Heck halten an Zaun, Poller und Bank (#376). Es prüft nur das Ende, das vorausfährt: sonst käme rückwärts niemand von einem Poller unter der Haube weg. Der Kreis reicht bis zur
+    // Stoßstange und bleibt innerhalb von parkplatzFrei (hindernis.js), sonst stünden Parkautos wieder fest
+    const bug = c === player.car && !u.bike && !barrierHit(px0, pz0, rr) /* steht schon in einem Hindernis: nur hinaus */ ? Math.max(0, D.l / 2 - BUG_R - 0.15) : 0, bugZu = (x, z) => { const vor = (x - px0) * bfx + (z - pz0) * bfz, a = vor > 1e-6 ? bug : vor < -1e-6 ? -bug : 0; return !!a && barrierHit(x + bfx * a, z + bfz * a, BUG_R, undefined, px0 + bfx * a, pz0 + bfz * a); };
+    const huelle = bug ? (x, z) => inBox(x, z) || bugZu(x, z) : inBox;
+    let hit = moveWithCollision(p, dx, dz, rr, undefined, huelle);
+    if (hit === 2 && bug && bugZu(px0 + bfx * 0.05, pz0 + bfz * 0.05) && bugZu(px0 - bfx * 0.05, pz0 - bfz * 0.05)) { p.x = px0; p.z = pz0; hit = moveWithCollision(p, dx, dz, rr, undefined, inBox); } // vorn und hinten zu: nur die Mitte zählt, wie vor #376
     const freischieben = () => { /* steckt fest: entlang der kürzesten freien Richtung herausschieben */ let done = false; for (let d = 0.4; d <= 3.01 && !done; d += 0.4) for (let a = 0; a < 8 && !done; a++) { const ox = Math.sin(a * Math.PI / 4) * d, oz = Math.cos(a * Math.PI / 4) * d; if (!inBox(px0 + ox, pz0 + oz) && !barrierHit(px0 + ox, pz0 + oz, rr + 0.25)) { /* mit etwas Luft, sonst hängt es gleich wieder */ p.x = px0; p.z = pz0; if (moveWithCollision(p, ox, oz, rr, undefined, inBox) !== 2) done = true; } } if (!done) { /* keine freie Richtung: wie früher nur mit dem Kreis weiterfahren, statt stehen zu bleiben */ p.x = px0; p.z = pz0; hit = moveWithCollision(p, dx, dz, rr); } else { u.speed *= 0.5; hit = 0; /* Versetzen ist kein Aufprall: sonst zählten 1,2 m in einem Bild als 170 m/s und sprengten das Auto (K11) */ } };
     if (hit === 2 && inBox(px0, pz0)) { const fx0 = Math.sin(h0), fz0 = Math.cos(h0);
       if (!inBoxH(px0, pz0, fx0, fz0)) { /* die Lenkung hat eine Ecke in die Wand gedreht: altes Heading zurück und erneut versuchen */ u.heading = h0; u.steerS = 0; bfx = fx0; bfz = fz0; hit = moveWithCollision(p, dx, dz, rr, undefined, inBox); }
