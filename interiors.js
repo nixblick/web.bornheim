@@ -1,6 +1,10 @@
 import { disposeHierarchy } from './dispose.js';
 // Innenräume: U-Bahn (echte Stationen, Eingänge und Linien aus OSM, Fahrt quer durch Frankfurt), Läden und Treppenhäuser.
 // Ein Innenraum wird bei Bedarf weit außerhalb der Stadt aufgebaut (Taschenraum) und beim Verlassen wieder abgebaut.
+/** Hindernisse eines U-Bahn-Eingangs (#374): beide Glasbrüstungen, die Rückwand, die Liniennetz-Tafel und der Mast; die Treppenseite (-z) bleibt offen. ry = Drehung des Eingangs */
+export function gelaenderSegs(x, z, ry) { const c = Math.cos(ry), s = Math.sin(ry), w = (a, b) => [x + a * c + b * s, z - a * s + b * c];
+  return [[-1.25, -2, -1.25, 2], [1.25, -2, 1.25, 2], [-1.25, 2, 1.25, 2], [-2, 0.6, -2, 1.8], [2.1, 1.55, 2.1, 1.65]].map(([a, b, d, e]) => [...w(a, b), ...w(d, e), 1.1]); }
+
 /** @param {import('./types').Ctx} X */
 export function initInteriors(X, W, D, SH) {
   const { THREE, scene, player, camera, camYaw, camPitch, sfx, showMsg, TH, keys, world, canvasTex, makeHuman, playAnim, animateWalk, nearestEdge, edgeNormal, solidAt, roofHeight, WORLD } = X;
@@ -324,7 +328,10 @@ export function initInteriors(X, W, D, SH) {
     if (X.pushOffRoads && !p.off) { if (st.sOnly && solidAt(p[0], p[1]) >= 0) { const [ox, oz] = outside(p[0], p[1]); p[0] = ox; p[1] = oz; } /* S-Halt: Stationspunkt liegt über dem Tunnel, oft unter Haus oder Straße */
       const [qx, qz] = X.pushOffRoads(p[0], p[1], 3.2); if (!Number.isNaN(qx) && Math.hypot(qx - p[0], qz - p[1]) < (st.sOnly ? 60 : 8)) { p[0] = qx; p[1] = qz; } p.off = true; } }
   // Austrittspunkt neben dem Abgang: frei und nicht auf der Fahrbahn
-  function exitNear(x, z) { let [fx, fz] = outside(x, z); if (X.pushOffRoads) { const [qx, qz] = X.pushOffRoads(fx, fz, 1.2); if (!Number.isNaN(qx) && Math.hypot(qx - fx, qz - fz) < 15 && solidAt(qx, qz) < 0) { fx = qx; fz = qz; } } return [fx, fz]; }
+  function exitNear(x, z) { let [fx, fz] = outside(x, z); if (X.pushOffRoads) { const [qx, qz] = X.pushOffRoads(fx, fz, 1.2); if (!Number.isNaN(qx) && Math.hypot(qx - fx, qz - fz) < 15 && solidAt(qx, qz) < 0) { fx = qx; fz = qz; } }
+    const aufGehweg = (qx, qz) => { if (!X.pushOffRoads) return true; const [ax, az] = X.pushOffRoads(qx, qz, 0.5); return Math.hypot(ax - qx, az - qz) < 0.1; };
+    if (X.barrierNear && X.barrierNear(fx, fz, 0.45)) such: for (let r = 1; r < 6; r += 0.5) for (let k = 0; k < 12; k++) { const a = k / 6 * Math.PI, qx = fx + Math.cos(a) * r, qz = fz + Math.sin(a) * r; if (solidAt(qx, qz) < 0 && !X.barrierNear(qx, qz, 0.45) && aufGehweg(qx, qz)) { fx = qx; fz = qz; break such; } } /* nicht im Geländer herauskommen */
+    return [fx, fz]; }
   function entranceMesh(p, st) {
     // Portal ist gut 5 m breit: Mitte mindestens 3,2 m vom Fahrbahnrand, sonst steht es halb auf der Straße (Konstablerwache)
     placeEntr(p, st);
@@ -343,13 +350,15 @@ export function initInteriors(X, W, D, SH) {
     { const ib = new THREE.Mesh(E.infoG, E.infoM); ib.position.set(-2.0, 0.95, 1.2); ib.rotation.y = Math.PI / 2; g.add(ib); } // Infokasten mit gezeichnetem Liniennetz
     const nm = nameMat(st); for (const ry of [0, Math.PI]) { const n = new THREE.Mesh(E.boxNameG, nm); n.position.set(0, 2.9, -1.9 + (ry ? -0.115 : 0.115)); n.rotation.y = ry; g.add(n); }
     const ne = nearestEdge(p[0], p[1], 20); if (ne) { const e = edgeNormal(ne.b.p, ne.e); g.rotation.y = Math.atan2(e.dx, e.dz); }
-    g.position.set(p[0], y, p[1]); scene.add(g); return g;
+    g.position.set(p[0], y, p[1]); scene.add(g);
+    if (X.sperre) g.userData.frei = X.sperre(gelaenderSegs(p[0], p[1], g.rotation.y));
+    return g;
   }
   function updateEntrances(dt) {
     scanT -= dt; if (scanT > 0) return; scanT = 1;
     const want = new Set(); for (const s of metro.stations) for (let i = 0; i < s.entr.length; i++) { const p = s.entr[i]; if ((p[0] - player.pos.x) ** 2 + (p[1] - player.pos.z) ** 2 < 300 * 300) { const k = s.id + '#' + i; want.add(k); if (!entrGroups.has(k)) entrGroups.set(k, entranceMesh(p, s)); } }
     for (const s of metro.stations) { if (s.entr.length || (s.p[0] - player.pos.x) ** 2 + (s.p[1] - player.pos.z) ** 2 > 300 * 300) continue; const k = s.id + '#h'; want.add(k); if (!entrGroups.has(k)) entrGroups.set(k, surfaceStopMesh(s)); }
-    for (const [k, g] of entrGroups) if (!want.has(k)) { scene.remove(g); dropName(g.userData.st); entrGroups.delete(k); } /* Geometrie ist geteilt, nicht freigeben */
+    for (const [k, g] of entrGroups) if (!want.has(k)) { scene.remove(g); if (g.userData.frei) g.userData.frei(); dropName(g.userData.st); entrGroups.delete(k); } /* Geometrie ist geteilt, nicht freigeben */
   }
   function nearMetro() {
     let best = null, bd = 9; for (const s of metro.stations) { for (const p of s.entr) { const d = (p[0] - player.pos.x) ** 2 + (p[1] - player.pos.z) ** 2; if (d < bd) { bd = d; best = { s, p, under: true }; } } if (!s.entr.length) { const d = (s.p[0] - player.pos.x) ** 2 + (s.p[1] - player.pos.z) ** 2; if (d < 18 * 18 && d < bd * 40) { bd = d / 40; best = { s, p: s.p, under: false }; } } }
