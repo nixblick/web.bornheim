@@ -8,7 +8,7 @@ Funde aus dem Windows-Test auf „Ultra“ (#378):
 - Das Geländer der U-Bahn-Eingänge hält Figuren und Autos auf, die Treppenseite bleibt offen (#374). Aus der Station kommt man nicht mehr im Geländer heraus.
 - Autos parken nicht mehr auf Laternen und Bäumen, auch nicht an Kachelgrenzen (#375).
 - Die Leistungsanzeige F3 bremst das Spiel nicht mehr (#377): Sie durchsuchte je Zeichenaufruf alle Parkautos. Messwerte aus `G.PERF.measure` sind dadurch niedriger als früher und nicht mit alten vergleichbar.
-- Neue Probe `windows-test`, neue Tests `ubahn-eingang`, `parkpfosten`, `debugoverlay`.
+- Neue Probe `windows-test` (Boden, Geländer, Parkautos über Kachelgrenzen, F3), neue Tests `ubahn-eingang`, `parkpfosten`, `debugoverlay`.
 
 ## 2026-12-25
 
