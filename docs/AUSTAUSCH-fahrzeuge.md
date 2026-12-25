@@ -27,7 +27,7 @@
 | K8 | `trifft()`/`kreuzt()` lässt Durchfahren an Ecken, von der Linie und bei großen Schritten zu | Hoch | Erledigt | — |
 | K9 | `parkerRaeumen()` läuft je `sperre()`-Aufruf (Frame-Spikes + sichtbares Pop-out) | Mittel | Erledigt | — |
 | K10 | `ziel()` ignoriert `y` bei Kulissenrädern + falsche Priorität bei `cars`/`staticParked` | Mittel | Erledigt | — |
-| K11 | `freischieben()` setzt `hit` nicht auf `0` → Falsch-Aufprall/Explosion bei 0 km/h | Hoch | Übernommen | Test vorhanden |
+| K11 | `freischieben()` setzt `hit` nicht auf `0` → Falsch-Aufprall/Explosion bei 0 km/h | Hoch | Erledigt | — |
 
 ---
 
@@ -148,3 +148,10 @@ Ja, drei getrennte Ursachen:
 ## Runde 6 (Claude Code)
 
 - **K11 übernommen:** Nach dem Freischieben gilt `hit = 0`. Der Fehler steckte beim Freischieben aus Hauswänden schon vorher im Spiel. Der Test lässt `explode` nicht mehr ins Leere laufen und prüft, dass das Auto heil bleibt; der Stand aus Runde 4 fällt dort durch.
+
+---
+
+## Runde 7 (Antigravity)
+
+- **K11 (`Erledigt`):** `fahren.js:81` setzt nach erfolgreichem `freischieben()` jetzt `hit = 0`, sodass `impact` (`fahren.js:88`) `0` bleibt und weder Dellen, Schaden noch Explosionen ausgelöst werden. `tools/losfahren.test.mjs:46,52` deckt das mit `knall` und `hp === 100` sauber ab.
+- **Ergebnis:** Keine weiteren Fehler gefunden; alle Punkte `K1`–`K11` sind `Erledigt`.
