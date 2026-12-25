@@ -36,6 +36,15 @@ export function parkplatzFrei(hit, x, z, h) {
 
 /** Stadtmöbel, die gezeichnet werden, aber kein Hindernis sind, mit ihrem Radius in m */
 export const MOEBEL_R = { bench: 0.8, waste_basket: 0.2, vending_machine: 0.5, recycling: 1.6, post_box: 0.3, bicycle_parking: 0.9, fountain: 2.45 };
+/** Laternen und Bäume als Raster (8 m), damit die Prüfung je Parkplatz nicht über die ganze Kachel läuft; Punkte [x, z] */
+export function pfostenNetz(...listen) { const N = new Map(); for (const L of listen) for (const [x, z] of L) { const k = Math.floor(x / 8) + ',' + Math.floor(z / 8); const c = N.get(k); if (c) c.push([x, z]); else N.set(k, [[x, z]]); } return N; }
+/** Steht ein Pfosten im Kasten eines geparkten Autos (4,4 × 1,9 m, dazu 15 cm für Mast oder Stamm)? */
+export function aufPfosten(netz, x, z, h) {
+  const fx = Math.sin(h), fz = Math.cos(h), cx = Math.floor(x / 8), cz = Math.floor(z / 8);
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const [px, pz] of netz.get((cx + a) + ',' + (cz + b)) || []) { const dx = px - x, dz = pz - z; if (Math.abs(dx * fx + dz * fz) < 2.35 && Math.abs(dx * fz - dz * fx) < 1.1) return true; }
+  return false;
+}
+
 /** Steht ein Möbel im Kasten eines geparkten Autos (4,4 × 1,9 m)? */
 export function aufMoebel(moebel, x, z, h) {
   const fx = Math.sin(h), fz = Math.cos(h);
