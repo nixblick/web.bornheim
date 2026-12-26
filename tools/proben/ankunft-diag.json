@@ -16,9 +16,15 @@
   "js": "window.G.PERF.settle(35000, 750).then(v => JSON.stringify({ fertig: v, gebaut: [...window.G.TILES.values()].filter(t => t.built).length, autos: window.G.staticParked.length }))"
  },
  {
+  "n": "wt_kacheln_2",
+  "wait": 200,
+  "shot": false,
+  "js": "window.G.PERF.settle(35000, 750).then(v => JSON.stringify({ fertig: v, gebaut: [...window.G.TILES.values()].filter(t => t.built).length, autos: window.G.staticParked.length }))"
+ },
+ {
   "n": "diag",
   "wait": 300,
   "shot": true,
-  "js": "(async () => { const G = window.G, P = G.player, out = []; const alle = () => G.scene.children.filter(o => o.userData && o.userData.st).map(o => [o.userData.st.slice(0, 12), Math.round(o.position.x), Math.round(o.position.z), !!o.userData.frei]); const st = w => { const t = G.TILES.get(Math.floor(P.pos.x / G.TS) + '_' + Math.floor(P.pos.z / G.TS)); out.push({ w, s: Math.round((performance.now() - T0) / 100) / 10, bild: G.renderer.info.render.frame, pos: [Math.round(P.pos.x), Math.round(P.pos.y), Math.round(P.pos.z)], kachel: !!(t && t.built), menue: G.menuOpen, tot: P.dead, auto: !!P.car, innen: !!(G.INTERIORS && G.INTERIORS.inside), ein: alle().filter(q => q[0].startsWith('bornheim')).map(q => q.slice(1).join('/')) }); }; const T0 = performance.now(); const [ox, oz] = [-232.4, 455.5]; st('start'); P.pos.set(ox, G.TH(ox, oz + 330), oz + 330); for (let i = 0; i < 4; i++) { await new Promise(r => setTimeout(r, 2500)); st('fern'); } P.pos.set(ox + 1.25, G.TH(ox, oz), oz); for (let i = 0; i < 10; i++) { await new Promise(r => setTimeout(r, 3000)); st('zurueck'); } return JSON.stringify(out); })()"
+  "js": "(async () => { const G = window.G, P = G.player, out = [], Z = { up: 0, int: 0, nach: 0, err: [] }; const I = G.INTERIORS, W = G.WAHRZ, iu = I && I.update, wu = W && W.update; if (iu) I.update = dt => { Z.int++; try { return iu.call(I, dt); } catch (e) { Z.err.push(String(e && e.stack || e).slice(0, 300)); throw e; } }; if (wu) W.update = dt => { Z.nach++; return wu.call(W, dt); }; const ein = () => G.scene.children.filter(o => o.userData && o.userData.st === 'bornheim mitte').map(o => [Math.round(o.position.x), Math.round(o.position.z), !!o.userData.frei].join('/')); const st = w => { const t = G.TILES.get(Math.floor(P.pos.x / G.TS) + '_' + Math.floor(P.pos.z / G.TS)); out.push({ w, ...Z, pos: [P.pos.x, P.pos.y, P.pos.z].map(v => +v.toFixed(1)), k: !!(t && t.built), lod: t && t.lod, tot: P.dead, hp: P.hp, auto: !!P.car, innen: !!(I && I.inside), ein: ein() }); }; const up = n => { for (let i = 0; i < n; i++) { Z.up++; try { G.update(0.05); } catch (e) { Z.err.push('update ' + String(e && e.stack || e).slice(0, 300)); break; } } }; const [ox, oz] = [-232.4, 455.5]; st('start'); up(5); st('hier'); P.pos.set(ox, G.TH(ox, oz + 330), oz + 330); up(1); st('fern1'); up(60); st('fern61'); P.pos.set(ox + 1.25, G.TH(ox, oz), oz); for (const n of [1, 4, 15, 20, 20, 40]) { up(n); st('zurueck+' + n); } if (iu) I.update = iu; if (wu) W.update = wu; return JSON.stringify(out); })()"
  }
 ]
