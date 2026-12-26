@@ -1,0 +1,66 @@
+[
+ {
+  "n": "wt_bereit",
+  "x": -215,
+  "z": 440,
+  "hour": 12,
+  "wait": 4000,
+  "shot": false,
+  "js": "(async () => { const G = window.G; G.opts.potato = false; if (G.opts.quality !== 'hoch') { G.opts.quality = 'hoch'; G.applyQuality(); } G.opts.timeSpeed = 0; const f = await warteBis(() => G.VIERTEL.fertig, 50000); await new Promise(r => setTimeout(r, 2500)); return JSON.stringify({ q: G.opts.quality, fertig: f }); })()",
+  "expect": "window.G.VIERTEL && window.G.VIERTEL.fertig"
+ },
+ {
+  "n": "wt_boden_373",
+  "wait": 300,
+  "shot": false,
+  "js": "(() => { const G = window.G, T = G.THREE, g = G.scene.children.find(o => o.name === 'viertel_platz'), R = new T.Raycaster(), aus = []; let n = 0, tief = 0, max = 0; g.updateMatrixWorld(true); const netze = []; g.traverse(o => { if (!o.isMesh || o.isInstancedMesh) return; o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; if (b.max.x - b.min.x > 100) netze.push(o); }); const pflaster = (x, z) => { R.set(new T.Vector3(x, 32.5, z), new T.Vector3(0, -1, 0)); const h = R.intersectObjects(netze, false).filter(q => q.face && q.face.normal.y > 0.5); return h.length ? Math.min(...h.map(q => q.point.y)) : null; }; for (const [x, z] of [[-227.8, 450.1], [-227.8, 448.1], [-229.8, 450.1]]) { const y = pflaster(x, z), b = G.floorAt(x, z); aus.push([x, z, +b.toFixed(2), y === null ? null : +y.toFixed(2)]); } for (let x = -250; x <= -142; x += 3) for (let z = 373; z <= 481; z += 3) { if (G.solidAt(x, z) >= 0) continue; const y = pflaster(x, z); if (y === null || y > 32.2) continue; n++; const d = y - G.floorAt(x, z); if (d > 0.35) tief++; if (d > max) max = d; } window.__boden = { gemeldet: aus, punkte: n, versunken: tief, max: +max.toFixed(2) }; return JSON.stringify(window.__boden); })()",
+  "expect": "window.__boden && window.__boden.punkte > 200 && window.__boden.max < 0.5 && window.__boden.gemeldet.every(q => q[3] !== null && Math.abs(q[2] - q[3]) < 0.25)"
+ },
+ {
+  "n": "wt_gelaender_374",
+  "wait": 300,
+  "shot": false,
+  "js": "(() => { const G = window.G, P = G.player, e = G.scene.children.filter(o => o.userData && o.userData.st === 'bornheim mitte' && o.userData.frei).sort((a, b) => Math.hypot(a.position.x + 233, a.position.z - 454) - Math.hypot(b.position.x + 233, b.position.z - 454))[0]; if (!e) { window.__gel = { fehlt: true }; return 'kein Eingang mit Hindernis'; } const c = Math.cos(e.rotation.y), s = Math.sin(e.rotation.y), w = (a, b) => [e.position.x + a * c + b * s, e.position.z - a * s + b * c]; const lauf = (A, B) => { const [x, z] = w(...A), [ex, ez] = w(...B), L = Math.hypot(ex - x, ez - z), p = { x, z }; for (let i = 0; i < L / 0.08; i++) G.moveWithCollision(p, (ex - x) / L * 0.08, (ez - z) / L * 0.08, 0.3, G.TH(p.x, p.z)); return +Math.hypot(p.x - ex, p.z - ez).toFixed(2); }; const auto = G.staticParked.filter(q => q.active && Math.hypot(q.x - e.position.x, q.z - e.position.z) < 2.5).length; window.__gel = { ort: [+e.position.x.toFixed(1), +e.position.z.toFixed(1)], quer_rest_m: lauf([3, 0], [-1, 0]), rueckwand_rest_m: lauf([0, 4], [0, 0]), autos_im_geländer: auto }; return JSON.stringify(window.__gel); })()",
+  "expect": "window.__gel && !window.__gel.fehlt && window.__gel.quer_rest_m > 1.5 && window.__gel.rueckwand_rest_m > 1.5 && window.__gel['autos_im_geländer'] === 0"
+ },
+ {
+  "n": "wt_kacheln_1",
+  "wait": 200,
+  "shot": false,
+  "js": "window.G.PERF.settle(35000, 750).then(v => JSON.stringify({ fertig: v, gebaut: [...window.G.TILES.values()].filter(t => t.built).length, autos: window.G.staticParked.length }))"
+ },
+ {
+  "n": "wt_kacheln_2",
+  "wait": 200,
+  "shot": false,
+  "js": "window.G.PERF.settle(35000, 750).then(v => JSON.stringify({ fertig: v, gebaut: [...window.G.TILES.values()].filter(t => t.built).length, autos: window.G.staticParked.length }))"
+ },
+ {
+  "n": "wt_parken_375",
+  "wait": 300,
+  "shot": false,
+  "js": "(async () => { const G = window.G; const kacheln = [...G.TILES.values()].filter(t => t.built).length, A = G.staticParked.filter(s => s.active), im = (s, x, z, l, q) => { const dx = x - s.x, dz = z - s.z, fx = Math.sin(s.h), fz = Math.cos(s.h); return Math.abs(dx * fx + dz * fz) < l && Math.abs(dx * fz - dz * fx) < q; }; const zu = (L, l, q) => { const t = []; for (const s of A) for (const p of L) if (im(s, p[0], p[1], l, q)) { t.push([+p[0].toFixed(1), +p[1].toFixed(1)]); break; } return t; }; const F = k => G.WORLD.furniture.filter(f => f.k === k && !f.skip).map(f => [f.x, f.z]); const r = { kacheln, autos: A.length, laternen: zu(G.lampSpots, 2.2, 0.95), baeume: zu(G.treeSpots, 2.2, 0.95), ampeln: zu(G.signalPoles.map(p => [p[0] ?? p.x, p[1] ?? p.z]), 2.2, 0.95), baenke: zu(F('bench'), 2.2, 0.95), koerbe: zu(F('waste_basket'), 2.2, 0.95), raeder: zu(G.KRAD.liste.filter(q => q.active).map(q => [q.x, q.z]), 2.2, 0.95), hindernis: A.filter(s => G.barrierHit(s.x, s.z, 0.9)).length }; window.__park = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Array.isArray(v) ? v.length : v])); return JSON.stringify({ ...window.__park, stellen: [...r.laternen, ...r.baeume, ...r.raeder].slice(0, 6) }); })()",
+  "expect": "window.__park && window.__park.autos > 250 && ['laternen','baeume','ampeln','baenke','koerbe','raeder','hindernis'].every(k => window.__park[k] === 0)"
+ },
+ {
+  "n": "wt_f3_377",
+  "wait": 300,
+  "shot": false,
+  "js": "(async () => { const G = window.G, m = g => G.PERF.measure({ frames: 8, maxMs: 12000, groups: g }); await m(true); /* aufwärmen: Shader */ const a = await m(false), b = await m(true); window.__f3 = { ohne: a.cpuMs.mean, mit: b.cpuMs.mean, calls: b.calls, parkautos: G.staticParked.length }; return JSON.stringify(window.__f3); })()",
+  "expect": "window.__f3 && window.__f3.mit < window.__f3.ohne * 1.5 + 8"
+ },
+ {
+  "n": "wt_bild",
+  "wait": 800,
+  "x": -229,
+  "z": 444,
+  "shot": true
+ },
+ {
+  "n": "wt_ankunft_374",
+  "wait": 300,
+  "shot": false,
+  "js": "(async () => { const G = window.G, P = G.player, spule = s => { for (let i = 0; i < s * 20; i++) G.update(0.05); }; /* Spielzeit selbst vorspulen: in der CI dauert eine Spielsekunde bis 30 s */ const da = () => G.scene.children.find(o => o.userData && o.userData.st === 'bornheim mitte' && Math.hypot(o.position.x + 233, o.position.z - 454) < 6) || null; const e = da(), c = Math.cos(e.rotation.y), s = Math.sin(e.rotation.y), ox = e.position.x, oz = e.position.z, w = (a, b) => [ox + a * c + b * s, oz - a * s + b * c], aus = []; for (const [a, b] of [[-1.25, 1.9], [0, 0], [1.25, -1]]) { const [x, z] = w(a, b); P.pos.set(ox, G.TH(ox, oz + 330), oz + 330); spule(5); const weg = !da(); P.pos.set(x, G.TH(x, z), z); spule(3); aus.push({ weg, wieder_da: !!da(), im_gelaender: G.barrierHit(P.pos.x, P.pos.z, 0.3), mitte_m: +Math.hypot(P.pos.x - ox, P.pos.z - oz).toFixed(2), im_haus: G.solidAt(P.pos.x, P.pos.z) >= 0 }); } window.__aus = aus; return JSON.stringify(aus); })()",
+  "expect": "window.__aus && window.__aus.length === 3 && window.__aus.every(q => q.weg && q.wieder_da && !q.im_gelaender && !q.im_haus && q.mitte_m > 2.9 && q.mitte_m < 7)"
+ }
+]

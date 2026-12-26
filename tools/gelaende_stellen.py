@@ -4,11 +4,13 @@ Stadien: das Modell steht flach auf der Höhe der Spielfeldmitte, im Geländemod
 ragte durch die Tribünen. Innen eben, außen weicher Übergang (beim Waldstadion auch als begehbare Rampe zum Eingang).
 Bahnen: Straßenstücke, unter denen das Geländemodell eine Grube oder eine Dachkante hat. tools/road_cuts.py findet sie
 nicht: es senkt nur Höcker mit zwei steilen Flanken ab.
+U-Bahn-Schächte (#373): Im Geländemodell steckt der echte Treppenschacht der Eingänge. Straßenbänder und Pflaster liegen
+über dem Loch, Figuren liefen auf dessen Grund und versanken bis zur Hüfte. Die Schächte werden bis zur Umgebung gefüllt.
 Nach einem Neubau der Höhenkacheln nach tools/road_cuts.py laufen lassen. Mehrfach aufrufbar.
 
 Aufruf im Repo: python3 -I tools/gelaende_stellen.py [--dry]
 """
-import math, os, struct, sys
+import glob, json, math, os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from road_cuts import DEM_N, STEP, Dem
 
@@ -56,10 +58,60 @@ def bahn(dem, name, p, h0, h1, R):
     print(f"{name}: {len(best)} Punkte auf {h0} bis {h1} m")
 
 
+def schacht_ausnahmen():
+    """Mittellinien, die wirklich tief liegen dürfen: Fahrbahnen in Unterführungen und Gleise an der Oberfläche. Rasterzelle -> Punkte (x, z)."""
+    netz = {}
+    for f in glob.glob("data/tiles/*_*.json"):
+        d = json.load(open(f, encoding="utf-8"))
+        for r in [r for r in d.get("roads", []) if not r.get("ped")] + [r for r in d.get("rails", []) if r.get("k") != "subway"]:
+            for a, b in zip(r["p"], r["p"][1:]):
+                n = max(1, math.ceil(math.dist(a, b) / 2))
+                for i in range(n + 1):
+                    x, z = a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n; netz.setdefault((math.floor(x / STEP), math.floor(z / STEP)), []).append((x, z))
+    return netz
+
+
+def schaechte(dem, tief=0.3, hoechstens=3.5, nah=12, r=2):
+    """Füllt schmale Gruben (Fenster 5 x 5 Rasterpunkte) an U-Bahn-Eingängen bis zur Umgebung auf."""
+    alt = {}; H = lambda x, z: alt.setdefault((x, z), dem.TH(x * STEP, z * STEP)); hoch = {}; voll = {}; F = range(-r, r + 1)
+    def dil(x, z):
+        if (x, z) not in hoch: hoch[(x, z)] = max(H(x + a, z + b) for a in F for b in F)
+        return hoch[(x, z)]
+    def soll(x, z):
+        if (x, z) not in voll: voll[(x, z)] = min(dil(x + a, z + b) for a in F for b in F)
+        return voll[(x, z)]
+    grube = lambda x, z: soll(x, z) - H(x, z)
+    def unten(teil, t):
+        """Liegt eine Fahrbahn- oder Gleismitte selbst am Grund (mindestens 60 % der Tiefe)? Neben einem Schacht vorbei zählt nicht."""
+        for zx, zz in {(x + a, z + b) for x, z in teil for a in (-1, 0) for b in (-1, 0)}:
+            for x, z in fest.get((zx, zz), ()):
+                u, v = x / STEP - zx, z / STEP - zz
+                if (grube(zx, zz) * (1 - u) + grube(zx + 1, zz) * u) * (1 - v) + (grube(zx, zz + 1) * (1 - u) + grube(zx + 1, zz + 1) * u) * v > 0.6 * t: return True
+        return False
+    fest = schacht_ausnahmen(); fertig = set(); neu = []; n = 0; lassen = []
+    for s in json.load(open("data/metro.json", encoding="utf-8"))["stations"]:
+        for ex, ez in s["entr"]:
+            for start in punkte(ex - nah, ex + nah, ez - nah, ez + nah):
+                if start in fertig or math.dist((start[0] * STEP, start[1] * STEP), (ex, ez)) > nah or grube(*start) < tief: continue
+                teil, offen = {start}, [start]  # zusammenhängende Grube
+                while offen and len(teil) <= 60:
+                    x, z = offen.pop()
+                    for q in ((x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)):
+                        if q not in teil and grube(*q) > 0.2: teil.add(q); offen.append(q)
+                fertig |= teil; t = max(grube(*q) for q in teil)
+                grund = "zu groß" if len(teil) > 60 else "zu tief" if t > hoechstens else "Fahrbahn oder Gleis am Grund" if unten(teil, t) else ""
+                if grund: lassen.append(f"{s['name']} ({start[0] * STEP}, {start[1] * STEP}) {t:.1f} m, {len(teil)} Punkte: {grund}"); continue
+                rand = {(x + a, z + b) for x, z in teil for a in (-1, 0, 1) for b in (-1, 0, 1)}  # flacher Rand, sonst bleibt eine Rinne
+                n += 1; neu += [(x, z, soll(x, z)) for x, z in rand if grube(x, z) > 0.02]
+    for p in neu: setze(dem, *p)
+    print(f"U-Bahn-Schächte: {n} gefüllt, {len(neu)} Punkte; gelassen (Fahrbahn, Gleis, zu groß oder zu tief): {len(lassen)}"); return lassen
+
+
 def main(dry):
     dem = Dem()
     for s in STADIEN: stadion(dem, *s)
     for b in BAHNEN: bahn(dem, *b)
+    for g in schaechte(dem): print("  gelassen:", g)
     print(len(dem.dirty), "Höhenkacheln geändert:", *sorted(f"{a}_{b}" for a, b in dem.dirty))
     if dry: return
     for k in dem.dirty: open(f"data/dem/{k[0]}_{k[1]}.bin", "wb").write(struct.pack(f"<{DEM_N * DEM_N}H", *dem.t[k]))
