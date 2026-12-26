@@ -1,0 +1,55 @@
+[
+ {
+  "n": "pass_1_sprueche",
+  "x": -190,
+  "z": 432,
+  "hour": 13,
+  "bis": "!!window.PASSANTEN",
+  "wait": 500,
+  "shot": false,
+  "js": "(() => { const P = window.PASSANTEN; const k = new Set(['tag', 'mittag', 'klar', 'bornheim']); const t0 = 1e9, m = new Map(); const seit = new Map(); let doppelt = 0, n = 0, still = 0; for (let i = 0; i < 300; i++) { const jetzt = t0 + i * 2000; const s = P.waehle(k, jetzt, m); if (!s) { still++; continue; } n++; if (seit.has(s) && jetzt - seit.get(s) < 600000) doppelt++; seit.set(s, jetzt); } const spaeter = P.waehle(k, t0 + 300 * 2000 + 600001, m); window.__p1 = { sprueche: P.SPRUECHE.length, gesagt: n, still, doppelt, wieder: !!spaeter }; return JSON.stringify(window.__p1); })()",
+  "expect": "(r => !!r && r.sprueche >= 60 && r.gesagt >= 20 && r.doppelt === 0 && r.wieder)(window.__p1)"
+ },
+ {
+  "n": "kopf_1",
+  "wait": 3000,
+  "shot": false,
+  "js": "(async () => { const G = window.G, P = window.PASSANTEN, pl = G.player; if (pl.car) G.toggleCar(); pl.wanted = 0; const T0 = performance.now(), aus = []; let n = 0; const gut = h => h.visible && h.userData.state === 'walk' && !h.userData.cop && h.userData.bones && h.userData.bones.Head; const L = G.X.peds.filter(gut).sort((a, b) => a.position.distanceTo(pl.pos) - b.position.distanceTo(pl.pos)).slice(0, 14); const setz = h => { const r = h.rotation.y + 0.8; pl.pos.set(h.position.x + Math.sin(r) * 2.6, h.position.y, h.position.z + Math.cos(r) * 2.6); if (pl.mesh) pl.mesh.position.copy(pl.pos); }; for (const h of L) { if (performance.now() - T0 > 45000) break; n++; const v = []; let w = 0; for (let i = 0; i < 14; i++) { setz(h); const r0 = h.rotation.y; G.update(0.05); const q = h.userData.ps || {}, u = h.userData, rel = Math.atan2(pl.pos.x - h.position.x, pl.pos.z - h.position.z) - h.rotation.y; w = Math.max(w, q.w || 0); v.push([+(q.w || 0).toFixed(2), !!q.qMod, +Math.atan2(Math.sin(rel), Math.cos(rel)).toFixed(2), +pl.pos.distanceTo(h.position).toFixed(2), +(h.rotation.y - r0).toFixed(2), u.state[0], !!u.lod, !!(u.bones && u.bones.Head && u.bones.Head.parent), !!q.halt]); if (w > 0.8) break; } const q = h.userData.ps; if (!(q && q.qMod && w > 0.5)) aus.push(v.slice(-7)); await new Promise(r => setTimeout(r, 0)); } window.__d = { n }; return JSON.stringify({ n, rot: aus.length, aus: aus.slice(0, 4) }); })()",
+  "expect": "window.__d.n > 0"
+ },
+ {
+  "n": "halt_1",
+  "wait": 3000,
+  "shot": false,
+  "js": "(async () => { const G = window.G, P = window.PASSANTEN, pl = G.player; if (pl.car) G.toggleCar(); pl.wanted = 0; const T0 = performance.now(), aus = []; let n = 0; const gut = h => h.visible && h.userData.state === 'walk' && !h.userData.cop && h.userData.bones && h.userData.bones.Head; const L = G.X.peds.filter(h => gut(h) && h.userData.speed > 0 && !(h.userData.ps && h.userData.ps.halt)).sort((a, b) => a.position.distanceTo(pl.pos) - b.position.distanceTo(pl.pos)).slice(0, 16); for (const h of L) for (const nah of [true, false]) { if (performance.now() - T0 > 45000) break; const u = h.userData; if (u.ps) u.ps.art = nah ? 'weich' : ''; const r = h.rotation.y, D = nah ? 2.4 : 12; pl.pos.set(h.position.x + Math.sin(r) * D, h.position.y, h.position.z + Math.cos(r) * D); if (nah) for (let i = 0; i < 8; i++) { G.update(0.05); } if (nah) pl.pos.x += 9; const sw = u.ps ? u.ps.sw : 0; if (!P.halten(h, h.position.x + 5, h.position.z, 3)) continue; n++; const x0 = h.position.x, z0 = h.position.z, s0 = u.side, k0 = u.offK, sp = u.speed; for (let i = 0; i < 8; i++) G.update(0.05); const weg = Math.hypot(h.position.x - x0, h.position.z - z0); aus.push([nah, +weg.toFixed(2), +sw.toFixed(2), u.ps ? +u.ps.sw.toFixed(2) : null, s0 === u.side, k0 === u.offK, +sp.toFixed(2), +u.speed.toFixed(2), !!(u.ps && u.ps.halt)]); P.loslassen(h); } window.__d = { n }; return JSON.stringify({ n, ueber05: aus.filter(a => a[1] >= 0.5).length, aus: aus.sort((a, b) => b[1] - a[1]).slice(0, 14) }); })()",
+  "expect": "window.__d.n > 0"
+ },
+ {
+  "n": "kopf_2",
+  "wait": 3000,
+  "shot": false,
+  "js": "(async () => { const G = window.G, P = window.PASSANTEN, pl = G.player; if (pl.car) G.toggleCar(); pl.wanted = 0; const T0 = performance.now(), aus = []; let n = 0; const gut = h => h.visible && h.userData.state === 'walk' && !h.userData.cop && h.userData.bones && h.userData.bones.Head; const L = G.X.peds.filter(gut).sort((a, b) => a.position.distanceTo(pl.pos) - b.position.distanceTo(pl.pos)).slice(0, 14); const setz = h => { const r = h.rotation.y + 0.8; pl.pos.set(h.position.x + Math.sin(r) * 2.6, h.position.y, h.position.z + Math.cos(r) * 2.6); if (pl.mesh) pl.mesh.position.copy(pl.pos); }; for (const h of L) { if (performance.now() - T0 > 45000) break; n++; const v = []; let w = 0; for (let i = 0; i < 14; i++) { setz(h); const r0 = h.rotation.y; G.update(0.05); const q = h.userData.ps || {}, u = h.userData, rel = Math.atan2(pl.pos.x - h.position.x, pl.pos.z - h.position.z) - h.rotation.y; w = Math.max(w, q.w || 0); v.push([+(q.w || 0).toFixed(2), !!q.qMod, +Math.atan2(Math.sin(rel), Math.cos(rel)).toFixed(2), +pl.pos.distanceTo(h.position).toFixed(2), +(h.rotation.y - r0).toFixed(2), u.state[0], !!u.lod, !!(u.bones && u.bones.Head && u.bones.Head.parent), !!q.halt]); if (w > 0.8) break; } const q = h.userData.ps; if (!(q && q.qMod && w > 0.5)) aus.push(v.slice(-7)); await new Promise(r => setTimeout(r, 0)); } window.__d = { n }; return JSON.stringify({ n, rot: aus.length, aus: aus.slice(0, 4) }); })()",
+  "expect": "window.__d.n > 0"
+ },
+ {
+  "n": "halt_2",
+  "wait": 3000,
+  "shot": false,
+  "js": "(async () => { const G = window.G, P = window.PASSANTEN, pl = G.player; if (pl.car) G.toggleCar(); pl.wanted = 0; const T0 = performance.now(), aus = []; let n = 0; const gut = h => h.visible && h.userData.state === 'walk' && !h.userData.cop && h.userData.bones && h.userData.bones.Head; const L = G.X.peds.filter(h => gut(h) && h.userData.speed > 0 && !(h.userData.ps && h.userData.ps.halt)).sort((a, b) => a.position.distanceTo(pl.pos) - b.position.distanceTo(pl.pos)).slice(0, 16); for (const h of L) for (const nah of [true, false]) { if (performance.now() - T0 > 45000) break; const u = h.userData; if (u.ps) u.ps.art = nah ? 'weich' : ''; const r = h.rotation.y, D = nah ? 2.4 : 12; pl.pos.set(h.position.x + Math.sin(r) * D, h.position.y, h.position.z + Math.cos(r) * D); if (nah) for (let i = 0; i < 8; i++) { G.update(0.05); } if (nah) pl.pos.x += 9; const sw = u.ps ? u.ps.sw : 0; if (!P.halten(h, h.position.x + 5, h.position.z, 3)) continue; n++; const x0 = h.position.x, z0 = h.position.z, s0 = u.side, k0 = u.offK, sp = u.speed; for (let i = 0; i < 8; i++) G.update(0.05); const weg = Math.hypot(h.position.x - x0, h.position.z - z0); aus.push([nah, +weg.toFixed(2), +sw.toFixed(2), u.ps ? +u.ps.sw.toFixed(2) : null, s0 === u.side, k0 === u.offK, +sp.toFixed(2), +u.speed.toFixed(2), !!(u.ps && u.ps.halt)]); P.loslassen(h); } window.__d = { n }; return JSON.stringify({ n, ueber05: aus.filter(a => a[1] >= 0.5).length, aus: aus.sort((a, b) => b[1] - a[1]).slice(0, 14) }); })()",
+  "expect": "window.__d.n > 0"
+ },
+ {
+  "n": "kopf_3",
+  "wait": 3000,
+  "shot": false,
+  "js": "(async () => { const G = window.G, P = window.PASSANTEN, pl = G.player; if (pl.car) G.toggleCar(); pl.wanted = 0; const T0 = performance.now(), aus = []; let n = 0; const gut = h => h.visible && h.userData.state === 'walk' && !h.userData.cop && h.userData.bones && h.userData.bones.Head; const L = G.X.peds.filter(gut).sort((a, b) => a.position.distanceTo(pl.pos) - b.position.distanceTo(pl.pos)).slice(0, 14); const setz = h => { const r = h.rotation.y + 0.8; pl.pos.set(h.position.x + Math.sin(r) * 2.6, h.position.y, h.position.z + Math.cos(r) * 2.6); if (pl.mesh) pl.mesh.position.copy(pl.pos); }; for (const h of L) { if (performance.now() - T0 > 45000) break; n++; const v = []; let w = 0; for (let i = 0; i < 14; i++) { setz(h); const r0 = h.rotation.y; G.update(0.05); const q = h.userData.ps || {}, u = h.userData, rel = Math.atan2(pl.pos.x - h.position.x, pl.pos.z - h.position.z) - h.rotation.y; w = Math.max(w, q.w || 0); v.push([+(q.w || 0).toFixed(2), !!q.qMod, +Math.atan2(Math.sin(rel), Math.cos(rel)).toFixed(2), +pl.pos.distanceTo(h.position).toFixed(2), +(h.rotation.y - r0).toFixed(2), u.state[0], !!u.lod, !!(u.bones && u.bones.Head && u.bones.Head.parent), !!q.halt]); if (w > 0.8) break; } const q = h.userData.ps; if (!(q && q.qMod && w > 0.5)) aus.push(v.slice(-7)); await new Promise(r => setTimeout(r, 0)); } window.__d = { n }; return JSON.stringify({ n, rot: aus.length, aus: aus.slice(0, 4) }); })()",
+  "expect": "window.__d.n > 0"
+ },
+ {
+  "n": "halt_3",
+  "wait": 3000,
+  "shot": false,
+  "js": "(async () => { const G = window.G, P = window.PASSANTEN, pl = G.player; if (pl.car) G.toggleCar(); pl.wanted = 0; const T0 = performance.now(), aus = []; let n = 0; const gut = h => h.visible && h.userData.state === 'walk' && !h.userData.cop && h.userData.bones && h.userData.bones.Head; const L = G.X.peds.filter(h => gut(h) && h.userData.speed > 0 && !(h.userData.ps && h.userData.ps.halt)).sort((a, b) => a.position.distanceTo(pl.pos) - b.position.distanceTo(pl.pos)).slice(0, 16); for (const h of L) for (const nah of [true, false]) { if (performance.now() - T0 > 45000) break; const u = h.userData; if (u.ps) u.ps.art = nah ? 'weich' : ''; const r = h.rotation.y, D = nah ? 2.4 : 12; pl.pos.set(h.position.x + Math.sin(r) * D, h.position.y, h.position.z + Math.cos(r) * D); if (nah) for (let i = 0; i < 8; i++) { G.update(0.05); } if (nah) pl.pos.x += 9; const sw = u.ps ? u.ps.sw : 0; if (!P.halten(h, h.position.x + 5, h.position.z, 3)) continue; n++; const x0 = h.position.x, z0 = h.position.z, s0 = u.side, k0 = u.offK, sp = u.speed; for (let i = 0; i < 8; i++) G.update(0.05); const weg = Math.hypot(h.position.x - x0, h.position.z - z0); aus.push([nah, +weg.toFixed(2), +sw.toFixed(2), u.ps ? +u.ps.sw.toFixed(2) : null, s0 === u.side, k0 === u.offK, +sp.toFixed(2), +u.speed.toFixed(2), !!(u.ps && u.ps.halt)]); P.loslassen(h); } window.__d = { n }; return JSON.stringify({ n, ueber05: aus.filter(a => a[1] >= 0.5).length, aus: aus.sort((a, b) => b[1] - a[1]).slice(0, 14) }); })()",
+  "expect": "window.__d.n > 0"
+ }
+]
