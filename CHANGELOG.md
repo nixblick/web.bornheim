@@ -2,7 +2,7 @@
 
 ## Nur Probezweig: Wiesenstraße
 
-- Messprobe `wiesenstrasse`, nie mergen.
+- Messprobe `wiesenstrasse` (45 s je Schritt), nie mergen.
 
 ## 2026-12-26
 
