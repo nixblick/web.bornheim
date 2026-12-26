@@ -26,7 +26,7 @@ assert.ok(!parkplatzFrei(hit(poller), 0, 0, 0), 'Parkplatz am Poller ist zu'); a
 assert.ok(aufMoebel([{ k: 'bench', x: 0.5, z: 1 }], 0, 0, 0)); assert.ok(!aufMoebel([{ k: 'bench', x: 3, z: 1 }], 0, 0, 0)); assert.ok(!aufMoebel([{ k: 'bench', x: 0, z: 0, skip: true }], 0, 0, 0));
 
 const L = [{ x: 1, z: 0, active: true }, { x: 0.5, z: 0, active: false }, { x: 9, z: 0, active: true }];
-assert.equal(naechstesRad(L, 0, 0).rad, L[0]); assert.equal(naechstesRad(L, 5, 0), null); assert.ok(radZuerst(0.6, 3)); assert.ok(!radZuerst(1.5, 1.8), 'an der Autotür gewinnt das Auto');
+assert.equal(naechstesRad(L, 0, 0).rad, L[0]); assert.equal(naechstesRad(L, 5, 0), null); assert.ok(radZuerst(0.6, 3)); assert.ok(radZuerst(1.8, 1.8), 'bei Gleichstand gewinnt das Rad'); assert.ok(!radZuerst(1.9, 1.8), 'das nähere Auto gewinnt weiter');
 
 // E am Ständer: aus der Kulisse wird ein echtes Rad, und man sitzt darauf
 { const V = (x, y, z) => ({ x, y, z, set(a, b, c) { this.x = a; this.y = b; this.z = c; return this; }, copy(o) { return this.set(o.x, o.y, o.z); }, distanceTo(o) { return Math.hypot(this.x - o.x, this.y - o.y, this.z - o.z); } });
@@ -36,6 +36,7 @@ assert.equal(naechstesRad(L, 0, 0).rad, L[0]); assert.equal(naechstesRad(L, 5, 0
   globalThis.document = { getElementById: () => ({ style: {} }), createElement: () => ({ style: {} }), body: { appendChild() {} } }; globalThis.setTimeout = () => 0;
   const player = { pos: V(0, 0, 0), mesh: { userData: {}, visible: true }, money: 0, hp: 100, car: null }, parker = [{ x: 3, z: 0, active: true }];
   const E = initEinsteigen({ KRAD, THREE, cars, player, staticParked: parker, activateParked: () => { throw new Error('Auto statt Rad genommen'); }, remountable: () => false, sfx() {}, showMsg() {}, started: true });
+  parker[0].x = -1; assert.ok(E.ziel().rad, 'Rad und Auto gleich weit weg: E nimmt das Rad'); parker[0].x = -0.8; assert.ok(E.ziel().sp, 'steht das Auto näher, nimmt E das Auto'); parker[0].x = 3;
   player.pos.y = 6; assert.ok(E.ziel().sp, 'von der Brücke greift niemand das Rad darunter'); player.pos.y = 0;
   assert.ok(E.ziel().rad); E.toggleCar(true); assert.equal(player.car, cars[0]); assert.equal(weg, 1); assert.ok(Math.abs(cars[0].userData.heading - Math.PI) < 1e-9, 'zeigt weg von der Wand'); assert.equal(KRAD.naechstes(0, 0, 0), null, 'das Rad ist nicht doppelt da'); }
 // der echte driveCar: am Zaun festsitzend bleibt die Lenkung erhalten, und man kommt heraus (K7, Antigravity)

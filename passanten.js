@@ -168,10 +168,11 @@ export function initPassanten(X, PROG) {
       else if (d > WEG) ps.da = false;
       if (ok && d < 20 && d > NAH && d < leiseD) { leise = h; leiseD = d; }
       // Ausweichen: kommt der Passant direkt auf die Figur zu, einen halben Schritt zur Seite (weg von ihr)
-      let zielSw = 0; if (ok && ps.art === 'weich' && d < 2.8 && Math.abs(rel) < 0.6) zielSw = rel >= 0 ? -0.7 : 0.7;
+      // Wer steht (Schaufenster), behält seinen Versatz: game.js legt nur Gehende neu auf die Linie, sonst rutschte er Bild für Bild bis zu 2 m weg
+      const steht = !u.speed; let zielSw = 0; if (steht) zielSw = ps.sw; else if (ok && ps.art === 'weich' && d < 2.8 && Math.abs(rel) < 0.6) zielSw = rel >= 0 ? -0.7 : 0.7;
       if (zielSw && !ps.sw) stats.ausweichen++;
       ps.sw += Math.max(-dt * 1.5, Math.min(dt * 1.5, zielSw - ps.sw)); if (Math.abs(ps.sw) < 0.01 && !zielSw) ps.sw = 0;
-      if (ps.sw) { const r = h.rotation.y, ox = Math.cos(r) * ps.sw, oz = -Math.sin(r) * ps.sw; if (!A.solidAt || A.solidAt(h.position.x + ox, h.position.z + oz) < 0) { h.position.x += ox; h.position.z += oz; } } // game.js legt den Passanten jedes Bild neu auf seine Gehweglinie: der Versatz sammelt sich nicht an
+      if (ps.sw && !steht) { const r = h.rotation.y, ox = Math.cos(r) * ps.sw, oz = -Math.sin(r) * ps.sw; if (!A.solidAt || A.solidAt(h.position.x + ox, h.position.z + oz) < 0) { h.position.x += ox; h.position.z += oz; } } // game.js legt den Passanten jedes Bild neu auf seine Gehweglinie: der Versatz sammelt sich nicht an
       ps.nickT = Math.max(0, ps.nickT - dt);
       const nick = ps.nickT > 0 ? Math.sin(Math.PI * (1 - ps.nickT / 0.9)) * 0.32 : 0;
       if (ps.w > 0.001 || nick || ps.qMod) kopf(h, ps, Math.max(-KOPF_MAX, Math.min(KOPF_MAX, rel)) * ps.w, nick);

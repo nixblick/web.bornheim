@@ -14,8 +14,8 @@ export function naechstesRad(liste, x, z, y, weite = GREIF) {
 /** Steht ein Rad bei (x, z) im Kasten eines geparkten Autos? */
 export function imAuto(s, x, z) { const dx = x - s.x, dz = z - s.z, fx = Math.sin(s.h), fz = Math.cos(s.h); return Math.abs(dx * fx + dz * fz) < 3 && Math.abs(dx * fz - dz * fx) < 1.7; }
 
-/** Rad oder Auto? Beim Auto zählt der Abstand zur Mitte, die Tür liegt rund 1 m näher. */
-export function radZuerst(dRad, dAuto) { return dRad < dAuto - 1; }
+/** Rad oder Auto? Das Nähere (beim Auto bis zur Mitte), bei Gleichstand das Rad (André 26.12.2026). */
+export function radZuerst(dRad, dAuto) { return dRad <= dAuto; }
 
 /** @param {any} CTX Objekte aus game.js */
 export function initKulissenrad(CTX) {

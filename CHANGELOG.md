@@ -2,6 +2,10 @@
 
 ## 2026-12-26
 
+- Taste E nimmt, was näher ist, bei Gleichstand das Fahrrad. Vorher gewann das Auto, solange das Rad nicht mindestens 1 m näher war.
+- Passanten, die beim Ausweichen am Schaufenster stehen bleiben, rutschen nicht mehr bis zu 2 m seitlich weg. Neuer Test `passanten`; die gleichnamige Probe war deshalb ab und zu rot.
+- Probe `passanten`: Der Blick zur Figur zählt über mehrere Bilder statt nur im letzten.
+
 Funde aus dem Windows-Test auf „Ultra“ (#378):
 
 - U-Bahn-Eingänge: Figuren und Möbel versinken nicht mehr im Pflaster (#373). Im Geländemodell steckte der echte Treppenschacht; an 86 Stellen in der Stadt ist er bis zur Umgebung gefüllt (`tools/gelaende_stellen.py`, neue Kachelfassung im Cache). Große Bauwerke und echte Unterführungen bleiben, wie sie sind.
