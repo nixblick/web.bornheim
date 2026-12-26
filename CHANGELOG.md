@@ -1,5 +1,9 @@
 # Changelog
 
+## Nur Probezweig: Wiesenstraße
+
+- Messprobe `wiesenstrasse`, nie mergen.
+
 ## 2026-12-26
 
 Funde aus dem Windows-Test auf „Ultra“ (#378):
